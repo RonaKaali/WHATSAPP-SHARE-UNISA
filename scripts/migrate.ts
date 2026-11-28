@@ -23,8 +23,8 @@ try {
   const applied = new Set((await sql<{ name: string }[]>`select name from public._migrations`).map((r) => r.name));
   // Migrasi yang dijalankan lewat Supabase (dashboard, CLI, atau connector) tercatat di
   // supabase_migrations.schema_migrations dengan nama file tanpa ".sql"; anggap sudah dijalankan.
-  const [{ exists }] = await sql<{ exists: boolean }[]>`select to_regclass('supabase_migrations.schema_migrations') is not null as exists`;
-  if (exists) {
+  const [registry] = await sql<{ exists: boolean }[]>`select to_regclass('supabase_migrations.schema_migrations') is not null as exists`;
+  if (registry?.exists) {
     for (const r of await sql<{ name: string }[]>`select name from supabase_migrations.schema_migrations where name is not null`) {
       applied.add(`${r.name}.sql`);
     }
