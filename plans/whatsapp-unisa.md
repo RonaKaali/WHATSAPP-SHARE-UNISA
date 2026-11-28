@@ -54,20 +54,20 @@ Slice ini juga menetapkan pola test yang dipakai semua fase: helper database tes
 
 ### Acceptance criteria
 
-- [ ] Proyek Next.js dengan pnpm, Tailwind CSS, shadcn/ui, Vitest, TypeScript strict; script `typecheck` dan `test` lulus
-- [ ] Migrasi SQL tersimpan di repo dan bisa dijalankan ke project Supabase test maupun produksi
-- [ ] Helper test: menyiapkan/membersihkan data di project Supabase test, membuat user test per peran, dan test database berjalan berurutan
-- [ ] Interface adaptor Kirimdev, OpenRouter, dan Clock tersedia beserta versi palsunya untuk test (belum ada implementasi sungguhan selain Clock)
-- [ ] Tabel `profiles` dengan RLS; profil dibuat saat user baru terdaftar
-- [ ] `/login` responsif (desktop + HP); login gagal menampilkan pesan yang tidak membocorkan apakah email terdaftar
-- [ ] User nonaktif ditolak meski password benar (test)
-- [ ] `/reset-password` mengirim email reset dan halaman set password baru berfungsi
-- [ ] Semua route selain `/login` dan `/reset-password` redirect ke `/login` tanpa sesi valid (test)
-- [ ] Logout menghapus sesi
-- [ ] Palet UNISA terpasang sebagai token Tailwind
-- [ ] GitHub Actions menjalankan `pnpm typecheck` dan `pnpm test` di setiap push dan pull request, dengan secret project Supabase test milik CI
-- [ ] Repo terhubung ke Vercel; `main` ter-deploy, pull request mendapat preview
-- [ ] `.env.example` mencantumkan variabel yang dibutuhkan; tidak ada secret di repo
+- [x] Proyek Next.js dengan pnpm, Tailwind CSS, shadcn/ui, Vitest, TypeScript strict; script `typecheck` dan `test` lulus
+- [x] Migrasi SQL tersimpan di repo dan bisa dijalankan ke project Supabase test maupun produksi
+- [x] Helper test: menyiapkan/membersihkan data di project Supabase test, membuat user test per peran, dan test database berjalan berurutan
+- [x] Interface adaptor Kirimdev, OpenRouter, dan Clock tersedia beserta versi palsunya untuk test (belum ada implementasi sungguhan selain Clock)
+- [x] Tabel `profiles` dengan RLS; profil dibuat saat user baru terdaftar
+- [x] `/login` responsif (desktop + HP); login gagal menampilkan pesan yang tidak membocorkan apakah email terdaftar
+- [x] User nonaktif ditolak meski password benar (test)
+- [ ] `/reset-password` mengirim email reset dan halaman set password baru berfungsi — *kode selesai; perlu template email + SMTP Supabase untuk uji ujung-ke-ujung*
+- [x] Semua route selain `/login` dan `/reset-password` redirect ke `/login` tanpa sesi valid (test)
+- [x] Logout menghapus sesi *(belum ada test otomatis)*
+- [x] Palet UNISA terpasang sebagai token Tailwind
+- [ ] GitHub Actions menjalankan `pnpm typecheck` dan `pnpm test` di setiap push dan pull request, dengan secret project Supabase test milik CI — *workflow sudah ada; menunggu secret repo*
+- [ ] Repo terhubung ke Vercel; `main` ter-deploy, pull request mendapat preview — *menunggu pemilik akun Vercel*
+- [x] `.env.example` mencantumkan variabel yang dibutuhkan; tidak ada secret di repo
 
 ---
 
