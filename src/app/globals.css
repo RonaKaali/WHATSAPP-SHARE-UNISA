@@ -1,26 +1,28 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Token warna dari palet-warna-unisa-bandung.md */
+@theme {
+  --color-unisa-green: #008f5a;
+  --color-unisa-green-dark: #005f3d;
+  --color-unisa-green-deep: #173b2e;
+  --color-unisa-lime: #d7e83f;
+  --color-unisa-gold: #d6b342;
+  --color-unisa-cream: #f3fbf7;
+  --color-unisa-mint: #eaf7f0;
+  --color-unisa-border-mint: #d3e9dd;
+  --color-unisa-text: #27343d;
+  --color-unisa-muted: #6e7a82;
+  --color-unisa-border: #e8ecef;
+  --color-unisa-danger: #c2410c;
+  --font-sans: var(--font-jakarta), "DM Sans", system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-unisa-cream);
+  color: var(--color-unisa-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-unisa-green);
+  outline-offset: 2px;
 }

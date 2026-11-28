@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UNISA WhatsApp Hub
 
-## Getting Started
+Promosi kampus kepada Calon Mahasiswa dan informasi kepada Mahasiswa Baru Universitas 'Aisyiyah Bandung lewat WhatsApp resmi (Kirimdev), dengan balasan otomatis AI (OpenRouter) dan inbox Staf CS.
 
-First, run the development server:
+- Kebutuhan produk: [`plans/prd-whatsapp-unisa.md`](plans/prd-whatsapp-unisa.md)
+- Rencana fase: [`plans/whatsapp-unisa.md`](plans/whatsapp-unisa.md)
+- Istilah: [`GLOSSARY.md`](GLOSSARY.md) · Keputusan arsitektur: [`docs/adr/`](docs/adr/)
+- Prototype UI: [`design/prototype/dashboard.html`](design/prototype/dashboard.html)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Stack
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Next.js 16 (App Router, `src/proxy.ts`) · React 19 · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS) · Zod · Vitest · pnpm. Tanpa Docker (ADR 0004).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Menjalankan di laptop
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Node.js 22+ dan pnpm 10: `corepack enable`.
+2. `pnpm install`
+3. Salin `.env.example` menjadi `.env.local`, isi dengan project Supabase pengembangan.
+4. `pnpm db:migrate` (memakai `DATABASE_URL` di environment) lalu `pnpm dev`.
 
-## Learn More
+## Test
 
-To learn more about Next.js, take a look at the following resources:
+- `pnpm test` menjalankan test unit dan test database.
+- Test database memakai **project Supabase khusus test** (bukan produksi). Isi `.env.test.local` (lihat `.env.example`), jalankan `pnpm db:migrate:test`, lalu `pnpm test`. Tanpa file itu, test database dilewati dengan peringatan; di CI test database wajib jalan.
+- User test memakai domain email `@test.unisa-wa-hub.invalid` dan dihapus otomatis setelah test.
+- `pnpm typecheck` dan `pnpm lint` harus bersih sebelum commit.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## CI (GitHub Actions)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Atur secret repo: `SUPABASE_TEST_URL`, `SUPABASE_TEST_PUBLISHABLE_KEY`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `SUPABASE_TEST_DATABASE_URL` (project test milik CI).
 
-## Deploy on Vercel
+## Template email Supabase
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Agar tautan reset password dan undangan bekerja dengan render sisi server, ubah template email di Supabase (Authentication → Email Templates) agar tautannya menuju:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/update-password`
+- Undangan: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/update-password`
+
+Atur juga **Site URL** dan **Redirect URLs** (Authentication → URL Configuration) ke URL aplikasi.
+
+## Deploy
+
+Vercel dari branch `main` (environment variables sesuai `.env.example`). Rencana pindah ke VPS UNISA ada di Fase 14.

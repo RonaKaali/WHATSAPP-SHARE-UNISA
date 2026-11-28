@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
+// cacheComponents & partialPrefetching sengaja tidak diaktifkan: semua halaman aplikasi ini
+// berada di balik login dan selalu dinamis, jadi model rendering dinamis klasik lebih sederhana.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
