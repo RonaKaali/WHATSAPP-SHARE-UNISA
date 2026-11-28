@@ -54,7 +54,7 @@ Slice ini juga menetapkan pola test yang dipakai semua fase: helper database tes
 
 ### Acceptance criteria
 
-- [ ] Proyek Next.js dengan pnpm, Tailwind CSS, shadcn/ui, Vitest, TypeScript strict; script `typecheck` dan `test` lulus — *semua sudah, kecuali shadcn/ui (dipasang di Fase 2 bersama tabel & dialog)*
+- [x] Proyek Next.js dengan pnpm, Tailwind CSS, shadcn/ui, Vitest, TypeScript strict; script `typecheck` dan `test` lulus
 - [x] Migrasi SQL tersimpan di repo dan bisa dijalankan ke project Supabase test maupun produksi
 - [x] Helper test: menyiapkan/membersihkan data di project Supabase test, membuat user test per peran, dan test database berjalan berurutan
 - [x] Interface adaptor Kirimdev, OpenRouter, dan Clock tersedia beserta versi palsunya untuk test (belum ada implementasi sungguhan selain Clock)
@@ -81,13 +81,13 @@ Halaman `/admin/users` khusus Admin untuk mengundang pengguna (email, nama, pera
 
 ### Acceptance criteria
 
-- [ ] `/admin/users` hanya untuk Admin; Staf CS diarahkan ke `/inbox` (ditolak di server, bukan hanya disembunyikan)
-- [ ] Undangan email: pengguna menerima email dan menetapkan password
-- [ ] Admin bisa mengubah peran dan menonaktifkan/mengaktifkan akun; akses hilang pada request berikutnya
-- [ ] Admin tidak bisa menonaktifkan atau menurunkan peran dirinya sendiri, dan sistem menolak perubahan yang membuat Admin aktif = 0 (test)
-- [ ] Menu Staf CS hanya Inbox, Kontak, Dashboard
-- [ ] RLS `profiles`: user membaca profilnya sendiri; Admin membaca & mengubah semua (test per peran)
-- [ ] Perubahan peran tercatat di `audit_log`
+- [x] `/admin/users` hanya untuk Admin; Staf CS diarahkan ke `/inbox` (ditolak di server, bukan hanya disembunyikan) — *sementara diarahkan ke `/dashboard` sampai Inbox ada (Fase 5)*
+- [ ] Undangan email: pengguna menerima email dan menetapkan password — *kode & pesan error selesai; pengiriman menunggu SMTP Supabase*
+- [x] Admin bisa mengubah peran dan menonaktifkan/mengaktifkan akun; akses hilang pada request berikutnya
+- [x] Admin tidak bisa menonaktifkan atau menurunkan peran dirinya sendiri, dan sistem menolak perubahan yang membuat Admin aktif = 0 (test)
+- [x] Menu Staf CS hanya Inbox, Kontak, Dashboard — *Inbox & Kontak muncul saat fasenya dibangun*
+- [x] RLS `profiles`: user membaca profilnya sendiri; Admin membaca & mengubah semua (test per peran)
+- [x] Perubahan peran tercatat di `audit_log`
 
 ---
 

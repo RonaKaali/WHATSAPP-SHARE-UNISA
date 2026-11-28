@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/server/auth/current-user";
 import { SidebarNav, type NavItem } from "@/components/sidebar";
-import { IconGrid, IconLogout } from "@/components/icons";
+import { IconGrid, IconLogout, IconUsers } from "@/components/icons";
 import { signOut } from "./actions";
 import { Brand } from "@/components/brand";
 
@@ -13,6 +13,7 @@ function initials(name: string): string {
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   const mainNav: NavItem[] = [{ href: "/dashboard", label: "Ringkasan", icon: <IconGrid /> }];
+  const adminNav: NavItem[] = [{ href: "/admin/users", label: "Pengguna", icon: <IconUsers /> }];
 
   return (
     <div className="grid min-h-screen grid-cols-[236px_minmax(0,1fr)] max-[860px]:grid-cols-[minmax(0,1fr)]">
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <div className="hidden max-[860px]:block"><Brand size="compact" /></div>
         </div>
         <SidebarNav label="Menu utama" items={mainNav} />
+        {user.role === "admin" ? <SidebarNav label="Pengelolaan" items={adminNav} /> : null}
         <div className="mt-auto grid gap-3 border-t border-unisa-border px-2.5 pt-4 max-[860px]:hidden">
           <div className="flex items-center gap-3">
             <div className="grid size-9 place-items-center rounded-full bg-unisa-green text-[13px] font-bold text-white" aria-hidden="true">

@@ -34,3 +34,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
     role: profile.role === "admin" ? "admin" : "cs",
   };
 });
+
+/** Hanya Admin aktif. Selain itu diarahkan ke halaman yang boleh diakses semua pengguna. */
+export async function requireAdmin(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (user.role !== "admin") redirect("/dashboard");
+  return user;
+}
