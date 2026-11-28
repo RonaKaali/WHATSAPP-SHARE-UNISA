@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — UNISA WhatsApp Hub (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+  /* Token warna dari palet-warna-unisa-bandung.md */
+  :root {
+    --green: #008F5A;
+    --green-dark: #005F3D;
+    --green-deep: #173B2E;
+    --lime: #D7E83F;
+    --gold: #D6B342;
+    --cream: #F3FBF7;
+    --mint: #EAF7F0;
+    --border-mint: #D3E9DD;
+    --text: #27343D;
+    --muted: #6E7A82;
+    --border: #E8ECEF;
+    --white: #FFFFFF;
+    --danger: #C2410C;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    font-family: "Plus Jakarta Sans", "DM Sans", system-ui, sans-serif;
+    color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); font-size: 14px; line-height: 1.45; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 8px; }
+  svg { flex: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar { background: var(--white); border-right: 1px solid var(--border); padding: 28px 16px 20px; display: flex; flex-direction: column; gap: 22px; position: sticky; top: 0; height: 100vh; }
+  .brand { padding: 0 10px; }
+  .brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--green-dark); line-height: 1; }
+  .brand-sub { font-size: 12.5px; font-weight: 600; color: var(--green); margin-top: 4px; }
+  .nav-group-label { font-size: 12px; color: var(--muted); padding: 0 10px 6px; }
+  .nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .nav a { display: flex; align-items: center; gap: 12px; padding: 10px 10px; border-radius: var(--radius-sm); color: var(--text); font-weight: 500; }
+  .nav a:hover { background: var(--cream); }
+  .nav a[aria-current="page"] { background: var(--mint); color: var(--green-dark); font-weight: 700; box-shadow: inset -3px 0 0 var(--green); }
+  .nav .count { margin-left: auto; background: var(--gold); color: var(--green-deep); font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
+  .divider { height: 1px; background: var(--border); margin: 0 10px; }
+  .toggle { margin-left: auto; width: 30px; height: 18px; border-radius: 999px; background: var(--border); position: relative; border: 0; padding: 0; }
+  .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+  .setup-card { margin-top: auto; background: var(--green-deep); color: var(--white); border-radius: var(--radius-md); padding: 16px; }
+  .setup-card h2 { margin: 0 0 6px; font-size: 15px; line-height: 1.3; color: var(--lime); }
+  .setup-card p { margin: 0 0 12px; font-size: 12.5px; color: #CFE3D8; }
+  .setup-card a { display: inline-block; background: var(--white); color: var(--green-deep); font-weight: 700; font-size: 12.5px; padding: 7px 12px; border-radius: 999px; }
+
+  /* Main */
+  .main { padding: 28px 32px 40px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+  .topbar { display: flex; align-items: center; gap: 16px; }
+  .greeting { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  .sample-chip { font-size: 11.5px; font-weight: 600; color: var(--green-dark); background: var(--mint); border: 1px solid var(--border-mint); border-radius: 999px; padding: 3px 10px; }
+  .search { margin-left: auto; display: flex; align-items: center; gap: 10px; background: var(--white); border: 1px solid var(--border); border-radius: 999px; padding: 10px 16px; width: min(380px, 40vw); color: var(--muted); }
+  .search input { border: 0; outline: 0; font: inherit; width: 100%; background: transparent; color: var(--text); }
+  .icon-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); background: var(--white); display: grid; place-items: center; position: relative; }
+  .icon-btn .dot { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); border: 2px solid var(--white); }
+  .avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--green); color: var(--white); display: grid; place-items: center; font-weight: 700; }
+
+  .toolbar { display: flex; align-items: center; gap: 10px; }
+  .chip-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 14px; font-weight: 600; font-size: 13px; }
+  .primary-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; background: var(--green-dark); color: var(--white); border: 0; border-radius: var(--radius-sm); padding: 10px 16px; font-weight: 700; font-size: 13px; }
+  .primary-btn:hover { background: var(--green); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px 22px; min-width: 0; }
+  .stat { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .stat h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .stat .value { grid-column: 1; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+  .stat .value small { font-size: 15px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+  .stat .trend { grid-column: 1 / -1; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .trend.up b { color: var(--green); }
+  .trend.down b { color: var(--danger); }
+  .stat-icon { grid-row: 1 / span 2; grid-column: 2; width: 46px; height: 46px; border-radius: 14px; background: var(--mint); color: var(--green); display: grid; place-items: center; }
+  .stat-icon.gold { background: #F8F1DC; color: #9A7A1E; }
+  .stat-icon.lime { background: #F4F8D2; color: #6E7A12; }
+
+  .grid-2 { display: grid; grid-template-columns: minmax(280px, 1fr) 2.1fr; gap: 18px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .card-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+  .link { font-size: 12.5px; font-weight: 600; color: var(--green); display: inline-flex; align-items: center; gap: 2px; }
+
+  .legend { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 9px; }
+  .legend li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .legend .sw { width: 10px; height: 10px; border-radius: 50%; }
+  .legend .pct { margin-left: auto; font-weight: 700; }
+  .donut-wrap { position: relative; width: 220px; height: 220px; margin: 0 auto; }
+  .donut-center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .donut-center span { display: block; font-size: 12px; color: var(--muted); }
+  .donut-center strong { display: block; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 13px; }
+  thead th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 12px 2px; white-space: nowrap; }
+  tbody td { background: var(--cream); padding: 11px 12px; white-space: nowrap; }
+  tbody td:first-child { border-radius: 10px 0 0 10px; font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  tbody td:last-child { border-radius: 0 10px 10px 0; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th.num { text-align: right; }
+  .kind { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+  .kind.promosi { background: #F4F8D2; color: #5B6510; }
+  .kind.informasi { background: var(--mint); color: var(--green-dark); }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12.5px; }
+  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .st-completed { color: var(--green); }
+  .st-running { color: #1F7A8C; }
+  .st-scheduled { color: #9A7A1E; }
+  .st-paused { color: var(--danger); }
+  .st-draft { color: var(--muted); }
+  .table-scroll { overflow-x: auto; }
+
+  @media (max-width: 1100px) {
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  }
+  .chip-btn, .primary-btn { white-space: nowrap; }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { position: sticky; top: 0; z-index: 5; height: auto; padding: 14px 12px 8px; gap: 10px; border-right: 0; border-bottom: 1px solid var(--border); }
+    .sidebar nav[aria-label="Lainnya"], .sidebar .divider, .nav-group-label, .setup-card { display: none; }
+    .brand { display: flex; align-items: baseline; gap: 8px; }
+    .brand-sub { margin-top: 0; }
+    .nav { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; padding-bottom: 4px; }
+    .nav a { padding: 8px 12px; }
+    .nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--green); }
+    .stats { grid-template-columns: 1fr; }
+    .main { padding: 18px 16px 32px; }
+    .topbar { flex-wrap: wrap; }
+    .greeting { font-size: 21px; flex-basis: 100%; }
+    .search { display: none; }
+    .icon-btn { margin-left: auto; }
+    .toolbar { flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .donut-seg { transition: stroke-dasharray .6s ease; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Navigasi utama">
+    <div class="brand">
+      <div class="brand-name">UNISA</div>
+      <div class="brand-sub">WhatsApp Hub</div>
+    </div>
+
+    <nav aria-label="Menu utama">
+      <div class="nav-group-label">Menu utama</div>
+      <ul class="nav">
+        <li><a href="#" aria-current="page">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Ringkasan</a></li>
+        <li><a href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+          Inbox <span class="count" aria-label="7 percakapan menunggu staf">7</span></a></li>
+        <li><a href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg>
+          Kontak</a></li>
+        <li><a href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 5V5L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8.5a5 5 0 0 1 0 7"/></svg>
+          Kampanye</a></li>
+        <li><a href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+          Template</a></li>
+        <li><a href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></svg>
+          Knowledge Base</a></li>
+      </ul>
+    </nav>
+
+    <div class="divider" role="presentation"></div>
+
+    <nav aria-label="Lainnya">
+      <div class="nav-group-label">Lainnya</div>
+      <ul class="nav">
+        <li><a href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          Pengaturan</a></li>
+        <li><a href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/></svg>
+          Bantuan</a></li>
+        <li><a href="#" role="switch" aria-checked="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+          Mode gelap <span class="toggle" aria-hidden="true"></span></a></li>
+      </ul>
+    </nav>
+
+    <section class="setup-card" aria-labelledby="setup-title">
+      <h2 id="setup-title">Link Pendaftaran belum diatur</h2>
+      <p>Tanpa link ini, setiap Minat Mendaftar dialihkan ke staf.</p>
+      <a href="#">Atur link</a>
+    </section>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 class="greeting">Halo, Admin PMB!</h1>
+      <span class="sample-chip">Data contoh</span>
+      <label class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="sr-only">Cari</span>
+        <input type="search" placeholder="Cari kontak, kampanye, atau percakapan">
+      </label>
+      <button class="icon-btn" aria-label="Notifikasi, 3 belum dibaca">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>
+        <span class="dot"></span>
+      </button>
+      <div class="avatar" aria-label="Akun: Nadia Rahma, Admin">NR</div>
+    </header>
+
+    <div class="toolbar">
+      <button class="chip-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        Filter
+      </button>
+      <button class="chip-btn" aria-haspopup="listbox">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        30 hari terakhir
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <button class="primary-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Buat kampanye
+      </button>
+    </div>
+
+    <section class="stats" aria-label="Ringkasan 30 hari terakhir">
+      <article class="card stat">
+        <h3>Pesan kampanye terkirim</h3>
+        <div class="value">4.812</div>
+        <div class="stat-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
+        </div>
+        <div class="trend up"><b>+12%</b> dibanding 30 hari sebelumnya</div>
+      </article>
+      <article class="card stat">
+        <h3>Tingkat balasan</h3>
+        <div class="value">18,4<small>%</small></div>
+        <div class="stat-icon lime" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        </div>
+        <div class="trend up"><b>+2,1 poin</b> dibanding 30 hari sebelumnya</div>
+      </article>
+      <article class="card stat">
+        <h3>Minat Mendaftar</h3>
+        <div class="value">236</div>
+        <div class="stat-icon gold" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>
+        </div>
+        <div class="trend down"><b>−4%</b> dibanding 30 hari sebelumnya</div>
+      </article>
+    </section>
+
+    <div class="grid-2">
+      <section class="card" aria-labelledby="handling-title">
+        <div class="card-head">
+          <h2 id="handling-title">Penanganan balasan</h2>
+          <a class="link" href="#">Lihat inbox
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+        </div>
+        <ul class="legend">
+          <li><span class="sw" style="background:var(--green)"></span>Dijawab AI <span class="pct">71%</span></li>
+          <li><span class="sw" style="background:var(--lime)"></span>Dialihkan ke staf <span class="pct">22%</span></li>
+          <li><span class="sw" style="background:var(--gold)"></span>Berhenti berlangganan <span class="pct">7%</span></li>
+        </ul>
+        <div class="donut-wrap">
+          <!-- r=80, keliling ≈ 502.65. Panjang segmen dikurangi celah 6 + dua ujung bulat (2 × 13). -->
+          <svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Dari 885 balasan: 71% dijawab AI, 22% dialihkan ke staf, 7% berhenti berlangganan">
+            <g transform="rotate(-90 110 110)" fill="none" stroke-width="26" stroke-linecap="round">
+              <circle class="donut-seg" cx="110" cy="110" r="80" stroke="var(--green)" stroke-dasharray="324.88 502.65" stroke-dashoffset="-16.00"/>
+              <circle class="donut-seg" cx="110" cy="110" r="80" stroke="var(--lime)" stroke-dasharray="78.58 502.65" stroke-dashoffset="-372.88"/>
+              <circle class="donut-seg" cx="110" cy="110" r="80" stroke="var(--gold)" stroke-dasharray="3.19 502.65" stroke-dashoffset="-483.47"/>
+            </g>
+            <circle cx="110" cy="110" r="58" fill="var(--cream)"/>
+          </svg>
+          <div class="donut-center"><div><span>Total balasan</span><strong>885</strong></div></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="campaigns-title">
+        <div class="card-head">
+          <h2 id="campaigns-title">Kampanye terbaru</h2>
+          <a class="link" href="#">Semua kampanye
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">Kampanye</th><th scope="col">Jenis</th><th scope="col">Status</th><th scope="col">Jadwal (WIB)</th><th scope="col" class="num">Terkirim</th><th scope="col" class="num">Dibalas</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Daftar ulang S1 Keperawatan 2027</td><td><span class="kind informasi">Informasi</span></td><td><span class="status st-running">Berjalan</span></td><td>28 Nov, 09.00</td><td class="num">412 / 640</td><td class="num">96</td></tr>
+              <tr><td>Open House Desember</td><td><span class="kind promosi">Promosi</span></td><td><span class="status st-scheduled">Terjadwal</span></td><td>1 Des, 10.00</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr><td>Beasiswa jalur prestasi</td><td><span class="kind promosi">Promosi</span></td><td><span class="status st-paused">Dijeda</span></td><td>26 Nov, 13.00</td><td class="num">180 / 1.250</td><td class="num">41</td></tr>
+              <tr><td>PMB gelombang 1 dibuka</td><td><span class="kind promosi">Promosi</span></td><td><span class="status st-completed">Selesai</span></td><td>20 Nov, 08.00</td><td class="num">2.400 / 2.400</td><td class="num">512</td></tr>
+              <tr><td>Jadwal PKKMB angkatan 2027</td><td><span class="kind informasi">Informasi</span></td><td><span class="status st-completed">Selesai</span></td><td>18 Nov, 15.30</td><td class="num">1.820 / 1.830</td><td class="num">214</td></tr>
+              <tr><td>Info biaya kuliah 2027</td><td><span class="kind promosi">Promosi</span></td><td><span class="status st-draft">Draft</span></td><td>—</td><td class="num">—</td><td class="num">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>
