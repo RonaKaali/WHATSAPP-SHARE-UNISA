@@ -12,6 +12,18 @@ describe.skipIf(!hasTestDb)("login email & password", () => {
     assert.deepEqual(data, { name: "Siti", role: "cs", is_active: true });
   });
 
+  it("user baru selalu Staf CS, walau metadata pendaftarannya mengaku admin", async () => {
+    const { data } = await adminClient().auth.admin.createUser({
+      email: `mengaku-admin-${Date.now()}@test.unisa-wa-hub.invalid`,
+      password: `Pw-${crypto.randomUUID()}`,
+      email_confirm: true,
+      user_metadata: { role: "admin" },
+      app_metadata: { role: "admin" },
+    });
+    const { data: profile } = await adminClient().from("profiles").select("role").eq("id", data.user!.id).single();
+    assert.equal(profile?.role, "cs");
+  });
+
   it("user aktif dengan password benar berhasil masuk", async () => {
     const user = await createTestUser({ label: "aktif" });
     const result = await authenticate(anonClient(), user.email, user.password);

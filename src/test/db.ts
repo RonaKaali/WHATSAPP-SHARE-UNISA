@@ -48,12 +48,15 @@ export async function createTestUser(opts: {
     password,
     email_confirm: true,
     user_metadata: { name: opts.name ?? opts.label },
-    app_metadata: { role: opts.role ?? "cs" },
   });
   if (error || !data.user) throw new Error(`createTestUser gagal: ${error?.message}`);
-  if (opts.isActive === false) {
-    const { error: updateError } = await admin.from("profiles").update({ is_active: false }).eq("id", data.user.id);
-    if (updateError) throw new Error(`nonaktifkan user test gagal: ${updateError.message}`);
+  // Peran & status hanya disimpan di profiles (user baru selalu Staf CS aktif).
+  const changes: { role?: "admin"; is_active?: false } = {};
+  if (opts.role === "admin") changes.role = "admin";
+  if (opts.isActive === false) changes.is_active = false;
+  if (Object.keys(changes).length > 0) {
+    const { error: updateError } = await admin.from("profiles").update(changes).eq("id", data.user.id);
+    if (updateError) throw new Error(`atur profil user test gagal: ${updateError.message}`);
   }
   return { id: data.user.id, email, password };
 }
