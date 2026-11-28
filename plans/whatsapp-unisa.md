@@ -54,7 +54,7 @@ Slice ini juga menetapkan pola test yang dipakai semua fase: helper database tes
 
 ### Acceptance criteria
 
-- [x] Proyek Next.js dengan pnpm, Tailwind CSS, shadcn/ui, Vitest, TypeScript strict; script `typecheck` dan `test` lulus
+- [ ] Proyek Next.js dengan pnpm, Tailwind CSS, shadcn/ui, Vitest, TypeScript strict; script `typecheck` dan `test` lulus — *semua sudah, kecuali shadcn/ui (dipasang di Fase 2 bersama tabel & dialog)*
 - [x] Migrasi SQL tersimpan di repo dan bisa dijalankan ke project Supabase test maupun produksi
 - [x] Helper test: menyiapkan/membersihkan data di project Supabase test, membuat user test per peran, dan test database berjalan berurutan
 - [x] Interface adaptor Kirimdev, OpenRouter, dan Clock tersedia beserta versi palsunya untuk test (belum ada implementasi sungguhan selain Clock)
