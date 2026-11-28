@@ -1,335 +1,364 @@
 # Plan: UNISA WhatsApp Hub — Promosi Kampus & Informasi Mahasiswa Baru
 
-> Source PRD: plans/prd-whatsapp-unisa.md
+> Source PRD: plans/prd-whatsapp-unisa.md · Istilah: GLOSSARY.md · Keputusan: docs/adr/
 
 ## Architectural Decisions
 
 Keputusan durable yang berlaku di semua fase:
 
-- **Routes (UI):** `/login` · `/reset-password` · `/dashboard` · `/inbox` · `/inbox/[conversationId]` · `/contacts` · `/contacts/[id]` · `/contacts/import` · `/campaigns` · `/campaigns/new` · `/campaigns/[id]` · `/templates` · `/knowledge` (program studi, FAQ, catatan) · `/settings/ai` · `/settings/ai/playground` · `/settings/integrations` · `/admin/users`
-- **Routes (API):** `POST /api/webhooks/kirimdev` (penerima webhook) · `GET /api/health`
-- **Akses per peran:** Admin → semua route. Staf CS → `/inbox*`, `/contacts` dan `/contacts/[id]` (tanpa impor), `/dashboard` versi ringkas. Route lain redirect ke `/inbox`.
+- **Routes (UI):** `/login` · `/reset-password` · `/dashboard` · `/inbox` · `/inbox/[conversationId]` · `/contacts` · `/contacts/[id]` · `/contacts/import` · `/campaigns` · `/campaigns/new` · `/campaigns/[id]` · `/templates` · `/knowledge` (Program Studi, FAQ, catatan) · `/settings/ai` · `/settings/ai/playground` · `/settings/integrations` · `/admin/users`
+- **Routes (API, runtime Node):** `POST /api/webhooks/kirimdev` · `POST /api/jobs/run` (diproteksi header secret) · `GET /api/health`
+- **Akses per peran:** Admin → semua. Staf CS → `/inbox*`, `/contacts`, `/contacts/[id]` (tanpa impor & hapus), `/dashboard` ringkas; route lain → redirect `/inbox`. Ditegakkan di server dan RLS.
 - **Schema (Supabase Postgres):**
   - `profiles` — id (= auth.users.id), name, role (admin|cs), is_active, created_at
   - `whatsapp_accounts` — id, phone_number_id, display_number, name
   - `study_programs` — id, name, level, faculty, ai_description, is_active
   - `contacts` — id, phone_e164 (unique), name, contact_type (calon_mahasiswa|mahasiswa_baru|unknown), study_program_id?, cohort_year?, source (import|manual|inbound), consent_status (opted_in|opted_out|unknown), consent_at?, consent_source?, last_inbound_at?, created_at, updated_at
+  - `consent_events` — id, contact_id, status, source, recorded_by?, created_at
   - `labels` — id, name (unique) · `contact_labels` — contact_id, label_id
-  - `templates` — id, whatsapp_account_id, name, language, category, status, components (jsonb), variable_count, synced_at · unique (whatsapp_account_id, name, language)
-  - `campaigns` — id, name, kind (promosi|informasi), template_id, variable_mapping (jsonb), ai_brief, audience_filter (jsonb), scheduled_at?, status (draft|scheduled|running|paused|completed|cancelled), created_by, created_at
-  - `campaign_recipients` — id, campaign_id, contact_id, resolved_params (jsonb), idempotency_key (uuid), wamid?, status (pending|queued|sent|delivered|read|failed|skipped), error_code?, error_message?, queued_at?, sent_at?, delivered_at?, read_at?, failed_at?, replied_at? · unique (campaign_id, contact_id)
+  - `templates` — id, whatsapp_account_id, name, language, category, status, components (jsonb), variable_count, available, synced_at · unique (whatsapp_account_id, name, language)
+  - `campaigns` — id, name, kind (promosi|informasi), template_id, variable_mapping (jsonb), ai_brief, audience_filter (jsonb), scheduled_at?, status (draft|scheduled|running|paused|completed|cancelled), paused_reason?, stats (jsonb, untuk kampanye selesai), created_by, created_at
+  - `campaign_recipients` — id, campaign_id, contact_id, resolved_params (jsonb), idempotency_key (uuid), wamid?, status (pending|queued|sent|delivered|read|failed|skipped), error_code?, error_message?, retryable, queued_at?, sent_at?, delivered_at?, read_at?, failed_at?, replied_at? · unique (campaign_id, contact_id)
   - `conversations` — id, contact_id, whatsapp_account_id, mode (ai|human), status (open|resolved), handover_reason?, assigned_to?, attributed_campaign_id?, last_message_at · unique (contact_id, whatsapp_account_id)
-  - `messages` — id, conversation_id, direction (inbound|outbound), sender (contact|ai|staff|campaign), type, body?, wamid? (unique), status?, raw (jsonb), sent_by_user_id?, created_at, provider_timestamp?
-  - `faqs` — id, category, question, answer, is_active
-  - `knowledge_notes` — id, title, body, is_active
-  - `ai_settings` — single row: style_instructions, model, auto_reply_enabled, confidence_threshold (default 0.6), registration_url?, stop_keywords (default {STOP,BERHENTI}), debounce_seconds (default 8), attribution_days (default 7), send_rate_per_minute (default 60), daily_recipient_warning (default 250)
+  - `messages` — id, conversation_id, direction (inbound|outbound), sender (contact|ai|staff|campaign), type, body?, wamid? (unique), status?, error_code?, idempotency_key?, raw (jsonb), sent_by_user_id?, provider_timestamp?, created_at
+  - `faqs` — id, category, question, answer, is_active · `knowledge_notes` — id, title, body, is_active
+  - `ai_settings` — satu baris: style_instructions, model, auto_reply_enabled, confidence_threshold (0.6), registration_url?, stop_keywords ({STOP,BERHENTI}), debounce_seconds (8), attribution_days (7), send_rate_per_minute (60), daily_recipient_warning (250)
   - `ai_runs` — id, conversation_id?, model, prompt_tokens, completion_tokens, cost, latency_ms, intent?, confidence?, outcome (replied|handover|error), error?, is_playground, created_at
   - `webhook_events` — id, event_id (unique), event_type, source (meta|kirim), payload (jsonb), status (received|processed|failed|ignored), error?, received_at, processed_at?
-  - `jobs` — id, type, payload (jsonb), status (pending|running|done|failed), run_at, attempts, max_attempts, last_error?, dedupe_key? (unique while pending/running), created_at
-- **Key models:** Contact, StudyProgram, Template, Campaign, CampaignRecipient, Conversation, Message, AiSettings, AiRun, WebhookEvent, Job
-- **Auth:** Supabase Auth email & password; peran di `profiles.role`; ditegakkan di middleware/route server dan RLS. User nonaktif ditolak.
-- **Third-party boundaries:** satu modul adaptor Kirimdev (kirim pesan, daftar template, verifikasi signature, parse webhook) dan satu modul adaptor OpenRouter (chat completion → output JSON tervalidasi). Logika bisnis hanya bergantung pada interface adaptor; test memakai fake adaptor, tidak memanggil jaringan.
-- **Kirimdev:** base `https://api.kirimdev.com/v1`, Bearer key; kirim `POST /v1/{phone_number_id}/messages` dengan header `Idempotency-Key` (UUIDv4); template `GET /v1/{phone_number_id}/templates`; webhook HMAC-SHA256 atas `"{t}.{raw_body}"`, toleransi 300 detik, dedup `X-Kirim-Event-Id`, balas 2xx < 10 detik.
-- **OpenRouter:** `POST https://openrouter.ai/api/v1/chat/completions`, model dari `ai_settings.model`.
-- **Worker:** proses Node terpisah yang mengambil `jobs` dengan `FOR UPDATE SKIP LOCKED`. Tipe job: `process_webhook_event`, `send_campaign_batch`, `ai_reply`, `sync_templates`.
-- **Format:** nomor E.164 `+62…`; timestamp UTC di DB, tampilan & jadwal WIB (Asia/Jakarta).
-- **Tech stack:** Next.js (App Router) · Tailwind CSS · shadcn/ui · Supabase · pnpm · Vitest · VPS (Docker Compose + Nginx + Let's Encrypt)
+  - `jobs` — id, type, payload (jsonb), status (pending|running|done|failed), run_at, attempts, max_attempts, locked_until?, last_error?, dedupe_key? (unique selama pending/running), created_at
+  - `rate_buckets` — whatsapp_account_id, tokens, refilled_at
+  - `audit_log` — id, actor_id, action, entity_type, created_at, note (tanpa data pribadi)
+  - `runner_heartbeats` — id, started_at, finished_at?, jobs_done
+- **Key models:** Contact, StudyProgram, ConsentEvent, Template, Campaign, CampaignRecipient, Conversation, Message, AiSettings, AiRun, WebhookEvent, Job
+- **Auth:** Supabase Auth email & password; peran di `profiles.role`; pengguna nonaktif ditolak di server dan RLS.
+- **Third-party boundaries & seam test:** adaptor **Kirimdev** (kirim pesan, daftar Template, verifikasi tanda tangan, parse event), adaptor **OpenRouter** (chat completion → output terstruktur), dan **Clock**. Hanya tiga ini yang dipalsukan di test; database memakai project Supabase test di cloud.
+- **Job runner (ADR 0003):** job diklaim lewat fungsi Postgres `FOR UPDATE SKIP LOCKED` via RPC; runner bekerja ≤ 50 detik per pemicuan. Pemicu: Supabase Cron (pg_cron + pg_net) tiap 10 detik selama di Vercel; proses PM2 saat di VPS. Tipe job: `process_webhook_event`, `send_campaign_batch`, `ai_reply`, `sync_templates`.
+- **Kirimdev:** base `https://api.kirimdev.com/v1`, Bearer key; kirim `POST /v1/{phone_number_id}/messages` + `Idempotency-Key` (UUIDv4, disimpan sebelum request); Template `GET /v1/{phone_number_id}/templates`; webhook HMAC-SHA256 `"{t}.{raw_body}"`, toleransi 300 detik, dedup `X-Kirim-Event-Id`, balas 2xx < 10 detik.
+- **OpenRouter:** `POST https://openrouter.ai/api/v1/chat/completions`, model dari `ai_settings.model`, timeout 20 detik + 2 retry.
+- **Format:** nomor E.164 `+62…`; timestamp UTC di DB; tampilan & jadwal WIB (Asia/Jakarta).
+- **Kolaborasi & deploy (ADR 0004):** GitHub `RonaKaali/WHATSAPP-SHARE-UNISA`, branch + pull request ke `main`; GitHub Actions menjalankan typecheck + test; Vercel deploy dari GitHub (main → produksi, PR → preview); nanti VPS (Node + PM2 + Nginx + Let's Encrypt). Tanpa Docker.
+- **Tech stack:** Next.js (App Router) · Tailwind CSS · shadcn/ui · Supabase · pnpm · Vitest
 - **Warna:** Primary `#008F5A` · Primary Dark `#005F3D` · Deep Forest `#173B2E` · Lime `#D7E83F` · Gold `#D6B342` · Surface `#F3FBF7` / `#EAF7F0` · Border `#D3E9DD` / `#E8ECEF` · Teks `#27343D` / `#6E7A82`
 
 ---
 
-## Phase 1: Bootstrap & Login
+## Phase 1: Bootstrap, Login & Pipeline Test
 
 **User stories:** 1, 2, 5, 7
 
 ### What to build
 
-Proyek dibuat dari nol dan alur login email & password berjalan end-to-end. Setelah fase ini, pengguna bisa membuka aplikasi, login, melihat halaman `/dashboard` kosong dengan layout berwarna UNISA, logout, dan mereset password lewat email. Halaman terproteksi tidak bisa dibuka tanpa sesi.
+Proyek dibuat dari nol dan login email & password berjalan end-to-end, termasuk pipeline kualitasnya. Setelah fase ini, pengguna bisa membuka aplikasi di Vercel, login, melihat `/dashboard` kosong dengan layout berwarna UNISA, logout, dan mereset password. Setiap push ke GitHub menjalankan typecheck dan test terhadap project Supabase test.
 
-Slice ini membuktikan bahwa Next.js → Supabase terhubung, migrasi database berjalan, dan alat validasi (`pnpm typecheck`, `pnpm test`) siap sebelum fitur lain dibangun.
+Slice ini juga menetapkan pola test yang dipakai semua fase: helper database test, adaptor palsu (Kirimdev, OpenRouter), dan Clock palsu.
 
 ### Acceptance criteria
 
-- [ ] Proyek Next.js dibuat dengan pnpm, Tailwind CSS, shadcn/ui, Vitest, dan TypeScript strict
-- [ ] Script `typecheck` dan `test` ada dan lulus
-- [ ] Supabase terhubung; migrasi awal membuat tabel `profiles` dengan RLS aktif
-- [ ] `/login` menampilkan form email & password yang responsif (desktop + HP)
-- [ ] Login berhasil → redirect ke `/dashboard`; login gagal → pesan error yang jelas tanpa membocorkan apakah email terdaftar
-- [ ] User dengan `profiles.is_active = false` tidak bisa masuk meski password benar
+- [ ] Proyek Next.js dengan pnpm, Tailwind CSS, shadcn/ui, Vitest, TypeScript strict; script `typecheck` dan `test` lulus
+- [ ] Migrasi SQL tersimpan di repo dan bisa dijalankan ke project Supabase test maupun produksi
+- [ ] Helper test: menyiapkan/membersihkan data di project Supabase test, membuat user test per peran, dan test database berjalan berurutan
+- [ ] Interface adaptor Kirimdev, OpenRouter, dan Clock tersedia beserta versi palsunya untuk test (belum ada implementasi sungguhan selain Clock)
+- [ ] Tabel `profiles` dengan RLS; profil dibuat saat user baru terdaftar
+- [ ] `/login` responsif (desktop + HP); login gagal menampilkan pesan yang tidak membocorkan apakah email terdaftar
+- [ ] User nonaktif ditolak meski password benar (test)
 - [ ] `/reset-password` mengirim email reset dan halaman set password baru berfungsi
-- [ ] Semua route selain `/login` dan `/reset-password` redirect ke `/login` tanpa sesi valid
-- [ ] Logout menghapus sesi dan redirect ke `/login`
-- [ ] Palet warna UNISA terpasang sebagai token Tailwind dan dipakai di layout
-- [ ] `.env.example` berisi variabel Supabase yang dibutuhkan
+- [ ] Semua route selain `/login` dan `/reset-password` redirect ke `/login` tanpa sesi valid (test)
+- [ ] Logout menghapus sesi
+- [ ] Palet UNISA terpasang sebagai token Tailwind
+- [ ] GitHub Actions menjalankan `pnpm typecheck` dan `pnpm test` di setiap push dan pull request, dengan secret project Supabase test milik CI
+- [ ] Repo terhubung ke Vercel; `main` ter-deploy, pull request mendapat preview
+- [ ] `.env.example` mencantumkan variabel yang dibutuhkan; tidak ada secret di repo
 
 ---
 
 ## Phase 2: Pengguna & Peran
 
-**User stories:** 3, 4, 6
+**User stories:** 3, 4, 6, 8
 
 ### What to build
 
-Halaman `/admin/users` khusus Admin untuk mengundang pengguna baru (email + peran Admin/Staf CS), mengubah peran, dan menonaktifkan akun. Navigasi dan akses route menyesuaikan peran: Staf CS hanya melihat Inbox, Kontak, dan Dashboard ringkas.
+Halaman `/admin/users` khusus Admin untuk mengundang pengguna (email, nama, peran), mengubah peran, dan menonaktifkan akun. Navigasi dan akses menyesuaikan peran.
 
 ### Acceptance criteria
 
-- [ ] `/admin/users` hanya bisa diakses Admin; Staf CS diarahkan ke `/inbox`
-- [ ] Admin bisa mengundang pengguna dengan email, nama, dan peran; pengguna menerima email undangan dan bisa menetapkan password
-- [ ] Admin bisa mengubah peran dan menonaktifkan/mengaktifkan akun
-- [ ] Admin tidak bisa menonaktifkan atau menurunkan peran dirinya sendiri (mencegah tidak ada Admin tersisa)
-- [ ] Pengguna yang dinonaktifkan langsung kehilangan akses pada request berikutnya
-- [ ] Menu navigasi Staf CS hanya berisi Inbox, Kontak, Dashboard
-- [ ] Route khusus Admin ditolak di server untuk Staf CS (bukan hanya disembunyikan di menu)
-- [ ] Kebijakan RLS `profiles`: user biasa hanya membaca profilnya sendiri; Admin membaca & mengubah semua
-- [ ] Test untuk aturan akses per peran
+- [ ] `/admin/users` hanya untuk Admin; Staf CS diarahkan ke `/inbox` (ditolak di server, bukan hanya disembunyikan)
+- [ ] Undangan email: pengguna menerima email dan menetapkan password
+- [ ] Admin bisa mengubah peran dan menonaktifkan/mengaktifkan akun; akses hilang pada request berikutnya
+- [ ] Admin tidak bisa menonaktifkan atau menurunkan peran dirinya sendiri, dan sistem menolak perubahan yang membuat Admin aktif = 0 (test)
+- [ ] Menu Staf CS hanya Inbox, Kontak, Dashboard
+- [ ] RLS `profiles`: user membaca profilnya sendiri; Admin membaca & mengubah semua (test per peran)
+- [ ] Perubahan peran tercatat di `audit_log`
 
 ---
 
 ## Phase 3: Program Studi & Kontak Manual
 
-**User stories:** 10, 11, 13, 14, 15, 17, 19
+**User stories:** 13, 14, 17, 18, 19, 22, 23, 28, 29
 
 ### What to build
 
-Admin mengelola daftar program studi di `/knowledge` (tab Program Studi), lalu mengelola kontak di `/contacts`: tambah, edit, beri label, dan cari/filter. Setiap kontak punya jenis, program studi, angkatan, dan status persetujuan. Nomor otomatis dinormalisasi ke E.164.
+Admin mengelola Program Studi di `/knowledge`, lalu Kontak di `/contacts`: tambah, edit, label, cari/filter, dan catat Persetujuan. Nomor dinormalisasi ke E.164.
 
 ### Acceptance criteria
 
-- [ ] Tabel `study_programs`, `contacts`, `labels`, `contact_labels` dibuat dengan RLS sesuai peran
-- [ ] Admin bisa menambah, mengedit, dan menonaktifkan program studi (nama, jenjang, fakultas)
-- [ ] Program studi nonaktif tidak muncul di pilihan form baru, tetapi kontak lama yang memakainya tetap tampil
-- [ ] Fungsi normalisasi nomor teruji: `0812-3456-7890`, `62812…`, `+62 812…`, `812…` → `+62812…`; input yang bukan nomor Indonesia valid ditolak dengan pesan jelas
-- [ ] Form kontak: nama, nomor, jenis (Calon Mahasiswa/Mahasiswa Baru), program studi, angkatan, label, status persetujuan + tanggal & sumber
-- [ ] Nomor duplikat (setelah normalisasi) ditolak dengan tautan ke kontak yang sudah ada
-- [ ] Daftar kontak bisa dicari (nama/nomor) dan difilter (jenis, program studi, angkatan, label, status persetujuan), dengan paginasi
-- [ ] Status persetujuan tampil sebagai badge (Setuju / Berhenti berlangganan / Belum ada data)
-- [ ] Staf CS bisa melihat dan mengedit kontak, tetapi tidak bisa menghapus kontak atau mengubah program studi master
+- [ ] Tabel `study_programs`, `contacts`, `consent_events`, `labels`, `contact_labels` dengan RLS per peran
+- [ ] CRUD Program Studi; Program Studi nonaktif hilang dari pilihan baru tetapi tetap tampil di Kontak lama
+- [ ] Normalisasi nomor teruji: `0812-3456-7890`, `62812…`, `+62 812…`, `812…` → `+62812…`; nomor yang bukan seluler Indonesia ditolak dengan pesan jelas
+- [ ] Form Kontak: nama, nomor, jenis, Program Studi, Angkatan (tahun 4 digit), label, Persetujuan (status, tanggal, sumber)
+- [ ] Nomor duplikat setelah normalisasi ditolak, dengan tautan ke Kontak yang ada
+- [ ] Cari (nama/nomor) dan filter (jenis, Program Studi, Angkatan, label, Persetujuan) dengan paginasi
+- [ ] Badge Persetujuan: Setuju / Berhenti Berlangganan / Belum ada data
+- [ ] Setiap perubahan Persetujuan menambah `consent_events`; mengubah dari Berhenti Berlangganan ke Setuju hanya bisa oleh Admin dan wajib tanggal + sumber (test)
+- [ ] Staf CS bisa melihat & mengedit Kontak tetapi tidak bisa menghapus, mengimpor, atau mengubah Persetujuan menjadi Setuju
 
 ---
 
 ## Phase 4: Impor CSV/Excel
 
-**User stories:** 8, 9
+**User stories:** 10, 11, 12
 
 ### What to build
 
-Halaman `/contacts/import` untuk mengunggah file CSV atau Excel, memetakan kolom file ke field kontak, melihat pratinjau baris valid dan baris ditolak beserta alasannya, lalu menyimpan. Template file contoh bisa diunduh.
+`/contacts/import`: unggah CSV/Excel, petakan kolom, pratinjau baris valid / ditolak / duplikat, pilih perlakuan duplikat, simpan. File contoh bisa diunduh.
 
 ### Acceptance criteria
 
-- [ ] Menerima `.csv` dan `.xlsx`; ukuran dan jumlah baris maksimum dibatasi dan ditampilkan
-- [ ] File contoh berisi kolom: nama, nomor_whatsapp, jenis, program_studi, angkatan, label, persetujuan, tanggal_persetujuan, sumber_persetujuan
-- [ ] Pratinjau memisahkan baris valid, baris ditolak (nomor tidak valid, jenis tidak dikenal, program studi tidak dikenal, angkatan bukan tahun), dan baris duplikat (di dalam file maupun dengan kontak yang sudah ada)
-- [ ] Admin memilih perlakuan duplikat: lewati atau perbarui data kontak yang ada
-- [ ] Label yang belum ada dibuat otomatis saat impor
-- [ ] Impor menyimpan semua baris valid dalam satu transaksi; bila gagal, tidak ada baris yang tersimpan sebagian
-- [ ] Ringkasan hasil impor (dibuat, diperbarui, dilewati, ditolak) dan daftar baris ditolak bisa diunduh
-- [ ] Kontak hasil impor bersumber `import`
-- [ ] Test parsing & validasi untuk CSV dan Excel, termasuk baris kosong dan header beda huruf besar/kecil
+- [ ] Menerima `.csv` dan `.xlsx`; batas ukuran & jumlah baris ditampilkan
+- [ ] File contoh: nama, nomor_whatsapp, jenis, program_studi, angkatan, label, persetujuan, tanggal_persetujuan, sumber_persetujuan
+- [ ] Pratinjau memisahkan valid, ditolak (dengan alasan per baris), dan duplikat (di dalam file dan dengan data yang ada)
+- [ ] Perlakuan duplikat: lewati atau perbarui
+- [ ] Label baru dibuat otomatis; Program Studi tidak dikenal → baris ditolak
+- [ ] Penyimpanan atomik: gagal → tidak ada baris tersimpan sebagian (test)
+- [ ] Ringkasan hasil (dibuat, diperbarui, dilewati, ditolak) + unduhan baris ditolak
+- [ ] Kontak hasil impor bersumber `import`; Persetujuan dari impor tercatat di `consent_events`
+- [ ] Test parsing CSV & Excel: header beda huruf besar/kecil, baris kosong, nomor dalam format angka Excel
 
 ---
 
-## Phase 5: Webhook Masuk (tracer ke Kirimdev)
+## Phase 5: Webhook Masuk & Job Runner (tracer ke Kirimdev)
 
-**User stories:** 12, 38, 39, 40, 42, 44, 74
+**User stories:** 15, 59, 60, 61, 63, 64, 66, 67
 
 ### What to build
 
-Endpoint `POST /api/webhooks/kirimdev` memverifikasi tanda tangan, menyimpan event dengan dedup, langsung membalas 200, dan menjadwalkan job. Worker memproses `message.received`: membuat kontak bila belum ada (jenis `unknown`, sumber `inbound`), membuat/membuka percakapan, menyimpan pesan, dan memperbarui `last_inbound_at`. Inbox baca-saja menampilkan percakapan dan pesannya.
+Endpoint webhook memverifikasi tanda tangan, menyimpan event dengan dedup, langsung membalas 200, dan membuat job. Job runner memproses `message.received`: membuat Kontak Belum Dikenal bila nomor baru, membuka Percakapan, menyimpan pesan, dan memperbarui waktu pesan masuk terakhir. Supabase Cron memicu runner. Inbox baca-saja menampilkan Percakapan.
 
-Ini slice pertama yang menembus semua lapisan integrasi: Kirimdev → webhook → database → worker → UI.
+Slice pertama yang menembus semua lapisan: Kirimdev → webhook → database → job runner → UI.
 
 ### Acceptance criteria
 
-- [ ] Tabel `whatsapp_accounts`, `conversations`, `messages`, `webhook_events`, `jobs` dibuat
-- [ ] Worker Node berjalan sebagai proses terpisah dan mengambil job dengan `FOR UPDATE SKIP LOCKED`, dengan retry & backoff
-- [ ] Verifikasi signature teruji: valid, salah secret, beberapa `v1` (rotasi), timestamp lewat 300 detik, header hilang/rusak; perbandingan constant-time; body mentah dipakai sebelum parse
-- [ ] Signature tidak valid → 401 dan event tidak disimpan
-- [ ] Event dengan `X-Kirim-Event-Id` yang sama hanya disimpan & diproses sekali (test retry ganda)
-- [ ] Endpoint membalas 200 tanpa menunggu pemrosesan (pemrosesan di worker)
-- [ ] `message.received` teks: kontak dibuat bila baru, pesan tersimpan dengan `wamid` unik, `last_inbound_at` diperbarui sesuai timestamp pesan
-- [ ] Pesan non-teks (gambar, dokumen, audio, lokasi) tersimpan dengan tipe dan penanda yang jelas
-- [ ] Event dari `phone_number_id` yang tidak dikenal ditandai `ignored`, tidak error
-- [ ] Event yang gagal diproses ditandai `failed` beserta error-nya dan terlihat di log
-- [ ] `/inbox` menampilkan daftar percakapan (terbaru di atas) dan isi pesan, baca-saja
-- [ ] Langganan webhook Kirimdev terdokumentasi (event `message.received`, `message.status`) dan secret dibaca dari environment variable
+- [ ] Tabel `whatsapp_accounts`, `conversations`, `messages`, `webhook_events`, `jobs`, `runner_heartbeats` dibuat
+- [ ] Fungsi klaim job (`FOR UPDATE SKIP LOCKED`, `locked_until`) dipanggil via RPC; dua runner bersamaan tidak pernah mengambil job yang sama (test)
+- [ ] Runner berhenti mengambil job setelah batas 50 detik (test dengan Clock palsu); job gagal di-retry dengan backoff sampai `max_attempts`
+- [ ] `/api/jobs/run` menolak request tanpa secret yang benar
+- [ ] Supabase Cron + pg_net memanggil runner tiap 10 detik (migrasi/skrip setup tercatat di repo)
+- [ ] Verifikasi tanda tangan teruji: valid, secret salah, beberapa `v1`, timestamp > 300 detik, header hilang/rusak; memakai body mentah dan perbandingan constant-time
+- [ ] Tanda tangan tidak valid → 401, tidak disimpan
+- [ ] Event dengan `X-Kirim-Event-Id` sama disimpan & diproses sekali (test kiriman ganda)
+- [ ] Endpoint membalas 200 tanpa menunggu pemrosesan
+- [ ] `message.received` teks: Kontak Belum Dikenal dibuat bila baru (sumber `inbound`), pesan tersimpan dengan `wamid` unik, `last_inbound_at` = timestamp pesan
+- [ ] Pesan non-teks tersimpan dengan tipe & penanda jelas
+- [ ] `phone_number_id` tidak dikenal → event `ignored`, tanpa error berulang
+- [ ] Event gagal → `failed` + error tersimpan
+- [ ] `/inbox` baca-saja menampilkan daftar Percakapan (terbaru di atas) dan isinya
+- [ ] Langkah membuat langganan webhook Kirimdev (`message.received`, `message.status`) terdokumentasi; secret dari environment variable
 
 ---
 
 ## Phase 6: Sinkron Template
 
-**User stories:** 20, 21, 22, 23
+**User stories:** 30, 31, 32, 33, 34
 
 ### What to build
 
-Halaman `/templates` menampilkan template dari Kirimdev (nama, bahasa, kategori, status, isi, jumlah variabel). Admin bisa sinkron manual; sinkron juga berjalan berkala lewat job `sync_templates`.
+`/templates` menampilkan Template dari Kirimdev. Admin bisa sinkron manual; sinkron juga berjalan berkala lewat job `sync_templates`.
 
 ### Acceptance criteria
 
-- [ ] Tabel `templates` dibuat dengan unique (akun, nama, bahasa)
-- [ ] Adaptor Kirimdev mengambil daftar template dari `GET /v1/{phone_number_id}/templates`, termasuk paginasi bila ada
-- [ ] Jumlah variabel dihitung dari placeholder `{{n}}` di komponen body (teruji, termasuk tanpa variabel dan variabel tidak berurutan)
-- [ ] Tombol "Sinkron sekarang" untuk Admin; hasil sinkron (jumlah baru/berubah/tidak aktif) ditampilkan
-- [ ] Template yang hilang atau tidak lagi `approved` ditandai tidak tersedia dan tidak bisa dipilih di kampanye baru
-- [ ] Gagal sinkron (API key salah, jaringan) menampilkan pesan error tanpa menghapus data template lama
-- [ ] Respons 429 dihormati sesuai `Retry-After`
+- [ ] Adaptor Kirimdev (implementasi sungguhan) mengambil Template dari `GET /v1/{phone_number_id}/templates`, termasuk paginasi bila ada
+- [ ] Jumlah variabel dihitung dari placeholder `{{n}}` body (test: tanpa variabel, berulang, tidak berurutan)
+- [ ] Tombol "Sinkron sekarang" (Admin) menampilkan jumlah baru / berubah / tidak tersedia
+- [ ] Template hilang atau tidak `approved` → `available = false`, tidak bisa dipilih di Kampanye baru
+- [ ] Sinkron gagal (API key salah, jaringan) → pesan error, data lama tetap (test)
+- [ ] 429 dihormati sesuai `Retry-After`
 
 ---
 
 ## Phase 7: Inbox Staf CS
 
-**User stories:** 18, 59, 60, 61, 62, 63, 64, 65, 66
+**User stories:** 9, 16, 24, 62, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96
 
 ### What to build
 
-Inbox menjadi interaktif. Staf CS melihat antrian percakapan mode `human` (paling lama menunggu di atas) beserta alasan pengalihan, mengambil percakapan, membalas teks bebas saat jendela 24 jam terbuka, atau mengirim template saat tertutup, lalu menyelesaikan atau mengembalikan ke AI. Pesan baru muncul realtime. Profil kontak di samping percakapan menampilkan data kontak dan kampanye yang pernah diterima. Pada fase ini, percakapan masuk dari Fase 5 bisa dialihkan ke mode `human` secara manual oleh Admin, karena AI baru ada di Fase 11.
+Inbox interaktif: antrian "Menunggu staf", ambil Percakapan, balas pesan bebas dalam Jendela Layanan atau kirim Template saat tertutup, tandai pesan gagal, selesaikan, kembalikan ke Mode AI. Admin bisa mengalihkan Percakapan ke staf secara manual (AI baru ada di Fase 12). Panel profil Kontak di samping Percakapan.
 
 ### Acceptance criteria
 
-- [ ] Tab inbox: Menunggu staf · Milik saya · Semua (khusus Admin)
-- [ ] Antrian "Menunggu staf" diurutkan dari pesan masuk terlama yang belum dibalas
-- [ ] Alasan pengalihan tampil sebagai badge
-- [ ] "Ambil percakapan" mengisi `assigned_to`; dua staf yang mengambil bersamaan → hanya satu yang berhasil, yang lain mendapat pesan bahwa sudah diambil
-- [ ] Indikator jendela 24 jam (terbuka + sisa waktu / tertutup) berdasarkan `last_inbound_at`
-- [ ] Jendela terbuka: kirim teks bebas via adaptor Kirimdev dengan `Idempotency-Key`; pesan tersimpan sebagai `outbound` / `staff`
-- [ ] Jendela tertutup: input teks bebas dinonaktifkan dan tersedia pengiriman template beserta isian variabelnya
-- [ ] Error `outside_24h_window` dari Kirimdev ditampilkan jelas dan tidak di-retry
-- [ ] Pesan masuk baru muncul tanpa reload (Supabase Realtime)
-- [ ] Tombol "Selesaikan" (status `resolved`) dan "Kembalikan ke AI" (mode `ai`, lepas assignment)
-- [ ] `message.status` memperbarui status pesan keluar sebagai state machine per `wamid` (tidak pernah turun, misal `read` tidak ditimpa `delivered`); teruji dengan urutan event acak
-- [ ] Panel profil kontak: data kontak, label, status persetujuan, dan daftar kampanye yang pernah diterima
+- [ ] Tab: Menunggu staf · Milik saya · Semua (Admin)
+- [ ] "Menunggu staf" diurutkan dari pesan masuk terlama yang belum dibalas; alasan Pengalihan ke Staf tampil sebagai badge
+- [ ] Ambil Percakapan atomik: dua staf bersamaan → satu berhasil, yang lain diberi tahu (test)
+- [ ] Indikator Jendela Layanan (terbuka + sisa waktu / tertutup) dari `last_inbound_at` (test dengan Clock palsu)
+- [ ] Jendela terbuka: balasan bebas via adaptor Kirimdev dengan `Idempotency-Key` disimpan lebih dulu; tersimpan sebagai `outbound` / `staff`
+- [ ] Jendela tertutup: input bebas nonaktif; pengiriman Template + isian variabel tersedia
+- [ ] Pesan gagal ditandai beserta alasannya dan bisa dikirim ulang; `outside_24h_window` tidak di-retry otomatis
+- [ ] Kontak Berhenti Berlangganan tetap bisa dibalas saat jendela terbuka
+- [ ] `message.status` memperbarui status pesan sebagai state machine per `wamid` yang tidak mundur (test dengan urutan event acak)
+- [ ] Pesan baru muncul tanpa reload (Supabase Realtime)
+- [ ] "Selesaikan" dan "Kembalikan ke Mode AI"; Admin bisa "Alihkan ke staf" manual
+- [ ] Staf CS dinonaktifkan → Percakapan miliknya kembali ke antrian (test)
+- [ ] Staf CS bisa mengubah jenis Kontak Belum Dikenal dari panel profil
+- [ ] Panel profil: data Kontak, label, Persetujuan, Kampanye yang pernah diterima
 
 ---
 
-## Phase 8: Kampanye — Susun & Uji
+## Phase 8: Penghapusan Data Kontak
 
-**User stories:** 16, 24, 25, 26, 27, 28, 29, 30
+**User stories:** 25, 26, 27
 
 ### What to build
 
-Admin membuat kampanye di `/campaigns/new`: nama, jenis (Promosi Kampus / Informasi), template approved, pemetaan variabel ke field kontak atau teks tetap, brief untuk AI, dan filter audiens (jenis, program studi, angkatan, label, kontak terpilih). Pratinjau menampilkan pesan dengan data kontak contoh dan jumlah penerima final setelah aturan persetujuan. Kampanye uji bisa dikirim ke nomor internal. Kata kunci berhenti pada pesan masuk mengubah status kontak menjadi `opted_out`.
+Admin menghapus permanen sebuah Kontak beserta Percakapan, pesan, dan data terkaitnya atas permintaan pemilik data, dengan konfirmasi ketik ulang nomor. Penghapusan tercatat di `audit_log` tanpa data pribadi.
 
 ### Acceptance criteria
 
-- [ ] Tabel `campaigns` dan `campaign_recipients` dibuat dengan unique (campaign, contact)
-- [ ] Wizard kampanye menyimpan draft yang bisa dilanjutkan
-- [ ] Pemetaan variabel wajib lengkap sesuai jumlah variabel template; field kontak yang kosong punya teks pengganti default yang diisi Admin
-- [ ] Filter audiens bisa dikombinasikan (AND antar kriteria, OR di dalam satu kriteria); jumlah penerima diperbarui saat filter berubah
-- [ ] Aturan persetujuan teruji: Promosi hanya `opted_in`; Informasi semua kecuali `opted_out`; kontak `opted_out` tidak pernah lolos ke kampanye Promosi
-- [ ] Pratinjau menampilkan pesan ter-render untuk minimal satu kontak contoh dan jumlah yang dikecualikan beserta alasannya
-- [ ] Peringatan tampil bila jumlah penerima melebihi `daily_recipient_warning`
-- [ ] Kirim uji ke 1–5 nomor internal tanpa mengubah status kampanye; hasil kirim uji ditampilkan
-- [ ] Kata kunci berhenti (tidak peka huruf besar/kecil, pesan utuh) mengubah kontak jadi `opted_out`, mengirim satu konfirmasi, dan tercatat; teruji untuk variasi seperti "stop", " BERHENTI "
-- [ ] Kampanye Informasi dengan template kategori Marketing menampilkan peringatan biaya/kategori
+- [ ] Tombol hapus hanya untuk Admin, dengan dialog konfirmasi yang mewajibkan ketik ulang nomor
+- [ ] Menghapus `contacts` beserta `conversations`, `messages`, `contact_labels`, `consent_events`, `campaign_recipients` miliknya, dan payload `webhook_events` yang memuat nomor itu (test: tidak ada sisa baris)
+- [ ] `audit_log` mencatat aktor, waktu, aksi, tanpa nomor/nama (test)
+- [ ] Statistik Kampanye yang sudah selesai tidak berubah setelah penghapusan
+- [ ] Pesan masuk berikutnya dari nomor itu membuat Kontak Belum Dikenal baru (test)
+- [ ] Staf CS tidak bisa menghapus (ditolak di server & RLS)
 
 ---
 
-## Phase 9: Kampanye — Kirim & Pantau
+## Phase 9: Kampanye — Susun & Uji
 
-**User stories:** 31, 32, 33, 34, 35, 36, 37, 41
+**User stories:** 20, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46
 
 ### What to build
 
-Kampanye bisa dikirim sekarang atau dijadwalkan (WIB). Saat mulai, daftar penerima dibekukan ke `campaign_recipients` dengan `idempotency_key` masing-masing. Worker mengirim template per penerima dengan laju terbatas, memperbarui status dari respons dan event `message.status`, serta mendukung jeda, lanjut, batal, dan kirim ulang penerima yang gagal sementara. Halaman detail kampanye menampilkan progres realtime dan daftar gagal.
+`/campaigns/new`: nama, jenis, Template tersedia, pemetaan variabel + teks pengganti, Brief Kampanye, Filter Audiens gabungan. Pratinjau pesan, jumlah penerima final, jumlah dikecualikan + alasan, peringatan batas harian dan kategori Template. Draft bisa disimpan. Kirim Uji ke nomor internal. Kata Kunci Berhenti mulai berlaku di pesan masuk.
 
 ### Acceptance criteria
 
-- [ ] **Sebelum mulai fase ini:** bentuk respons `POST /v1/{phone_number_id}/messages` (apakah memuat `wamid`) sudah dipastikan dari OpenAPI Kirimdev dan dicatat; bila tidak memuat `wamid`, strategi pencocokan status ditentukan dulu
-- [ ] Jadwal disimpan UTC, diinput & ditampilkan WIB; kampanye terjadwal mulai otomatis pada waktunya
-- [ ] Penerima dibekukan saat kampanye mulai; kontak yang berubah jadi `opted_out` sebelum giliran kirim dilewati (`skipped`)
-- [ ] Laju kirim tidak melebihi `send_rate_per_minute` (teruji dengan jam tiruan)
-- [ ] Setiap penerima dikirim paling banyak sekali: `Idempotency-Key` dibuat sebelum request dan dipakai ulang saat retry; worker restart di tengah batch tidak menghasilkan kiriman ganda (teruji)
-- [ ] 429 → tunggu `Retry-After` × 1,0–1,25; `130429` → retry dengan backoff; `quota_exceeded` → gagal sementara; `marketing_opted_out` → gagal + kontak `opted_out`; nomor tidak terdaftar → gagal permanen
-- [ ] Jeda menghentikan pengambilan batch berikutnya; lanjut meneruskan dari penerima `pending`; batal menandai sisa penerima `skipped`
-- [ ] Detail kampanye: hitungan antre/terkirim/diterima/dibaca/gagal/dibalas, diperbarui realtime
-- [ ] Daftar penerima gagal dengan alasan, bisa difilter dan diunduh
-- [ ] "Kirim ulang yang gagal sementara" hanya mengantrikan penerima `failed` dengan error sementara, dengan `Idempotency-Key` baru
-- [ ] Kampanye selesai otomatis ketika tidak ada penerima `pending`/`queued`
-- [ ] Pesan kampanye tersimpan juga di percakapan kontak sebagai `outbound` / `campaign`
+- [ ] Tabel `campaigns` dan `campaign_recipients` (unik campaign + contact)
+- [ ] Draft tersimpan dan bisa dilanjutkan
+- [ ] Pemetaan variabel wajib lengkap; teks pengganti dipakai bila field Kontak kosong (test)
+- [ ] Filter Audiens: AND antar kriteria, OR di dalam satu kriteria (test); jumlah penerima diperbarui saat filter berubah
+- [ ] Aturan Persetujuan (test): Kampanye Promosi hanya `opted_in`; Kampanye Informasi semua kecuali `opted_out`
+- [ ] Pratinjau render untuk Kontak contoh + jumlah dikecualikan per alasan
+- [ ] Kampanye tanpa penerima atau variabel belum lengkap tidak bisa dikirim (test)
+- [ ] Peringatan bila penerima > `daily_recipient_warning`, dan bila Kampanye Informasi memakai Template Marketing
+- [ ] Kirim Uji ke 1–5 nomor internal tanpa mengubah status Kampanye; hasil ditampilkan
+- [ ] Kata Kunci Berhenti (pesan utuh, tidak peka huruf besar/kecil & spasi tepi) → `opted_out` + `consent_events` + satu konfirmasi (test variasi "stop", " BERHENTI ", dan "stop dulu ya" yang bukan kata kunci)
 
 ---
 
-## Phase 10: Knowledge Base & Uji AI
+## Phase 10: Kampanye — Kirim & Pantau
 
-**User stories:** 67, 68, 69, 70, 71
+**User stories:** 21, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58
 
 ### What to build
 
-Admin mengisi knowledge base di `/knowledge` (deskripsi program studi untuk AI, FAQ per kategori, catatan informasi) dan pengaturan AI di `/settings/ai` (instruksi gaya, model OpenRouter, link pendaftaran online, ambang confidence, kata kunci berhenti, saklar balasan otomatis). Halaman `/settings/ai/playground` mengirim pesan contoh, dengan pilihan "sebagai kontak" dan "konteks kampanye", ke pipeline AI yang sama dengan produksi lalu menampilkan balasan, intent, confidence, keputusan alih, token, dan biaya, tanpa mengirim WhatsApp.
+Kirim sekarang atau jadwalkan (WIB). Saat mulai, penerima dibekukan dengan `idempotency_key` masing-masing. Job `send_campaign_batch` mengirim Template berlaju sesuai token bucket di database, memperbarui status dari respons dan `message.status`, mendukung jeda/lanjut/batal, jeda otomatis bila Template berhenti disetujui, dan kirim ulang penerima gagal sementara. Detail Kampanye menampilkan progres realtime.
 
 ### Acceptance criteria
 
-- [ ] Tabel `faqs`, `knowledge_notes`, `ai_settings`, `ai_runs` dibuat; `ai_settings` punya satu baris default
-- [ ] CRUD FAQ (kategori, pertanyaan, jawaban, aktif) dan catatan informasi
-- [ ] Field deskripsi AI untuk tiap program studi
-- [ ] Validasi link pendaftaran (harus URL `https://`)
-- [ ] Adaptor OpenRouter: request chat completion, timeout 20 detik, 2 retry untuk 429/5xx/timeout, error 401/402 tidak di-retry dan ditampilkan jelas
-- [ ] Penyusun prompt teruji: memuat instruksi sistem tetap, gaya, program studi & FAQ aktif saja, catatan aktif, brief kampanye, data kontak, dan riwayat terakhir dengan batas jumlah
-- [ ] Output AI divalidasi skema JSON (`reply`, `intent`, `confidence`, `needs_handover`, `handover_reason`); output tidak valid → hasil `error`
-- [ ] Mesin keputusan teruji (fungsi murni): intent + confidence + pengaturan → balas / alih ke staf (dengan alasan) / opt-out
-- [ ] Intent `registration_interest` → link pendaftaran disisipkan sistem; bila link belum diatur → alih ke staf
-- [ ] Playground memakai pipeline yang sama, tidak mengirim WhatsApp, dan mencatat `ai_runs` dengan `is_playground = true`
-- [ ] Biaya & token tiap panggilan tercatat dari field `usage` respons
+- [ ] **Syarat mulai:** bentuk respons `POST /v1/{phone_number_id}/messages` (ada `wamid` atau tidak) dipastikan dari OpenAPI Kirimdev dan dicatat; bila tidak ada `wamid`, strategi pencocokan status diputuskan dulu (ADR baru bila perlu)
+- [ ] Jadwal disimpan UTC, diinput/ditampilkan WIB; Kampanye terjadwal mulai otomatis; Kampanye terjadwal bisa dibatalkan sebelum mulai
+- [ ] Penerima dibekukan saat mulai; Kontak yang Berhenti Berlangganan sebelum gilirannya → `skipped` (test)
+- [ ] Laju tidak melebihi `send_rate_per_minute` walau dua runner berjalan bersamaan (test dengan Clock palsu)
+- [ ] Paling banyak satu kiriman per penerima: kunci dibuat sebelum request, dipakai ulang saat retry; runner terhenti di tengah batch tidak menggandakan kiriman (test)
+- [ ] Penanganan error (test per kasus): 429 → `Retry-After` × 1,0–1,25; `130429` → retry backoff; `quota_exceeded` → gagal sementara; `marketing_opted_out` → gagal + Kontak Berhenti Berlangganan; nomor tidak terdaftar & `template_param_*` → gagal permanen; `template_not_found` → Kampanye dijeda otomatis + alasan
+- [ ] Jeda menghentikan batch berikutnya; lanjut meneruskan dari `pending`; batal → sisa `skipped`
+- [ ] Template, variabel, dan Filter Audiens terkunci setelah mulai (test)
+- [ ] Progres realtime: antre, terkirim, diterima, dibaca, gagal, dibalas
+- [ ] Daftar gagal dengan alasan, filter, dan unduhan
+- [ ] "Kirim ulang yang gagal sementara" hanya mengantrikan `failed` + `retryable`, dengan kunci baru
+- [ ] Kampanye selesai otomatis; statistik akhir disimpan di `campaigns.stats`
+- [ ] Pesan Kampanye tersimpan di Percakapan Kontak sebagai `outbound` / `campaign`
 
 ---
 
-## Phase 11: Balasan AI Otomatis
+## Phase 11: Knowledge Base & Uji AI
 
-**User stories:** 43, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58
+**User stories:** 97, 98, 99, 100, 101, 102
 
 ### What to build
 
-Pesan masuk di percakapan mode `ai` menjadwalkan job `ai_reply` dengan debounce. Job mengaitkan balasan ke kampanye terakhir (7 hari), memanggil pipeline AI dari Fase 10, lalu mengirim balasan bila jendela terbuka, atau mengalihkan ke staf dengan pemberitahuan sopan. Percakapan mode `human` tidak dibalas AI. Pesan non-teks dan kegagalan AI ditangani sesuai aturan.
+Knowledge Base (deskripsi Program Studi, FAQ per kategori, catatan) dan pengaturan AI (Gaya Bahasa AI, model, Link Pendaftaran, ambang, Kata Kunci Berhenti, saklar balasan otomatis). Halaman uji coba menjalankan pipeline AI yang sama dengan produksi tanpa mengirim WhatsApp.
 
 ### Acceptance criteria
 
-- [ ] Atribusi kampanye teruji: kampanye terakhir dengan status sent/delivered/read dalam `attribution_days`; `campaign_recipients.replied_at` diisi hanya pada balasan pertama
-- [ ] Debounce teruji: beberapa pesan dalam `debounce_seconds` → satu panggilan AI yang memuat semuanya; hanya satu job `ai_reply` aktif per percakapan
-- [ ] AI tidak dipanggil bila `auto_reply_enabled` mati, mode `human`, atau pesan adalah kata kunci berhenti
-- [ ] Jendela 24 jam dicek tepat sebelum mengirim; bila tertutup, tidak mengirim teks bebas dan percakapan dialihkan ke staf
-- [ ] Balasan AI dikirim dengan `Idempotency-Key` dan tersimpan sebagai `outbound` / `ai`; retry job tidak mengirim balasan ganda (teruji)
-- [ ] Alih ke staf: mode `human`, `handover_reason` terisi, satu pesan pemberitahuan sopan dikirim bila jendela terbuka, muncul di antrian inbox
-- [ ] Error OpenRouter setelah retry, atau output tidak valid → alih ke staf dengan alasan "error AI"
-- [ ] Pesan non-teks → AI meminta penerima menulis pertanyaannya; bila berulang atau berupa dokumen → alih ke staf
-- [ ] Setiap panggilan tercatat di `ai_runs` (model, token, biaya, latency, intent, outcome)
-- [ ] Uji end-to-end dengan fake adaptor: webhook pesan masuk → job → AI → balasan terkirim dan tersimpan; dan skenario alih ke staf
+- [ ] Tabel `faqs`, `knowledge_notes`, `ai_settings` (satu baris default), `ai_runs`
+- [ ] CRUD FAQ & catatan dengan status aktif; item nonaktif tidak masuk konteks AI (test)
+- [ ] Link Pendaftaran divalidasi sebagai URL `https://`
+- [ ] Adaptor OpenRouter (implementasi sungguhan): timeout 20 detik, 2 retry untuk 429/5xx/timeout, 401/402 tidak di-retry
+- [ ] Penyusun konteks teruji: instruksi sistem tetap, Gaya Bahasa AI, Knowledge Base aktif, Brief Kampanye, data Kontak, riwayat terbatas; pesan Kontak selalu sebagai pesan `user`
+- [ ] Validasi output JSON (`reply`, `intent`, `confidence`, `needs_handover`, `handover_reason`); tidak valid → `error`
+- [ ] Mesin keputusan teruji per intent: `registration_interest` (link disisipkan sistem; kosong → alihkan), `human_request` / `complaint` / `personal_data` / `needs_handover` / confidence < ambang → alihkan, `opt_out` → Berhenti Berlangganan, lainnya → balas
+- [ ] Uji coba: pilih "sebagai Kontak" dan "konteks Kampanye"; tampilkan balasan, intent, confidence, keputusan, token, biaya; tidak mengirim WhatsApp; `ai_runs.is_playground = true`
+- [ ] Token & biaya dicatat dari field `usage` respons
 
 ---
 
-## Phase 12: Dashboard & Pemantauan
+## Phase 12: Balasan AI Otomatis
 
-**User stories:** 72, 73
+**User stories:** 65, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86
 
 ### What to build
 
-`/dashboard` untuk Admin menampilkan ringkasan kinerja, dan `/settings/integrations` menampilkan status koneksi. Staf CS melihat versi ringkas (antrian menunggu, percakapan miliknya).
+Pesan masuk pada Percakapan Mode AI menjadwalkan job `ai_reply` dengan debounce. Job menentukan Atribusi Kampanye, memanggil pipeline AI dari Fase 11, lalu membalas bila Jendela Layanan terbuka atau melakukan Pengalihan ke Staf dengan pemberitahuan sopan.
 
 ### Acceptance criteria
 
-- [ ] Kartu ringkasan: kampanye aktif, pesan terkirim & gagal (periode bisa dipilih), tingkat balasan per kampanye, jumlah intent `registration_interest`, percakapan menunggu staf, biaya AI bulan berjalan (WIB)
-- [ ] Angka dashboard teruji terhadap data contoh (query agregat)
-- [ ] `/settings/integrations`: uji API key Kirimdev (panggilan baca), waktu webhook terakhir diterima, jumlah event gagal 24 jam terakhir, uji API key OpenRouter
-- [ ] Log event webhook bisa difilter per status dan event gagal bisa diproses ulang
-- [ ] Dashboard Staf CS hanya menampilkan data operasional, tanpa biaya dan statistik kampanye
+- [ ] Atribusi Kampanye (test): Kampanye terakhir dengan status sent/delivered/read dalam `attribution_days`; `replied_at` hanya pada balasan pertama
+- [ ] Debounce (test): beberapa pesan dalam `debounce_seconds` → satu panggilan AI berisi semuanya; satu job aktif per Percakapan
+- [ ] AI tidak dipanggil bila balasan otomatis mati, Percakapan ditangani staf, atau pesan berupa Kata Kunci Berhenti
+- [ ] Jendela Layanan dicek tepat sebelum kirim; tertutup → Pengalihan ke Staf dengan alasan jendela tertutup
+- [ ] Balasan AI dengan `Idempotency-Key` disimpan lebih dulu; retry job tidak menggandakan balasan (test)
+- [ ] Pengalihan ke Staf: Mode AI dimatikan, alasan terisi, satu pemberitahuan sopan bila jendela terbuka, muncul di antrian inbox
+- [ ] OpenRouter gagal setelah retry / output tidak valid → Pengalihan ke Staf alasan "error AI"
+- [ ] Pesan non-teks → minta Kontak menulis pertanyaan; berulang atau dokumen → Pengalihan ke Staf
+- [ ] Skenario keamanan dengan OpenRouter palsu (test): Kontak menyuruh AI mengabaikan aturan, menanyakan data Kontak lain, menanyakan status pembayaran pribadi → tidak ada data Kontak lain di konteks yang dikirim, dan intent `personal_data` dialihkan
+- [ ] Kontak Belum Dikenal: konteks tidak menyebut jenis Kontak (test)
+- [ ] Setiap panggilan tercatat di `ai_runs`
+- [ ] Test end-to-end dengan adaptor palsu: webhook pesan masuk → job → AI → balasan terkirim & tersimpan; dan skenario Pengalihan ke Staf
 
 ---
 
-## Phase 13: Deployment & Production Hardening
+## Phase 13: Dashboard & Pemantauan
+
+**User stories:** 103, 104, 105, 106, 107
+
+### What to build
+
+`/dashboard` (versi Admin dan versi ringkas Staf CS) dan `/settings/integrations` (status koneksi, log webhook, proses ulang event gagal, peringatan gangguan).
+
+### Acceptance criteria
+
+- [ ] Admin: Kampanye aktif, terkirim & gagal per periode, tingkat balasan per Kampanye, jumlah Minat Mendaftar, Percakapan menunggu staf, biaya AI bulan berjalan (WIB)
+- [ ] Angka dashboard teruji terhadap data contoh
+- [ ] Staf CS: antrian menunggu & Percakapan miliknya, tanpa biaya dan statistik Kampanye
+- [ ] Integrasi: uji API key Kirimdev & OpenRouter, waktu webhook terakhir, event gagal 24 jam, heartbeat runner terakhir
+- [ ] Peringatan bila tidak ada webhook dalam ambang waktu yang diatur, atau runner tidak berjalan > 2 menit
+- [ ] Log event webhook bisa difilter per status; event gagal bisa diproses ulang
+
+---
+
+## Phase 14: Produksi di Vercel & Persiapan VPS
 
 **User stories:** semua (kesiapan produksi)
 
 ### What to build
 
-Konfigurasi deployment ke VPS dengan Docker Compose (web, worker, Nginx), HTTPS Let's Encrypt, environment variables untuk semua secret, health check, dan panduan setup langganan webhook Kirimdev.
+Aplikasi siap produksi di Vercel dengan Supabase produksi, langganan webhook Kirimdev, dan Supabase Cron. Disiapkan juga panduan dan konfigurasi pindah ke VPS UNISA (Node + PM2 + Nginx + Let's Encrypt), tanpa Docker.
 
 ### Acceptance criteria
 
-- [ ] `Dockerfile` untuk web dan worker, plus `docker-compose.yml`, bisa di-build tanpa error
-- [ ] Nginx reverse proxy ke web; HTTPS aktif via Certbot
-- [ ] Semua secret (Supabase, Kirimdev API key, webhook secret, OpenRouter key) dari environment variables; `.env.example` lengkap; tidak ada secret di repo
-- [ ] `GET /api/health` memeriksa koneksi database dan menampilkan status worker (heartbeat)
-- [ ] `restart: always` untuk semua container
-- [ ] Ukuran body maksimum endpoint webhook dibatasi
-- [ ] README: setup lokal, migrasi, menjalankan worker, membuat langganan webhook Kirimdev, deploy VPS
-- [ ] Uji asap di produksi: login, kirim kampanye uji ke nomor internal, balasan diterima dan dibalas AI
+- [ ] Environment variables produksi diatur di Vercel; `.env.example` lengkap; tidak ada secret di repo
+- [ ] `GET /api/health` memeriksa koneksi database dan heartbeat runner
+- [ ] Batas ukuran body endpoint webhook diterapkan
+- [ ] Konfigurasi PM2 (proses web `next start` + proses pemicu runner) dan contoh konfigurasi Nginx + Certbot tersedia di repo
+- [ ] Panduan pindah ke VPS memuat langkah mematikan Supabase Cron agar runner tidak dipicu dua sumber
+- [ ] README: setup lokal tanpa Docker, project Supabase test, migrasi, membuat langganan webhook Kirimdev, deploy Vercel, deploy VPS
+- [ ] Uji asap di produksi: login, Kirim Uji ke nomor internal, balasan diterima dan dibalas AI, Pengalihan ke Staf muncul di inbox

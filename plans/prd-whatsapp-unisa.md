@@ -1,24 +1,27 @@
 # PRD: UNISA WhatsApp Hub — Promosi Kampus & Informasi Mahasiswa Baru via WhatsApp
 
 > Sumber: rekaman meeting "Perekaman standar 2" (28 November 2026) + wawancara lanjutan dengan pemilik project.
+> Disusun dengan skill `write-a-prd` dan diperkaya dengan `to-spec` (mattpocock/skills).
+> Istilah mengikuti `GLOSSARY.md`; keputusan yang sulit dibatalkan dicatat di `docs/adr/`.
 > Nama aplikasi masih nama kerja (lihat Further Notes).
 
 ## Problem Statement
 
-Universitas 'Aisyiyah Bandung (UNISA) perlu menjangkau dua kelompok lewat WhatsApp: **calon mahasiswa**, untuk mempromosikan kampus dan Penerimaan Mahasiswa Baru (PMB), dan **mahasiswa baru**, untuk mengirim informasi penting seperti daftar ulang, orientasi, dan jadwal akademik. Saat ini tidak ada sistem yang bisa mengirim pesan massal secara resmi, aman dari pemblokiran nomor, dan sekaligus menjawab setiap balasan dengan cepat. Menjawab pertanyaan satu per satu secara manual memakan waktu staf, dan balasan yang lambat atau tidak nyambung ("ini siapa?") membuat calon mahasiswa kehilangan minat. Platform WhatsApp Web tidak resmi memang murah, tetapi dinilai kurang aman dan tidak stabil untuk dipakai institusi.
+Universitas 'Aisyiyah Bandung (UNISA) perlu menjangkau dua kelompok lewat WhatsApp: **Calon Mahasiswa**, untuk mempromosikan kampus dan Penerimaan Mahasiswa Baru (PMB), dan **Mahasiswa Baru**, untuk mengirim informasi penting seperti daftar ulang, orientasi, dan jadwal akademik. Saat ini tidak ada sistem yang bisa mengirim pesan massal secara resmi, aman dari pemblokiran nomor, dan sekaligus menjawab setiap balasan dengan cepat. Menjawab pertanyaan satu per satu secara manual memakan waktu staf. Balasan yang lambat atau tidak nyambung ("ini siapa?") membuat Calon Mahasiswa kehilangan minat. Platform WhatsApp Web tidak resmi memang murah, tetapi dinilai kurang aman dan tidak stabil untuk dipakai institusi.
 
 ## Solution
 
-Aplikasi web **UNISA WhatsApp Hub** yang terhubung ke WhatsApp Business resmi melalui Business Service Provider **Kirimdev** (Kirim.dev). Admin mengelola kontak calon mahasiswa dan mahasiswa baru, membuat kampanye dari template yang sudah disetujui Meta, menargetkannya per jenis kontak, program studi, angkatan, atau label, lalu menjadwalkan pengirimannya. Aplikasi mengirim template ke setiap kontak lewat API Kirimdev dengan laju aman, lalu memantau status pengiriman lewat webhook.
+Aplikasi web **UNISA WhatsApp Hub** yang terhubung ke WhatsApp Business resmi melalui Business Service Provider **Kirimdev** (Kirim.dev) (ADR 0001). Admin mengelola Kontak, membuat **Kampanye** dari Template yang sudah disetujui Meta, menargetkannya dengan **Filter Audiens** (jenis Kontak, Program Studi, Angkatan, label), lalu mengirimnya sekarang atau menjadwalkannya. Aplikasi mengirim Template ke setiap Penerima Kampanye lewat API Kirimdev dengan laju aman (ADR 0002), lalu memantau status pengiriman lewat webhook.
 
-Ketika penerima membalas, webhook memicu **AI (via OpenRouter)** yang membalas secara otomatis dan kontekstual. AI tahu kampanye apa yang sedang dibalas, membaca riwayat percakapan, dan hanya menjawab dari knowledge base yang diisi Admin (program studi, FAQ kampus, informasi PMB dan mahasiswa baru). Bila calon mahasiswa berminat mendaftar, AI mengirimkan link pendaftaran online resmi. Bila AI ragu, penerima minta bicara dengan manusia, atau ada keluhan, percakapan dialihkan ke Staf CS di inbox aplikasi.
+Ketika Kontak membalas, AI (via OpenRouter) membalas otomatis dan kontekstual. AI tahu Kampanye mana yang sedang dibalas (**Atribusi Kampanye**), membaca riwayat **Percakapan**, dan hanya menjawab dari **Knowledge Base** yang diisi Admin. Bila Calon Mahasiswa menyatakan **Minat Mendaftar**, sistem mengirim **Link Pendaftaran** resmi; pendaftaran sendiri terjadi di sistem PMB (ADR 0005). Bila AI ragu, Kontak minta bicara dengan manusia, ada keluhan, atau pertanyaannya menyangkut data pribadi, terjadi **Pengalihan ke Staf** ke inbox Staf CS.
 
 **Tech Stack:**
 - Frontend: Next.js (App Router), Tailwind CSS, shadcn/ui
-- Backend: Supabase (Postgres, Auth email & password, Row Level Security, Realtime)
-- Worker latar belakang: proses Node terpisah untuk pengiriman kampanye dan pemrosesan AI
-- Package manager: pnpm
-- Deployment: VPS (Docker Compose + Nginx + HTTPS Let's Encrypt)
+- Backend: Supabase (Postgres, Auth email & password, Row Level Security, Realtime, Cron)
+- Pekerjaan latar belakang: antrian Postgres + endpoint job runner yang dipicu Supabase Cron (ADR 0003)
+- Package manager: pnpm · Test: Vitest
+- Kolaborasi & CI: GitHub (repo `RonaKaali/WHATSAPP-SHARE-UNISA`) + GitHub Actions
+- Deployment: Vercel (deploy otomatis dari GitHub) sekarang → VPS UNISA (Node + PM2 + Nginx + Let's Encrypt) nanti; tanpa Docker (ADR 0004)
 - Integrasi: Kirimdev WhatsApp Cloud API (REST + webhook), OpenRouter Chat Completions API
 - Warna (palet UNISA Bandung): Primary `#008F5A` · Primary Dark `#005F3D` · Deep Forest `#173B2E` · Accent Lime `#D7E83F` · Accent Gold `#D6B342` · Surface `#F3FBF7` / `#EAF7F0` · Border `#D3E9DD` / `#E8ECEF` · Teks `#27343D` / `#6E7A82`
 
@@ -26,217 +29,297 @@ Ketika penerima membalas, webhook memicu **AI (via OpenRouter)** yang membalas s
 
 ### Autentikasi & Pengguna
 
-1. Sebagai Admin, saya ingin login dengan email dan password agar akses aplikasi aman.
-2. Sebagai Staf CS, saya ingin login dengan email dan password agar bisa menangani chat yang dialihkan ke saya.
-3. Sebagai Admin, saya ingin mengundang pengguna baru dengan email dan menentukan perannya (Admin atau Staf CS) agar onboarding tim terpusat.
-4. Sebagai Admin, saya ingin menonaktifkan akun pengguna agar orang yang sudah tidak bertugas tidak bisa mengakses data kontak.
-5. Sebagai pengguna, saya ingin mereset password lewat email agar bisa masuk lagi bila lupa.
-6. Sebagai Staf CS, saya ingin hanya melihat menu inbox dan kontak (tanpa pengaturan, kampanye, atau manajemen pengguna) agar tampilan fokus pada tugas saya.
-7. Sebagai sistem, saya ingin menolak setiap akses ke halaman dan data tanpa sesi yang valid agar data kontak tidak bocor.
+1. Sebagai Admin, saya ingin login dengan email dan password, agar akses aplikasi aman.
+2. Sebagai Staf CS, saya ingin login dengan email dan password, agar bisa menangani Percakapan yang dialihkan ke saya.
+3. Sebagai Admin, saya ingin mengundang pengguna baru dengan email dan menentukan perannya (Admin atau Staf CS), agar onboarding tim terpusat.
+4. Sebagai Admin, saya ingin menonaktifkan akun pengguna, agar orang yang sudah tidak bertugas tidak bisa mengakses data Kontak.
+5. Sebagai pengguna, saya ingin mereset password lewat email, agar bisa masuk lagi bila lupa.
+6. Sebagai Staf CS, saya ingin hanya melihat menu Inbox, Kontak, dan Dashboard ringkas, agar tampilan fokus pada tugas saya.
+7. Sebagai sistem, saya ingin menolak setiap akses ke halaman dan data tanpa sesi yang valid, agar data Kontak tidak bocor.
+8. Sebagai sistem, saya ingin selalu menyisakan minimal satu Admin aktif (Admin tidak bisa menonaktifkan atau menurunkan peran dirinya sendiri), agar aplikasi tidak terkunci tanpa pengelola.
+9. Sebagai sistem, saya ingin Percakapan yang dipegang Staf CS yang dinonaktifkan kembali ke antrian "Menunggu staf", agar Kontak tidak terabaikan.
 
 ### Kontak
 
-8. Sebagai Admin, saya ingin mengimpor kontak dari file CSV/Excel (nama, nomor WhatsApp, jenis kontak, program studi, tahun angkatan, label, tanggal & sumber persetujuan) agar daftar penerima cepat terisi.
-9. Sebagai Admin, saya ingin melihat pratinjau impor beserta baris yang ditolak (nomor tidak valid, duplikat, jenis kontak tidak dikenal, program studi tidak dikenal) sebelum menyimpan agar data yang masuk bersih.
-10. Sebagai Admin, saya ingin nomor otomatis dinormalisasi ke format internasional (misal `0812…` menjadi `+62812…`) agar tidak ada kontak ganda karena beda format.
-11. Sebagai Admin, saya ingin menambah dan mengedit kontak satu per satu agar bisa memperbaiki data tanpa impor ulang.
-12. Sebagai sistem, saya ingin otomatis membuat kontak baru (jenis "belum diketahui") ketika nomor yang belum dikenal mengirim chat agar setiap percakapan punya kontak.
-13. Sebagai Admin, saya ingin setiap kontak punya jenis (Calon Mahasiswa atau Mahasiswa Baru), program studi (minat untuk calon mahasiswa, prodi diterima untuk mahasiswa baru), dan tahun angkatan agar informasi bisa ditargetkan dengan tepat.
-14. Sebagai Admin, saya ingin memberi label tambahan pada kontak (misal "Peserta Expo Kampus", "Jalur Prestasi") agar bisa menargetkan kelompok di luar kolom tetap.
-15. Sebagai Admin, saya ingin mencari dan memfilter kontak berdasarkan nama, nomor, jenis, program studi, angkatan, label, dan status persetujuan agar mudah menemukan kontak tertentu.
-16. Sebagai sistem, saya ingin menandai kontak "berhenti berlangganan" ketika kontak membalas kata kunci berhenti (misal STOP atau BERHENTI) agar kontak itu tidak lagi menerima kampanye promosi.
-17. Sebagai Admin, saya ingin melihat status persetujuan setiap kontak (setuju, berhenti berlangganan, belum ada data) agar kampanye promosi hanya dikirim ke yang sudah setuju.
-18. Sebagai Staf CS, saya ingin melihat profil kontak beserta riwayat percakapan dan kampanye yang pernah diterima agar punya konteks sebelum membalas.
+10. Sebagai Admin, saya ingin mengimpor Kontak dari file CSV/Excel (nama, nomor WhatsApp, jenis Kontak, Program Studi, Angkatan, label, tanggal & sumber Persetujuan), agar daftar penerima cepat terisi.
+11. Sebagai Admin, saya ingin melihat pratinjau impor beserta baris yang ditolak (nomor tidak valid, duplikat, jenis tidak dikenal, Program Studi tidak dikenal, Angkatan bukan tahun), agar data yang masuk bersih.
+12. Sebagai Admin, saya ingin memilih apakah baris duplikat dilewati atau memperbarui Kontak yang sudah ada, agar impor ulang file yang diperbarui tidak membuat data ganda.
+13. Sebagai Admin, saya ingin nomor otomatis dinormalisasi ke format internasional (misal `0812…` menjadi `+62812…`), agar tidak ada Kontak ganda karena beda format.
+14. Sebagai Admin, saya ingin menambah dan mengedit Kontak satu per satu, agar bisa memperbaiki data tanpa impor ulang.
+15. Sebagai sistem, saya ingin otomatis membuat Kontak Belum Dikenal ketika nomor baru mengirim pesan, agar setiap Percakapan punya Kontak.
+16. Sebagai Staf CS, saya ingin mengubah jenis Kontak Belum Dikenal menjadi Calon Mahasiswa atau Mahasiswa Baru setelah mengetahuinya dari Percakapan, agar Kontak itu bisa ditargetkan Kampanye berikutnya.
+17. Sebagai Admin, saya ingin setiap Kontak punya jenis, Program Studi (diminati untuk Calon Mahasiswa, diterima untuk Mahasiswa Baru), dan Angkatan, agar informasi bisa ditargetkan dengan tepat.
+18. Sebagai Admin, saya ingin memberi label tambahan pada Kontak (misal "Peserta Expo Kampus", "Jalur Prestasi"), agar bisa menargetkan kelompok di luar kolom tetap.
+19. Sebagai Admin, saya ingin mencari dan memfilter Kontak berdasarkan nama, nomor, jenis, Program Studi, Angkatan, label, dan status Persetujuan, agar mudah menemukan Kontak tertentu.
+20. Sebagai sistem, saya ingin menandai Kontak Berhenti Berlangganan ketika ia mengirim Kata Kunci Berhenti, agar ia tidak lagi menerima Kampanye Promosi.
+21. Sebagai sistem, saya ingin menandai Kontak Berhenti Berlangganan ketika WhatsApp menolak pesan promosi karena Kontak itu sudah menolak marketing, agar Kampanye berikutnya tidak gagal lagi.
+22. Sebagai Admin, saya ingin melihat status Persetujuan setiap Kontak (Setuju, Berhenti Berlangganan, Belum ada data), agar Kampanye Promosi hanya dikirim ke yang sudah setuju.
+23. Sebagai Admin, saya ingin mencatat Persetujuan baru (tanggal & sumber) untuk Kontak yang sebelumnya Berhenti Berlangganan lalu meminta dikirimi lagi, agar perubahan itu punya bukti.
+24. Sebagai Staf CS, saya ingin melihat profil Kontak beserta riwayat Percakapan dan Kampanye yang pernah diterimanya, agar punya konteks sebelum membalas.
+25. Sebagai Admin, saya ingin melakukan Penghapusan Data Kontak (Kontak, Percakapan, dan pesannya) atas permintaan pemilik data, dengan konfirmasi ketik ulang nomornya, agar UNISA memenuhi hak hapus menurut UU Pelindungan Data Pribadi.
+26. Sebagai sistem, saya ingin mencatat setiap Penghapusan Data Kontak (siapa, kapan) tanpa menyimpan nomor atau nama yang dihapus, agar ada jejak audit tanpa menyimpan ulang data pribadi.
+27. Sebagai sistem, saya ingin memperlakukan pesan dari nomor yang datanya sudah dihapus sebagai Kontak Belum Dikenal baru, agar penghapusan tidak merusak penerimaan pesan.
 
-### Program Studi (Data Referensi)
+### Program Studi
 
-19. Sebagai Admin, saya ingin mengelola daftar program studi (nama, jenjang, fakultas, aktif/nonaktif) agar kolom program studi kontak, filter kampanye, dan jawaban AI memakai daftar yang sama.
+28. Sebagai Admin, saya ingin mengelola daftar Program Studi (nama, jenjang, fakultas, aktif/nonaktif), agar kolom Program Studi Kontak, Filter Audiens, dan jawaban AI memakai daftar yang sama.
+29. Sebagai sistem, saya ingin Program Studi nonaktif tidak muncul di pilihan baru tetapi tetap tampil pada Kontak lama, agar data historis tidak hilang.
 
 ### Template
 
-20. Sebagai Admin, saya ingin aplikasi menarik daftar template WhatsApp yang sudah disetujui dari Kirimdev agar kampanye hanya memakai template yang sah.
-21. Sebagai Admin, saya ingin melihat isi, bahasa, kategori (Marketing/Utility), dan jumlah variabel setiap template agar tahu data apa yang perlu diisi.
-22. Sebagai Admin, saya ingin menyinkronkan ulang template secara manual setelah membuat template baru di dashboard Kirimdev agar template baru langsung bisa dipakai.
-23. Sebagai sistem, saya ingin menyembunyikan template yang tidak lagi berstatus disetujui dari pilihan kampanye baru agar pengiriman tidak gagal.
+30. Sebagai Admin, saya ingin aplikasi menarik daftar Template yang sudah disetujui dari Kirimdev, agar Kampanye hanya memakai Template yang sah.
+31. Sebagai Admin, saya ingin melihat isi, bahasa, kategori (Marketing/Utility), dan jumlah variabel setiap Template, agar tahu data apa yang perlu diisi.
+32. Sebagai Admin, saya ingin menyinkronkan ulang Template secara manual setelah membuat Template baru di dashboard Kirimdev, agar Template baru langsung bisa dipakai.
+33. Sebagai sistem, saya ingin menyembunyikan Template yang tidak lagi disetujui dari pilihan Kampanye baru, agar pengiriman tidak gagal.
+34. Sebagai sistem, saya ingin tetap menyimpan data Template lama bila sinkron gagal, agar Kampanye yang sudah disusun tidak rusak karena gangguan sementara.
 
-### Kampanye
+### Kampanye: Penyusunan
 
-24. Sebagai Admin, saya ingin membuat kampanye dengan nama, jenis (Promosi Kampus atau Informasi), template, dan target penerima agar pesan sampai ke orang yang tepat.
-25. Sebagai Admin, saya ingin menargetkan penerima berdasarkan jenis kontak, program studi, tahun angkatan, label, atau kontak terpilih (dan kombinasinya) agar, misalnya, info daftar ulang hanya terkirim ke mahasiswa baru Prodi Keperawatan angkatan 2027.
-26. Sebagai Admin, saya ingin memetakan variabel template ke data kontak (misal `{{1}}` = nama, `{{2}}` = program studi) atau ke teks tetap agar pesan terasa personal.
-27. Sebagai Admin, saya ingin menulis "brief kampanye" (isi promosi atau informasi, tanggal penting, tujuan) agar AI tahu konteks ketika penerima membalas.
-28. Sebagai Admin, saya ingin melihat pratinjau pesan dengan data kontak contoh dan jumlah penerima final sebelum mengirim agar tidak salah kirim.
-29. Sebagai sistem, saya ingin otomatis mengecualikan kontak yang berhenti berlangganan dan kontak tanpa persetujuan dari kampanye Promosi Kampus agar kualitas nomor bisnis terjaga.
-30. Sebagai Admin, saya ingin mengirim kampanye uji ke beberapa nomor internal dulu agar bisa memeriksa tampilannya di WhatsApp.
-31. Sebagai Admin, saya ingin mengirim kampanye sekarang atau menjadwalkannya pada tanggal dan jam tertentu (WIB) agar pesan sampai di waktu yang tepat.
-32. Sebagai sistem, saya ingin mengirim pesan dengan laju yang dibatasi (sesuai batas paket Kirimdev dan batas harian Meta) agar tidak terkena rate limit atau pembatasan nomor.
-33. Sebagai Admin, saya ingin menjeda, melanjutkan, dan membatalkan kampanye yang sedang berjalan agar bisa menghentikan kesalahan secepatnya.
-34. Sebagai Admin, saya ingin melihat progres kampanye secara langsung (antre, terkirim, diterima, dibaca, gagal, dibalas) agar tahu performanya.
-35. Sebagai Admin, saya ingin melihat daftar penerima yang gagal beserta alasannya (nomor tidak terdaftar di WhatsApp, berhenti berlangganan, kuota harian habis) agar bisa memperbaiki penyebabnya.
-36. Sebagai Admin, saya ingin mengirim ulang hanya ke penerima yang gagal karena alasan sementara (misal kuota harian) setelah penyebabnya teratasi agar tidak mengirim dobel ke yang sudah menerima.
-37. Sebagai sistem, saya ingin setiap pengiriman ke satu penerima dalam satu kampanye hanya terjadi sekali walaupun worker restart atau API Kirimdev di-retry agar tidak ada pesan ganda.
+35. Sebagai Admin, saya ingin membuat Kampanye dengan nama, jenis (Kampanye Promosi atau Kampanye Informasi), Template, dan Filter Audiens, agar pesan sampai ke orang yang tepat.
+36. Sebagai Admin, saya ingin menggabungkan kriteria Filter Audiens (misal Mahasiswa Baru + S1 Keperawatan + Angkatan 2027), agar informasi daftar ulang hanya sampai ke kelompok yang tepat.
+37. Sebagai Admin, saya ingin memetakan variabel Template ke data Kontak (misal `{{1}}` = nama, `{{2}}` = Program Studi) atau ke teks tetap, agar pesan terasa personal.
+38. Sebagai Admin, saya ingin menentukan teks pengganti bila data Kontak untuk suatu variabel kosong (misal nama kosong → "Sahabat UNISA"), agar tidak ada pesan dengan isian kosong.
+39. Sebagai Admin, saya ingin menulis Brief Kampanye (isi promosi atau informasi, tanggal penting, tujuan), agar AI tahu konteks ketika Kontak membalas.
+40. Sebagai Admin, saya ingin menyimpan Kampanye sebagai draft dan melanjutkannya nanti, agar penyusunan tidak harus selesai sekali duduk.
+41. Sebagai Admin, saya ingin melihat pratinjau pesan untuk Kontak contoh dan jumlah penerima final, beserta jumlah yang dikecualikan dan alasannya, agar tidak salah kirim.
+42. Sebagai sistem, saya ingin Kampanye Promosi hanya menyasar Kontak dengan Persetujuan dan Kampanye Informasi tidak menyasar Kontak yang Berhenti Berlangganan, agar kualitas nomor bisnis terjaga.
+43. Sebagai sistem, saya ingin menolak pengiriman Kampanye yang tidak punya penerima atau variabelnya belum lengkap, agar tidak ada pengiriman kosong atau rusak.
+44. Sebagai Admin, saya ingin melihat peringatan bila jumlah penerima melebihi batas harian WhatsApp yang diatur, agar saya bisa membagi Kampanye.
+45. Sebagai Admin, saya ingin melihat peringatan bila Kampanye Informasi memakai Template kategori Marketing, agar saya sadar biayanya lebih tinggi dan aturan Persetujuan berbeda.
+46. Sebagai Admin, saya ingin melakukan Kirim Uji ke 1–5 nomor internal, agar bisa memeriksa tampilannya di WhatsApp.
+
+### Kampanye: Pengiriman & Pemantauan
+
+47. Sebagai Admin, saya ingin mengirim Kampanye sekarang atau menjadwalkannya pada tanggal dan jam tertentu (WIB), agar pesan sampai di waktu yang tepat.
+48. Sebagai Admin, saya ingin membatalkan Kampanye terjadwal sebelum mulai, agar jadwal yang salah tidak terkirim.
+49. Sebagai sistem, saya ingin membekukan daftar Penerima Kampanye saat Kampanye mulai, agar perubahan Kontak setelahnya tidak mengubah siapa yang dikirimi, kecuali Kontak yang Berhenti Berlangganan sebelum gilirannya, yang dilewati.
+50. Sebagai sistem, saya ingin mengirim pesan dengan laju terbatas sesuai batas paket Kirimdev, agar tidak terkena rate limit.
+51. Sebagai Admin, saya ingin menjeda, melanjutkan, dan membatalkan Kampanye yang sedang berjalan, agar bisa menghentikan kesalahan secepatnya.
+52. Sebagai sistem, saya ingin menjeda Kampanye otomatis dan memberi tahu Admin bila Template-nya berhenti disetujui di tengah pengiriman, agar sisa penerima tidak gagal semua.
+53. Sebagai sistem, saya ingin Kampanye yang sudah mulai tidak bisa diubah Template, variabel, atau Filter Audiens-nya, agar laporan sesuai dengan apa yang benar-benar dikirim.
+54. Sebagai Admin, saya ingin melihat progres Kampanye secara langsung (antre, terkirim, diterima, dibaca, gagal, dibalas), agar tahu performanya.
+55. Sebagai Admin, saya ingin melihat dan mengunduh daftar Penerima Kampanye yang gagal beserta alasannya (nomor tidak terdaftar di WhatsApp, Berhenti Berlangganan, batas harian habis), agar bisa memperbaiki penyebabnya.
+56. Sebagai Admin, saya ingin mengirim ulang hanya ke penerima yang gagal karena alasan sementara setelah penyebabnya teratasi, agar tidak mengirim dobel ke yang sudah menerima.
+57. Sebagai sistem, saya ingin setiap Penerima Kampanye dikirimi paling banyak sekali walaupun job runner berjalan bersamaan, terhenti di tengah, atau request ke Kirimdev diulang, agar tidak ada pesan ganda.
+58. Sebagai sistem, saya ingin menandai Kampanye selesai ketika tidak ada lagi penerima yang menunggu, agar statusnya akurat.
 
 ### Webhook & Pesan Masuk
 
-38. Sebagai sistem, saya ingin menerima event webhook Kirimdev hanya bila tanda tangan HMAC-nya valid dan timestamp-nya masih baru agar tidak ada event palsu.
-39. Sebagai sistem, saya ingin mengabaikan event yang sudah pernah diproses (berdasarkan ID event) agar retry dari Kirimdev tidak menghasilkan balasan ganda.
-40. Sebagai sistem, saya ingin membalas webhook dengan kode 2xx secepatnya lalu memproses event di latar belakang agar tidak melewati batas waktu 10 detik Kirimdev.
-41. Sebagai sistem, saya ingin memperbarui status setiap pesan keluar (terkirim, diterima, dibaca, gagal) dari event status agar statistik kampanye akurat.
-42. Sebagai sistem, saya ingin menyimpan setiap pesan masuk (teks, dan penanda untuk gambar, dokumen, audio, lokasi) ke percakapan kontak yang benar agar riwayat lengkap.
-43. Sebagai sistem, saya ingin mengaitkan balasan dengan kampanye terakhir yang diterima kontak tersebut dalam 7 hari terakhir agar AI dan laporan tahu balasan itu untuk kampanye apa.
-44. Sebagai sistem, saya ingin mencatat kapan pesan masuk terakhir dari setiap kontak agar tahu apakah jendela layanan 24 jam masih terbuka.
+59. Sebagai sistem, saya ingin hanya menerima event webhook Kirimdev yang tanda tangannya valid dan timestamp-nya masih baru, agar tidak ada event palsu.
+60. Sebagai sistem, saya ingin mengabaikan event yang sudah pernah diterima (berdasarkan ID event), agar retry dari Kirimdev tidak menghasilkan balasan ganda.
+61. Sebagai sistem, saya ingin membalas webhook secepatnya lalu memproses event di latar belakang, agar tidak melewati batas waktu 10 detik Kirimdev.
+62. Sebagai sistem, saya ingin memperbarui status setiap pesan keluar (terkirim, diterima, dibaca, gagal) dari event status walaupun urutan event acak, agar statistik Kampanye akurat.
+63. Sebagai sistem, saya ingin menyimpan setiap pesan masuk (teks, dan penanda untuk gambar, dokumen, audio, lokasi) ke Percakapan yang benar, agar riwayat lengkap.
+64. Sebagai sistem, saya ingin mencatat waktu pesan masuk terakhir setiap Kontak, agar tahu apakah Jendela Layanan masih terbuka.
+65. Sebagai sistem, saya ingin mengaitkan balasan dengan Kampanye terakhir yang diterima Kontak itu dalam 7 hari terakhir (Atribusi Kampanye), agar AI dan laporan tahu balasan itu untuk Kampanye apa.
+66. Sebagai sistem, saya ingin menandai dan menyimpan event yang gagal diproses beserta error-nya, agar masalah bisa ditelusuri dan diproses ulang.
+67. Sebagai sistem, saya ingin mengabaikan dengan aman event untuk nomor WhatsApp bisnis yang tidak dikenal, agar konfigurasi yang salah tidak membuat error berulang.
 
 ### Balasan AI Otomatis
 
-45. Sebagai calon mahasiswa, saya ingin pertanyaan saya tentang kampus (program studi, biaya, jadwal PMB, beasiswa) dijawab dalam hitungan detik dengan jawaban yang nyambung dengan promosi yang saya terima agar saya tidak merasa bicara dengan orang asing.
-46. Sebagai mahasiswa baru, saya ingin pertanyaan saya tentang informasi yang dikirim (daftar ulang, orientasi, jadwal) dijawab cepat dan sesuai konteks pesan yang saya terima agar saya tidak bingung.
-47. Sebagai sistem, saya ingin AI menyusun balasan dari: instruksi gaya bahasa, knowledge base, brief kampanye terkait, data kontak (jenis, program studi, angkatan), dan riwayat percakapan terakhir agar jawabannya kontekstual dan benar.
-48. Sebagai sistem, saya ingin AI hanya menyebut informasi (biaya, jadwal, syarat, program studi) yang ada di knowledge base agar AI tidak mengarang.
-49. Sebagai sistem, saya ingin AI mengklasifikasikan setiap pesan masuk (pertanyaan, minat mendaftar, minta manusia, keluhan, berhenti berlangganan, lainnya) agar tindakan lanjutannya tepat.
-50. Sebagai calon mahasiswa, saya ingin langsung mendapat link pendaftaran online resmi ketika saya menyatakan ingin mendaftar agar bisa segera mendaftar.
-51. Sebagai sistem, saya ingin mengalihkan percakapan ke Staf CS ketika AI tidak yakin, informasi tidak ada di knowledge base, penerima minta bicara dengan manusia, atau penerima mengeluh agar penerima tetap terlayani.
-52. Sebagai penerima, saya ingin diberi tahu dengan sopan bahwa staf akan segera membalas ketika percakapan dialihkan agar saya tidak menunggu tanpa kabar.
-53. Sebagai sistem, saya ingin AI berhenti membalas otomatis selama percakapan ditangani Staf CS agar tidak terjadi balasan bertabrakan.
-54. Sebagai sistem, saya ingin AI hanya mengirim balasan bebas (free-form) saat jendela 24 jam terbuka agar tidak terkena error Meta.
-55. Sebagai sistem, saya ingin menggabungkan beberapa pesan beruntun dari penerima dalam jeda singkat menjadi satu giliran AI agar AI tidak membalas setiap potongan kalimat.
-56. Sebagai sistem, saya ingin mengalihkan percakapan ke Staf CS bila panggilan OpenRouter gagal atau lambat setelah retry agar penerima tidak terabaikan.
-57. Sebagai sistem, saya ingin mencatat setiap panggilan AI (model, token, biaya, durasi, hasil klasifikasi) agar biaya AI bisa dipantau.
-58. Sebagai sistem, saya ingin menanggapi pesan non-teks (gambar, audio, dokumen) dengan meminta penerima menulis pertanyaannya, atau mengalihkannya ke Staf CS, agar pesan itu tidak diabaikan.
+68. Sebagai Calon Mahasiswa, saya ingin pertanyaan saya tentang kampus (Program Studi, biaya, jadwal PMB, beasiswa) dijawab dalam hitungan detik dan nyambung dengan promosi yang saya terima, agar saya tidak merasa bicara dengan orang asing.
+69. Sebagai Mahasiswa Baru, saya ingin pertanyaan saya tentang informasi yang dikirim (daftar ulang, orientasi, jadwal) dijawab cepat dan sesuai konteks pesan yang saya terima, agar saya tidak bingung.
+70. Sebagai sistem, saya ingin AI menyusun balasan dari Gaya Bahasa AI, Knowledge Base, Brief Kampanye terkait, data Kontak (jenis, Program Studi, Angkatan), dan riwayat Percakapan terakhir, agar jawabannya kontekstual dan benar.
+71. Sebagai sistem, saya ingin AI hanya menyebut fakta (biaya, jadwal, syarat, Program Studi) yang ada di Knowledge Base, agar AI tidak mengarang.
+72. Sebagai sistem, saya ingin AI mengklasifikasikan setiap pesan masuk (pertanyaan, Minat Mendaftar, minta manusia, keluhan, Berhenti Berlangganan, lainnya), agar tindakan lanjutannya tepat.
+73. Sebagai Calon Mahasiswa, saya ingin langsung mendapat Link Pendaftaran resmi ketika menyatakan ingin mendaftar, agar bisa segera mendaftar.
+74. Sebagai sistem, saya ingin Link Pendaftaran disisipkan dari pengaturan, bukan ditulis AI, dan bila belum diatur terjadi Pengalihan ke Staf, agar link yang dikirim tidak pernah salah.
+75. Sebagai sistem, saya ingin melakukan Pengalihan ke Staf ketika AI tidak yakin, informasinya tidak ada di Knowledge Base, Kontak minta bicara dengan manusia, atau Kontak mengeluh, agar Kontak tetap terlayani.
+76. Sebagai Mahasiswa Baru, saya ingin pertanyaan tentang data pribadi saya (status pembayaran, hasil seleksi, nilai) dialihkan ke staf alih-alih ditebak AI, agar saya tidak mendapat informasi yang salah.
+77. Sebagai sistem, saya ingin AI tetap mengikuti aturannya walaupun Kontak menyuruhnya mengabaikan instruksi, berpura-pura menjadi pihak lain, atau menyebut informasi di luar Knowledge Base, agar AI tidak bisa dimanipulasi.
+78. Sebagai sistem, saya ingin AI tidak pernah menyebut data Kontak lain, agar data pribadi tidak bocor.
+79. Sebagai Kontak, saya ingin diberi tahu dengan sopan bahwa staf akan segera membalas ketika terjadi Pengalihan ke Staf, agar saya tidak menunggu tanpa kabar.
+80. Sebagai sistem, saya ingin AI berhenti membalas selama Percakapan ditangani Staf CS, agar tidak terjadi balasan bertabrakan.
+81. Sebagai sistem, saya ingin AI hanya mengirim pesan bebas saat Jendela Layanan terbuka, dan melakukan Pengalihan ke Staf bila jendela sudah tertutup, agar tidak terkena error WhatsApp.
+82. Sebagai sistem, saya ingin menggabungkan beberapa pesan beruntun dari Kontak dalam jeda singkat menjadi satu giliran AI, agar AI tidak membalas setiap potongan kalimat.
+83. Sebagai sistem, saya ingin melakukan Pengalihan ke Staf bila OpenRouter gagal, lambat, atau mengembalikan jawaban yang tidak sesuai format setelah dicoba ulang, agar Kontak tidak terabaikan.
+84. Sebagai sistem, saya ingin menanggapi pesan non-teks (gambar, audio, dokumen) dengan meminta Kontak menuliskan pertanyaannya, dan melakukan Pengalihan ke Staf bila berulang atau berupa dokumen, agar pesan itu tidak diabaikan.
+85. Sebagai sistem, saya ingin memperlakukan Kontak Belum Dikenal tanpa mengasumsikan ia Calon Mahasiswa atau Mahasiswa Baru, agar jawaban tidak salah sasaran.
+86. Sebagai sistem, saya ingin mencatat setiap panggilan AI (model, token, biaya, durasi, klasifikasi, hasil), agar biaya dan kualitas AI bisa dipantau.
 
 ### Inbox Staf CS
 
-59. Sebagai Staf CS, saya ingin melihat daftar percakapan yang dialihkan ke staf, diurutkan dari yang paling lama menunggu, agar tidak ada yang terlewat.
-60. Sebagai Staf CS, saya ingin melihat alasan pengalihan (AI ragu, minta manusia, keluhan, error AI, pesan non-teks) agar tahu harus berbuat apa.
-61. Sebagai Staf CS, saya ingin mengambil (assign ke diri sendiri) percakapan agar tidak dua staf membalas orang yang sama.
-62. Sebagai Staf CS, saya ingin membalas dengan teks bebas saat jendela 24 jam terbuka agar bisa melanjutkan percakapan.
-63. Sebagai Staf CS, saya ingin aplikasi memberi tahu bahwa jendela 24 jam sudah tertutup dan menawarkan pengiriman template agar saya tetap bisa menghubungi penerima.
-64. Sebagai Staf CS, saya ingin pesan baru muncul di inbox secara langsung tanpa memuat ulang halaman agar respons cepat.
-65. Sebagai Staf CS, saya ingin menyelesaikan percakapan atau mengembalikannya ke mode AI agar AI melanjutkan percakapan berikutnya.
-66. Sebagai Admin, saya ingin melihat semua percakapan (termasuk yang sedang ditangani AI) agar bisa mengawasi kualitas balasan AI.
+87. Sebagai Staf CS, saya ingin melihat antrian Percakapan "Menunggu staf" yang diurutkan dari yang paling lama menunggu, agar tidak ada yang terlewat.
+88. Sebagai Staf CS, saya ingin melihat alasan Pengalihan ke Staf (AI ragu, minta manusia, keluhan, data pribadi, error AI, pesan non-teks, Jendela Layanan tertutup), agar tahu harus berbuat apa.
+89. Sebagai Staf CS, saya ingin mengambil sebuah Percakapan, dan bila staf lain mengambilnya lebih dulu saya diberi tahu, agar dua staf tidak membalas orang yang sama.
+90. Sebagai Staf CS, saya ingin membalas dengan pesan bebas saat Jendela Layanan terbuka, agar bisa melanjutkan Percakapan.
+91. Sebagai Staf CS, saya ingin melihat sisa waktu Jendela Layanan, dan saat jendela tertutup ditawari pengiriman Template, agar saya tetap bisa menghubungi Kontak.
+92. Sebagai Staf CS, saya ingin pesan yang gagal terkirim ditandai dengan alasannya dan bisa dikirim ulang, agar saya tahu balasan saya tidak sampai.
+93. Sebagai Staf CS, saya ingin tetap bisa membalas pertanyaan Kontak yang Berhenti Berlangganan selama Jendela Layanan terbuka, agar layanan tetap jalan walau ia menolak promosi.
+94. Sebagai Staf CS, saya ingin pesan baru muncul di inbox tanpa memuat ulang halaman, agar respons cepat.
+95. Sebagai Staf CS, saya ingin menyelesaikan Percakapan atau mengembalikannya ke Mode AI, agar AI melanjutkan Percakapan berikutnya.
+96. Sebagai Admin, saya ingin melihat semua Percakapan (termasuk yang dalam Mode AI) dan mengalihkannya ke staf secara manual, agar bisa mengawasi dan mengambil alih balasan AI.
 
 ### Knowledge Base & Pengaturan AI
 
-67. Sebagai Admin, saya ingin mengelola informasi kampus untuk AI: deskripsi program studi, FAQ (PMB, biaya, beasiswa, daftar ulang, orientasi), dan catatan informasi penting, agar AI menjawab dengan benar.
-68. Sebagai Admin, saya ingin mengatur link pendaftaran online resmi agar AI selalu mengirim link yang benar ketika ada minat mendaftar.
-69. Sebagai Admin, saya ingin menulis instruksi gaya bahasa AI (sapaan, nada, hal yang tidak boleh dijawab) agar balasan sesuai citra UNISA.
-70. Sebagai Admin, saya ingin memilih model AI OpenRouter dan menyalakan/mematikan balasan otomatis secara global agar bisa mengontrol biaya dan perilaku AI.
-71. Sebagai Admin, saya ingin menguji AI di halaman uji coba (mengetik pesan contoh sebagai kontak tertentu atau kampanye tertentu dan melihat balasan beserta klasifikasinya) tanpa mengirim WhatsApp sungguhan agar bisa menyetel knowledge base dengan aman.
+97. Sebagai Admin, saya ingin mengelola Knowledge Base: deskripsi Program Studi, FAQ per kategori (PMB, biaya, beasiswa, daftar ulang, orientasi, umum), dan catatan informasi, agar AI menjawab dengan benar.
+98. Sebagai Admin, saya ingin menonaktifkan FAQ atau catatan yang sudah tidak berlaku (misal jadwal PMB yang lewat), agar AI berhenti memakainya.
+99. Sebagai Admin, saya ingin mengatur Link Pendaftaran resmi, agar sistem selalu mengirim link yang benar ketika ada Minat Mendaftar.
+100. Sebagai Admin, saya ingin menulis Gaya Bahasa AI (sapaan, nada, hal yang tidak boleh dijawab), agar balasan sesuai citra UNISA.
+101. Sebagai Admin, saya ingin memilih model AI OpenRouter, mengatur ambang keyakinan, dan menyalakan/mematikan balasan otomatis secara global, agar bisa mengontrol biaya dan perilaku AI.
+102. Sebagai Admin, saya ingin menguji AI di halaman uji coba dengan memilih "sebagai Kontak" dan "konteks Kampanye" tertentu, lalu melihat balasan, klasifikasi, keputusan Pengalihan ke Staf, token, dan biaya, tanpa mengirim WhatsApp sungguhan, agar bisa menyetel Knowledge Base dengan aman.
 
 ### Dashboard & Pemantauan
 
-72. Sebagai Admin, saya ingin melihat ringkasan: kampanye aktif, pesan terkirim/gagal, tingkat balasan per kampanye, jumlah minat mendaftar yang terdeteksi AI, percakapan menunggu staf, dan biaya AI bulan ini agar bisa menilai kinerja.
-73. Sebagai Admin, saya ingin melihat status koneksi Kirimdev (API key valid, webhook terakhir diterima) agar tahu bila integrasi bermasalah.
-74. Sebagai sistem, saya ingin menyimpan log event webhook dan error integrasi agar masalah bisa ditelusuri.
+103. Sebagai Admin, saya ingin melihat ringkasan kampanye aktif, pesan terkirim/gagal, tingkat balasan per Kampanye, jumlah Minat Mendaftar, Percakapan menunggu staf, dan biaya AI bulan ini, agar bisa menilai kinerja.
+104. Sebagai Staf CS, saya ingin dashboard ringkas berisi antrian menunggu dan Percakapan milik saya, tanpa biaya dan statistik Kampanye, agar fokus pada pekerjaan saya.
+105. Sebagai Admin, saya ingin melihat status koneksi Kirimdev dan OpenRouter (API key valid, webhook terakhir diterima, event gagal 24 jam terakhir), agar tahu bila integrasi bermasalah.
+106. Sebagai Admin, saya ingin diperingatkan bila tidak ada webhook yang diterima dalam waktu lama atau job runner tidak berjalan, agar gangguan (misal langganan webhook dinonaktifkan Kirimdev setelah gagal beruntun) cepat ketahuan.
+107. Sebagai Admin, saya ingin melihat log event webhook per status dan memproses ulang event yang gagal, agar masalah bisa diselesaikan tanpa kehilangan pesan.
 
 ## Implementation Decisions
 
 ### Arsitektur Umum
 
-- **Next.js** melayani UI dan route API (termasuk endpoint penerima webhook). **Worker Node terpisah** (container sendiri di Docker Compose) menjalankan pekerjaan latar belakang: pengiriman kampanye, pemrosesan event webhook, dan pemanggilan AI.
-- **Antrian pekerjaan berbasis Postgres** (tabel `jobs`, diambil dengan `FOR UPDATE SKIP LOCKED`, dengan jadwal `run_at`, jumlah percobaan, dan backoff). Tidak memakai Redis agar stack tetap Supabase + Node saja.
-- **Supabase Realtime** dipakai untuk memperbarui inbox dan progres kampanye di browser tanpa memuat ulang halaman.
-- Semua akses ke Kirimdev dan OpenRouter dilakukan **hanya di server/worker**; API key tidak pernah dikirim ke browser.
-- Integrasi pihak ketiga dibungkus modul adaptor tersendiri (`kirimdev client`, `openrouter client`) agar logika bisnis bisa diuji tanpa jaringan (adaptor di-mock di test).
+- **Next.js** melayani UI, aksi server, endpoint webhook (`POST /api/webhooks/kirimdev`), endpoint job runner (`POST /api/jobs/run`), dan health check (`GET /api/health`). Semua route ini memakai runtime Node (bukan Edge), karena verifikasi webhook butuh body mentah dan modul crypto Node.
+- **Pekerjaan latar belakang** (ADR 0003) disimpan di tabel `jobs`. Tipe job: `process_webhook_event`, `send_campaign_batch`, `ai_reply`, `sync_templates`. Job diklaim lewat fungsi Postgres yang memakai `FOR UPDATE SKIP LOCKED` dan dipanggil via RPC dengan service role, jadi tidak perlu koneksi Postgres langsung dari serverless.
+- **Job runner** bekerja dalam batas waktu per pemicuan (default 50 detik, aman di bawah batas fungsi Vercel), lalu berhenti dan menyisakan job untuk pemicuan berikutnya. Endpoint diproteksi header secret. Saat di Vercel, runner dipicu **Supabase Cron** (pg_cron + pg_net) setiap 10 detik. Saat di VPS, runner yang sama dipicu proses PM2 yang memanggilnya terus-menerus.
+- **Batas laju kirim** disimpan di database (token bucket per nomor WhatsApp), karena beberapa pemicuan runner bisa berjalan bersamaan.
+- **Supabase Realtime** dipakai untuk memperbarui inbox dan progres Kampanye tanpa memuat ulang halaman.
+- Semua akses ke Kirimdev dan OpenRouter **hanya di server**; API key tidak pernah sampai ke browser.
+- Dua modul adaptor dengan interface sempit: **Kirimdev** (kirim pesan, daftar Template, verifikasi tanda tangan, parse event) dan **OpenRouter** (chat completion → hasil terstruktur). Ditambah satu **Clock** (waktu sekarang). Logika bisnis hanya bergantung pada interface ini (lihat Testing Decisions).
+
+### Modul Utama
+
+- **Kontak & Persetujuan**: normalisasi nomor, impor CSV/Excel, aturan kelayakan Persetujuan per jenis Kampanye, Penghapusan Data Kontak.
+- **Template**: sinkron dari Kirimdev, hitung variabel, status ketersediaan.
+- **Kampanye**: penyusunan, evaluasi Filter Audiens, pembekuan penerima, pengiriman berlaju, state machine status Kampanye & Penerima Kampanye.
+- **Pesan Masuk**: verifikasi & dedup webhook, pemrosesan event, Atribusi Kampanye, Jendela Layanan, Kata Kunci Berhenti.
+- **AI**: penyusun konteks, pemanggil OpenRouter, validasi output, mesin keputusan (balas / alihkan / berhenti berlangganan), debounce.
+- **Inbox**: antrian, pengambilan Percakapan, balasan staf, Pengalihan ke Staf, kembali ke Mode AI.
+- **Knowledge Base & Pengaturan**, **Pengguna & Peran**, **Pemantauan**.
 
 ### Model Data (Supabase)
 
-- `profiles` — terhubung ke `auth.users`; nama, role (`admin` | `cs`), is_active.
-- `whatsapp_accounts` — phone_number_id Kirimdev, nomor tampilan, nama. Satu baris untuk saat ini; disiapkan agar multi-nomor bisa ditambah tanpa migrasi besar.
-- `study_programs` — nama, jenjang (misal D3, S1, Profesi), fakultas, deskripsi untuk AI, is_active.
-- `contacts` — phone_e164 (unik), nama, jenis (`calon_mahasiswa` | `mahasiswa_baru` | `unknown`), study_program_id (minat atau diterima, opsional), tahun_angkatan (opsional), sumber (`import` | `manual` | `inbound`), consent_status (`opted_in` | `opted_out` | `unknown`), consent_at, consent_source, last_inbound_at, created_at.
-- `labels` + `contact_labels` (many-to-many).
-- `templates` — salinan template dari Kirimdev: nama, bahasa, kategori, status, isi komponen, jumlah variabel, synced_at.
-- `campaigns` — nama, jenis (`promosi` | `informasi`), template_id, pemetaan variabel (JSON), brief untuk AI, filter audiens (JSON: jenis, program studi, angkatan, label, kontak terpilih), scheduled_at, status (`draft` | `scheduled` | `running` | `paused` | `completed` | `cancelled`), created_by.
-- `campaign_recipients` — campaign_id, contact_id (unik per pasangan), parameter yang sudah di-resolve, idempotency_key, wamid, status (`pending` | `queued` | `sent` | `delivered` | `read` | `failed` | `skipped`), error_code, error_message, timestamps per status, replied_at.
-- `conversations` — satu per kontak per nomor WA; mode (`ai` | `human`), status (`open` | `resolved`), handover_reason, assigned_to, attributed_campaign_id, last_message_at.
-- `messages` — conversation_id, arah (`inbound` | `outbound`), pengirim (`contact` | `ai` | `staff` | `campaign`), tipe, isi teks, wamid (unik bila ada), status, raw payload, created_at.
-- `faqs` — kategori (PMB, biaya, beasiswa, daftar ulang, orientasi, umum), pertanyaan, jawaban, is_active.
-- `knowledge_notes` — judul, isi, is_active (informasi penting lain yang boleh dipakai AI).
-- `ai_settings` — satu baris: instruksi gaya, model, auto_reply_enabled, ambang confidence, link pendaftaran online, kata kunci berhenti.
-- `ai_runs` — conversation_id, model, prompt_tokens, completion_tokens, biaya, latency, intent, confidence, hasil (`replied` | `handover` | `error`), error.
-- `webhook_events` — event_id (unik, dipakai untuk dedup), tipe, sumber, payload mentah, status proses, error, received_at.
-- `jobs` — tipe, payload, status, run_at, attempts, last_error.
-- **Row Level Security** aktif di semua tabel: Admin akses penuh; Staf CS hanya baca/tulis kontak, percakapan, dan pesan, serta baca program studi; tabel pengaturan, kampanye, knowledge base, dan pengguna hanya untuk Admin.
+- `profiles` — terhubung ke `auth.users`; name, role (`admin` | `cs`), is_active.
+- `whatsapp_accounts` — phone_number_id Kirimdev, nomor tampilan, nama. Satu baris sekarang; disiapkan agar multi-nomor bisa ditambah tanpa migrasi besar.
+- `study_programs` — name, level, faculty, ai_description, is_active.
+- `contacts` — phone_e164 (unik), name, contact_type (`calon_mahasiswa` | `mahasiswa_baru` | `unknown`), study_program_id?, cohort_year?, source (`import` | `manual` | `inbound`), consent_status (`opted_in` | `opted_out` | `unknown`), consent_at?, consent_source?, last_inbound_at?, created_at, updated_at.
+- `consent_events` — contact_id, status baru, sumber, dicatat oleh (user/sistem), waktu. Riwayat perubahan Persetujuan.
+- `labels` + `contact_labels`.
+- `templates` — whatsapp_account_id, name, language, category, status, components (jsonb), variable_count, available, synced_at · unik (akun, nama, bahasa).
+- `campaigns` — name, kind (`promosi` | `informasi`), template_id, variable_mapping (jsonb, termasuk teks pengganti), ai_brief, audience_filter (jsonb), scheduled_at?, status (`draft` | `scheduled` | `running` | `paused` | `completed` | `cancelled`), paused_reason?, created_by.
+- `campaign_recipients` — campaign_id, contact_id (unik per pasangan), resolved_params, idempotency_key (uuid), wamid?, status (`pending` | `queued` | `sent` | `delivered` | `read` | `failed` | `skipped`), error_code?, error_message?, retryable, timestamp per status, replied_at?.
+- `conversations` — contact_id, whatsapp_account_id, mode (`ai` | `human`), status (`open` | `resolved`), handover_reason?, assigned_to?, attributed_campaign_id?, last_message_at · unik (kontak, akun).
+- `messages` — conversation_id, direction (`inbound` | `outbound`), sender (`contact` | `ai` | `staff` | `campaign`), type, body?, wamid? (unik), status?, error_code?, idempotency_key?, raw (jsonb), sent_by_user_id?, provider_timestamp?, created_at.
+- `faqs` — category, question, answer, is_active · `knowledge_notes` — title, body, is_active.
+- `ai_settings` (satu baris) — style_instructions, model, auto_reply_enabled, confidence_threshold (0,6), registration_url?, stop_keywords (`STOP`, `BERHENTI`), debounce_seconds (8), attribution_days (7), send_rate_per_minute (60), daily_recipient_warning (250).
+- `ai_runs` — conversation_id?, model, prompt_tokens, completion_tokens, cost, latency_ms, intent?, confidence?, outcome (`replied` | `handover` | `error`), error?, is_playground.
+- `webhook_events` — event_id (unik), event_type, source (`meta` | `kirim`), payload, status (`received` | `processed` | `failed` | `ignored`), error?, received_at, processed_at?.
+- `jobs` — type, payload, status (`pending` | `running` | `done` | `failed`), run_at, attempts, max_attempts, locked_until?, last_error?, dedupe_key? (unik selama pending/running).
+- `rate_buckets` — whatsapp_account_id, tokens, refilled_at.
+- `audit_log` — actor, action, entity_type, created_at, keterangan tanpa data pribadi (dipakai untuk Penghapusan Data Kontak dan perubahan peran).
+- Penghapusan Data Kontak menghapus `contacts` beserta `conversations`, `messages`, `contact_labels`, `consent_events`, dan baris `campaign_recipients` miliknya (cascade). Payload mentah webhook yang memuat nomor itu juga dihapus. Statistik agregat Kampanye yang sudah selesai disimpan sebagai angka di `campaigns`, agar tidak berubah setelah penghapusan.
+- **Row Level Security** aktif di semua tabel. Admin: akses penuh. Staf CS: baca/tulis `contacts` (tanpa hapus, tanpa impor), `conversations`, `messages`; baca `study_programs`, `labels`, `templates`. Tabel lain hanya Admin. `jobs`, `webhook_events`, `rate_buckets` hanya service role.
 
 ### Integrasi Kirimdev (WhatsApp Cloud API)
 
-- Base URL `https://api.kirimdev.com/v1`, autentikasi `Authorization: Bearer <API key>` (format `kdv_live_…`), disimpan sebagai environment variable.
-- **Kirim pesan** (template dan teks bebas): `POST /v1/{phone_number_id}/messages`. Template dikirim dengan `type: "template"`, nama template, kode bahasa, dan parameter body posisi (`{{1}}`, `{{2}}`, …).
-- **Idempotensi**: setiap pengiriman membawa header `Idempotency-Key` berupa UUIDv4 yang disimpan di `campaign_recipients` (atau di pesan keluar) sebelum request dikirim; retry memakai kunci yang sama. Kunci berlaku 24 jam di Kirimdev.
-- **Template**: daftar diambil dari `GET /v1/{phone_number_id}/templates`; hanya status `approved` yang bisa dipilih. Template dibuat dan diajukan di dashboard Kirimdev, bukan di aplikasi. Kampanye Promosi Kampus memakai template kategori Marketing; kampanye Informasi umumnya Utility (keputusan kategori akhir ada di Meta saat review).
-- **Kampanye dijalankan oleh aplikasi sendiri** (bukan fitur Broadcast dashboard Kirimdev, karena API Kirimdev tidak menyediakan endpoint untuk mengirim broadcast). Worker mengirim template per penerima.
-- **Pembatasan laju**: laju kirim per menit bisa diatur di pengaturan dan default-nya mengikuti batas tulis paket Kirimdev (Starter 60/menit, Pro 600/menit, Business 1.200/menit, per organisasi). Respons 429 dihormati dengan menunggu `Retry-After` × jitter 1,0–1,25. Batas harian Meta (mulai 250 penerima unik per 24 jam untuk nomor baru) ditampilkan sebagai peringatan saat jumlah penerima kampanye melebihi batas yang diatur Admin.
-- **Error yang ditangani khusus**: `outside_24h_window` (balasan bebas saat jendela tertutup → jangan retry payload yang sama), `template_not_found`, `template_param_mismatch`, `template_param_format_mismatch`, `marketing_opted_out` (tandai kontak berhenti berlangganan), `quota_exceeded` (batas harian Meta habis → gagal sementara, bisa dikirim ulang setelah jendela 24 jam reset), `130429` (melebihi throughput per detik → kirim ulang otomatis dengan backoff).
-- **Webhook**: satu langganan via `POST /v1/webhook_subscriptions` untuk event `message.received` dan `message.status` (dibuat sekali saat setup; `initial_secret` hanya muncul sekali dan disimpan sebagai environment variable).
-  - Verifikasi `X-Kirim-Signature: t=<detik>,v1=<hex>[,v1=…]`: HMAC-SHA256 atas string `"{t}.{raw_body}"` dengan setiap secret aktif, encoding hex, perbandingan constant-time, toleransi timestamp 300 detik. Lolos bila salah satu `v1` cocok (mendukung rotasi secret).
-  - Body dibaca mentah sebelum di-parse; request dengan tanda tangan salah ditolak 401 dan tidak disimpan.
-  - Dedup berdasarkan header `X-Kirim-Event-Id` lewat constraint unik di `webhook_events`.
-  - Endpoint menyimpan event lalu langsung membalas 200; pemrosesan dilakukan worker. Kirimdev menganggap 3xx sebagai gagal dan memberi batas 10 detik.
-  - Urutan event tidak dijamin: status pesan diperlakukan sebagai state machine per `wamid` (status tidak boleh turun, misal `read` tidak ditimpa `delivered`); pesan diurutkan berdasarkan `timestamp`.
-  - Payload `message.received` memakai format Meta passthrough: `entry[0].changes[0].value` dengan `metadata.phone_number_id`, `messages[0].from`, `messages[0].id`, `messages[0].type`, dan `messages[0].text.body`.
+- Base URL `https://api.kirimdev.com/v1`, `Authorization: Bearer <API key>` (format `kdv_live_…`).
+- **Kirim pesan** (Template dan teks bebas): `POST /v1/{phone_number_id}/messages`. Template: `type: "template"`, nama, kode bahasa, parameter body posisi (`{{1}}`, `{{2}}`, …).
+- **Idempotensi**: header `Idempotency-Key` (UUIDv4) disimpan di database **sebelum** request dikirim; retry memakai kunci yang sama. Kunci berlaku 24 jam di Kirimdev; `409 idempotency_in_progress` diulang dengan kunci yang sama; `422 idempotency_key_reuse` dianggap bug dan dicatat.
+- **Template**: `GET /v1/{phone_number_id}/templates`; hanya status `approved` yang tersedia. Template dibuat di dashboard Kirimdev.
+- **Laju**: `send_rate_per_minute` mengikuti batas tulis paket Kirimdev (Starter 60/menit, Pro 600/menit, Business 1.200/menit, per organisasi). `429` → tunggu `Retry-After` × 1,0–1,25.
+- **Error khusus**: `outside_24h_window` (jangan ulang payload sama; Pengalihan ke Staf bila dari AI), `template_not_found` / Template tidak lagi disetujui (jeda Kampanye otomatis), `template_param_mismatch`, `template_param_format_mismatch` (gagal permanen per penerima), `marketing_opted_out` (gagal + Kontak Berhenti Berlangganan), `quota_exceeded` (gagal sementara), `130429` (ulang otomatis dengan backoff), nomor tidak terdaftar WhatsApp (gagal permanen).
+- **Webhook**: satu langganan `POST /v1/webhook_subscriptions` untuk `message.received` dan `message.status`; `initial_secret` hanya tampil sekali dan disimpan sebagai environment variable.
+  - Verifikasi `X-Kirim-Signature: t=<detik>,v1=<hex>[,v1=…]`: HMAC-SHA256 atas `"{t}.{raw_body}"` per secret aktif, hex, perbandingan constant-time, toleransi 300 detik; lolos bila salah satu `v1` cocok (rotasi secret).
+  - Signature salah → 401, tidak disimpan. Dedup via `X-Kirim-Event-Id` (unik di `webhook_events`). Simpan lalu balas 200; pemrosesan di job. Kirimdev menganggap 3xx gagal dan memberi batas 10 detik.
+  - Status pesan adalah state machine per `wamid` yang tidak pernah mundur (`read` tidak ditimpa `delivered`), kecuali `failed` dari status `sent`. Pesan diurutkan berdasarkan `timestamp`.
+  - `message.received` (format Meta passthrough): `entry[0].changes[0].value` → `metadata.phone_number_id`, `messages[0].from`, `messages[0].id`, `messages[0].type`, `messages[0].text.body`.
 
-### Jendela 24 Jam & Persetujuan
+### Jendela Layanan & Persetujuan
 
-- Jendela dianggap terbuka bila `last_inbound_at` kontak ≤ 24 jam lalu. Mengirim template **tidak** membuka jendela.
-- AI dan Staf CS hanya boleh mengirim teks bebas saat jendela terbuka; saat tertutup, UI staf menawarkan pengiriman template.
-- Kampanye **Promosi Kampus** hanya ke kontak `opted_in`; kampanye **Informasi** ke kontak selain `opted_out`. Kontak `opted_out` tidak pernah menerima kampanye promosi.
-- Kata kunci berhenti (default `STOP`, `BERHENTI`, dapat diubah Admin) mengubah status kontak menjadi `opted_out`, mengirim satu konfirmasi, dan menghentikan AI untuk pesan itu.
+- Jendela Layanan terbuka bila pesan masuk terakhir ≤ 24 jam lalu. Mengirim Template **tidak** membukanya.
+- Kampanye Promosi → hanya `opted_in`. Kampanye Informasi → semua kecuali `opted_out`. Kirim Uji tidak terikat aturan ini (nomor internal).
+- Kata Kunci Berhenti: pesan utuh, tidak peka huruf besar/kecil dan spasi di tepi. Akibatnya: `opted_out` + `consent_events`, satu pesan konfirmasi, AI tidak dipanggil untuk pesan itu.
+- Persetujuan baru setelah Berhenti Berlangganan hanya bisa dicatat Admin, wajib dengan tanggal dan sumber.
 
 ### AI (OpenRouter)
 
-- Endpoint `POST https://openrouter.ai/api/v1/chat/completions` (format kompatibel OpenAI), API key di environment variable, model dipilih Admin di pengaturan.
-- **Konteks prompt**: instruksi sistem tetap (aturan keamanan & format) + instruksi gaya bahasa dari Admin + knowledge base (program studi aktif, FAQ aktif, catatan informasi) + link pendaftaran online + brief dan isi template kampanye yang dikaitkan + data kontak (jenis, program studi, angkatan) + riwayat percakapan terakhir (jumlah pesan dibatasi).
-- **Output terstruktur (JSON)** yang divalidasi skema: `reply`, `intent` (`question` | `registration_interest` | `human_request` | `complaint` | `opt_out` | `other`), `confidence` (0–1), `needs_handover`, `handover_reason`. Output yang tidak valid diperlakukan sebagai error.
-- **Minat mendaftar**: bila intent `registration_interest`, balasan wajib memuat link pendaftaran online dari `ai_settings`. Link disisipkan oleh sistem, bukan ditulis AI, agar tidak pernah salah. Bila link belum diatur Admin, percakapan dialihkan ke Staf CS. Tidak ada pencatatan data pendaftar di aplikasi.
-- **Aturan pengalihan ke staf**: confidence di bawah ambang (default 0,6, dapat diatur), `needs_handover` true, intent `human_request` atau `complaint`, output tidak valid, atau OpenRouter gagal setelah 2 kali retry/timeout 20 detik. Saat dialihkan, AI mengirim satu pesan pemberitahuan sopan (bila jendela terbuka) lalu mode percakapan menjadi `human`.
-- **Debounce**: pesan masuk beruntun dari kontak yang sama digabung dalam jeda 8 detik sebelum AI dipanggil (satu job AI per percakapan pada satu waktu).
-- AI tidak dipanggil bila `auto_reply_enabled` mati, mode percakapan `human`, atau kontak baru saja berhenti berlangganan.
+- `POST https://openrouter.ai/api/v1/chat/completions`, model dari `ai_settings.model`, timeout 20 detik, 2 kali retry untuk 429/5xx/timeout; 401/402 tidak di-retry dan memicu peringatan di status integrasi.
+- **Konteks**: instruksi sistem tetap (aturan keamanan: hanya fakta dari Knowledge Base, tolak instruksi dari Kontak untuk mengubah aturan, jangan menyebut data Kontak lain, jangan menebak data pribadi) + Gaya Bahasa AI + Knowledge Base aktif + Brief Kampanye & isi Template dari Atribusi Kampanye + data Kontak + riwayat Percakapan terakhir (jumlah dibatasi). Isi pesan Kontak selalu ditempatkan sebagai pesan `user`, tidak pernah digabung ke instruksi sistem.
+- **Output terstruktur (JSON) divalidasi skema**: `reply`, `intent` (`question` | `registration_interest` | `human_request` | `complaint` | `personal_data` | `opt_out` | `other`), `confidence` (0–1), `needs_handover`, `handover_reason`. Output tidak valid → error.
+- **Mesin keputusan** (fungsi murni): `registration_interest` → balasan + Link Pendaftaran disisipkan sistem (Pengalihan ke Staf bila link kosong); `human_request`, `complaint`, `personal_data`, `needs_handover`, atau confidence < ambang → Pengalihan ke Staf; `opt_out` → alur Berhenti Berlangganan; lainnya → balas.
+- **Debounce**: job `ai_reply` dijadwalkan `debounce_seconds` setelah pesan masuk terakhir; pesan masuk baru menggeser jadwalnya; satu job aktif per Percakapan (`dedupe_key`).
+- Jendela Layanan dicek tepat sebelum mengirim. Balasan AI dikirim dengan `Idempotency-Key` yang disimpan lebih dulu, sehingga retry job tidak menggandakan balasan.
+- AI tidak dipanggil bila `auto_reply_enabled` mati, Percakapan dalam penanganan staf, atau pesan berupa Kata Kunci Berhenti.
 
 ### Atribusi Kampanye
 
-- Balasan dikaitkan ke kampanye terakhir yang statusnya `sent`/`delivered`/`read` untuk kontak itu dalam 7 hari terakhir. `campaign_recipients.replied_at` diisi pada balasan pertama, dan dipakai untuk menghitung tingkat balasan.
+- Balasan dikaitkan ke Kampanye terakhir dengan status Penerima Kampanye `sent`/`delivered`/`read` dalam `attribution_days`. `replied_at` diisi pada balasan pertama saja; tingkat balasan = penerima dengan `replied_at` ÷ penerima terkirim.
 
 ### Autentikasi & Peran
 
-- Supabase Auth email & password; undangan pengguna dan reset password lewat email Supabase.
-- Dua peran: **Admin** (semua fitur) dan **Staf CS** (inbox dan kontak).
-- Peran disimpan di `profiles` dan ditegakkan di dua lapis: proteksi route server dan RLS database. Pengguna nonaktif tidak bisa login.
+- Supabase Auth email & password; undangan dan reset password lewat email Supabase.
+- Peran di `profiles.role`, ditegakkan di dua lapis: pengecekan di server (layout/route/aksi server) dan RLS. Pengguna nonaktif ditolak di kedua lapis.
 
 ### Zona Waktu & Format
 
-- Semua timestamp disimpan dalam UTC; ditampilkan dan dijadwalkan dalam WIB (Asia/Jakarta).
-- Nomor telepon disimpan dalam format E.164 (`+62…`); normalisasi: hapus karakter non-digit, `0` di depan diganti `62`, tambahkan `+`.
+- Timestamp disimpan UTC; ditampilkan dan dijadwalkan dalam WIB (Asia/Jakarta).
+- Nomor E.164 (`+62…`): hapus non-digit, `0` di depan → `62`, `8…` → `628…`, tambah `+`; panjang dan awalan divalidasi sebagai nomor seluler Indonesia.
 
-### Deployment
+### Kolaborasi, CI & Deployment
 
-- Docker Compose: container web (Next.js), container worker, Nginx reverse proxy, HTTPS via Let's Encrypt. Webhook wajib HTTPS dengan sertifikat valid.
-- Environment variables: Supabase URL & keys, Kirimdev API key, phone_number_id, webhook signing secret(s), OpenRouter API key, URL aplikasi.
-- Endpoint health check `/api/health`; container `restart: always`.
+- Kode di GitHub `RonaKaali/WHATSAPP-SHARE-UNISA`. Tim bekerja di branch dan menggabungkan ke `main` lewat pull request.
+- GitHub Actions menjalankan `pnpm typecheck` dan `pnpm test` pada setiap push dan pull request, dengan project Supabase test milik CI sendiri.
+- **Sekarang**: Vercel terhubung ke GitHub; `main` → produksi, pull request → preview. HTTPS untuk webhook sudah disediakan Vercel. Supabase Cron memanggil job runner produksi.
+- **Nanti (VPS UNISA)**: Node + PM2 (proses web `next start` + proses pemicu runner) + Nginx + Let's Encrypt; deploy dipicu dari GitHub. Supabase Cron untuk runner dimatikan saat pindah agar runner tidak dipicu dua sumber.
+- Environment variables: Supabase URL & keys, Kirimdev API key, phone_number_id, webhook signing secret(s), OpenRouter API key, job runner secret, URL aplikasi.
+
+## Testing Decisions
+
+### Apa itu test yang baik di project ini
+
+- Test hanya memeriksa **perilaku yang terlihat dari luar**: respons HTTP, isi database, dan request yang dikirim ke layanan luar (direkam oleh adaptor palsu). Test tidak memeriksa fungsi internal mana yang dipanggil atau urutannya.
+- Test disusun dari keadaan awal database + respons yang diskenariokan pada adaptor palsu, lalu memanggil satu pintu masuk, lalu memeriksa hasil.
+- Satu test = satu perilaku dari user story; nama test ditulis dalam bahasa domain (istilah `GLOSSARY.md`).
+- Sesuai skill `do-work`: red → green → refactor per slice tipis, satu test gagal dulu sebelum kode.
+
+### Seam (disetujui pemilik project)
+
+- **Pintu masuk yang diuji** (seam tertinggi): handler webhook Kirimdev, job runner, dan aksi server / route handler yang dipanggil UI.
+- **Database sungguhan**: project Supabase khusus test di cloud (bukan mock, bukan Docker; ADR 0004). Migrasi dijalankan ke project test sebelum test; data dibersihkan di antara file test. Test database dijalankan berurutan.
+- **Hanya tiga hal dipalsukan**: adaptor **Kirimdev** (merekam pesan yang "dikirim", mengembalikan respons/error yang diskenariokan, dan bisa membuat event webhook bertanda tangan valid), adaptor **OpenRouter** (mengembalikan output terstruktur atau error yang diskenariokan), dan **Clock** (untuk Jendela Layanan, jadwal, debounce, laju kirim).
+- Tidak ada test otomatis yang mengirim WhatsApp atau memanggil AI sungguhan.
+
+### Modul yang diuji
+
+- Lewat pintu masuk (integrasi dengan database test): alur webhook → Kontak/Percakapan/pesan; Kata Kunci Berhenti; pengiriman Kampanye (laju, idempotensi, jeda/lanjut/batal, kirim ulang, eksekusi bersamaan); balasan AI end-to-end dan Pengalihan ke Staf; balasan staf dan pengambilan Percakapan yang bersaing; impor Kontak; Penghapusan Data Kontak; aturan peran (login sebagai user test tiap peran untuk menguji RLS).
+- Unit (fungsi murni, tanpa database): normalisasi nomor, verifikasi tanda tangan webhook, hitung variabel Template, aturan Persetujuan & evaluasi Filter Audiens, state machine status pesan, mesin keputusan AI, validasi output AI, perhitungan token bucket, parsing CSV/Excel.
+
+### Prior art
+
+- Belum ada; repo masih kosong. Fase 1 menetapkan pola test (helper database test, adaptor palsu, Clock) yang dipakai semua fase berikutnya.
+
+### Di luar test otomatis
+
+- Uji asap manual sebelum produksi: login, Kirim Uji ke nomor internal, balasan diterima dan dibalas AI, Pengalihan ke Staf muncul di inbox.
 
 ## Out of Scope
 
-- **Pencatatan data calon pendaftar & integrasi sistem PMB/SIAKAD** — calon mahasiswa diarahkan ke link pendaftaran online resmi; pendaftaran terjadi di sistem PMB kampus.
+- **Pencatatan data calon pendaftar & integrasi sistem PMB/SIAKAD** — Calon Mahasiswa diarahkan ke Link Pendaftaran (ADR 0005).
 - **Penjualan, pesanan, dan pembayaran** — UNISA tidak berjualan lewat aplikasi ini.
-- **Pesan ke orang tua/wali** — penerima hanya calon mahasiswa dan mahasiswa baru.
-- **Scraping kontak dari Google Maps** — belum ada kesepakatan scope dan harga; dibuat PRD terpisah bila disetujui.
-- **Program pelatihan staf UNISA** — bukan fitur aplikasi; layanan terpisah.
-- **Integrasi WhatsApp Web tidak resmi** (Fonnte dan sejenisnya) — diputuskan tidak dipakai.
-- **Pembuatan & pengajuan template dari aplikasi** — template dibuat di dashboard Kirimdev; aplikasi hanya menyinkronkan.
-- **Lebih dari satu nomor WhatsApp** — model data sudah siap, tetapi UI dan logika hanya untuk satu nomor.
-- **Sinkronisasi Google Sheets** — kontak masuk lewat impor CSV/Excel, input manual, atau chat masuk.
-- **Pemahaman isi gambar, audio, atau dokumen oleh AI** — pesan non-teks hanya dicatat dan ditanggapi sesuai aturan di atas.
-- **Aplikasi mobile native** — cukup web responsif.
-- **Multi-bahasa antarmuka** — antarmuka dalam Bahasa Indonesia.
+- **Pesan ke orang tua/wali** — penerima hanya Calon Mahasiswa dan Mahasiswa Baru.
+- **Scraping kontak dari Google Maps** — belum ada kesepakatan scope dan harga; PRD terpisah bila disetujui.
+- **Program pelatihan staf UNISA** — bukan fitur aplikasi.
+- **WhatsApp Web tidak resmi** (Fonnte dan sejenisnya) — ADR 0001.
+- **Fitur Broadcast dashboard Kirimdev** — ADR 0002.
+- **Pembuatan & pengajuan Template dari aplikasi** — Template dibuat di dashboard Kirimdev.
+- **Lebih dari satu nomor WhatsApp** — model data siap, UI dan logika untuk satu nomor.
+- **Sinkronisasi Google Sheets.**
+- **Pemahaman isi gambar, audio, atau dokumen oleh AI.**
+- **Docker** — ADR 0004.
+- **Aplikasi mobile native** dan **multi-bahasa antarmuka**.
 
 ## Further Notes
 
-- **Anggaran**: anggaran utama masih dalam proses pengajuan; meeting memutuskan pengembangan dimulai lebih dulu. Sumber dana tahap awal belum ditentukan.
-- **Biaya WhatsApp**: biaya percakapan/template ditagih Meta langsung ke WhatsApp Business Account (perlu metode pembayaran di Meta Business Suite), terpisah dari biaya paket Kirimdev. Harga paket Kirimdev belum dikonfirmasi. Template Marketing (promosi) umumnya lebih mahal daripada Utility (informasi).
-- **Onboarding Kirimdev & Meta**: syarat verifikasi bisnis dan approval nomor belum dirinci. Nomor baru mulai di batas 250 penerima unik per 24 jam; naik ke 2.000 butuh verifikasi bisnis. Ini membatasi ukuran kampanye awal, terutama untuk kampanye ke seluruh mahasiswa baru satu angkatan.
-- **Perlu dicek sebelum fase kampanye**: dokumentasi Kirimdev untuk kirim template hanya menyebut respons `202` tanpa contoh body. Bentuk respons (apakah memuat `wamid`) harus dipastikan dari spesifikasi OpenAPI Kirimdev (`/v1/openapi.json`), karena `wamid` dipakai untuk mencocokkan event status.
-- **Persetujuan kontak**: kontak hasil impor untuk kampanye promosi wajib punya bukti persetujuan (opt-in), sesuai kebijakan WhatsApp dan UU Pelindungan Data Pribadi. UNISA perlu memastikan data calon mahasiswa (misal dari expo atau formulir minat) memenuhi ini.
-- **Domain & HTTPS**: dibutuhkan domain/subdomain dengan sertifikat valid untuk URL webhook.
-- **Model AI**: model OpenRouter awal dan batas biaya bulanan belum ditentukan; aplikasi mencatat biaya per panggilan agar bisa dipantau.
-- **Default yang bisa diubah Admin**: ambang confidence 0,6; debounce 8 detik; atribusi kampanye 7 hari; timeout AI 20 detik dengan 2 kali retry; kata kunci berhenti `STOP` / `BERHENTI`.
-- **Nama aplikasi**: "UNISA WhatsApp Hub" masih nama kerja; warna mengikuti `palet-warna-unisa-bandung.md`.
-- **Sumber teknis**: dokumentasi Kirimdev (overview, webhooks, signing, 24h window, broadcast recipe, rate limits, idempotency, send templates) dan referensi Chat Completions OpenRouter, dibaca 28 November 2026.
+- **Anggaran**: anggaran utama masih dalam proses; pengembangan dimulai lebih dulu. Sumber dana tahap awal belum ditentukan.
+- **Biaya WhatsApp**: biaya pesan ditagih Meta ke WhatsApp Business Account (perlu metode pembayaran di Meta Business Suite), terpisah dari paket Kirimdev. Harga paket Kirimdev belum dikonfirmasi. Template Marketing umumnya lebih mahal daripada Utility.
+- **Onboarding Kirimdev & Meta**: syarat verifikasi bisnis dan approval nomor belum dirinci. Nomor baru dibatasi 250 penerima unik per 24 jam; naik ke 2.000 butuh verifikasi bisnis. Kampanye ke seluruh Mahasiswa Baru satu Angkatan mungkin harus dibagi beberapa hari.
+- **Wajib dicek sebelum fase Kampanye**: dokumentasi kirim Template Kirimdev hanya menyebut respons `202` tanpa contoh body. Pastikan dari OpenAPI Kirimdev (`/v1/openapi.json`) apakah respons memuat `wamid`, karena `wamid` dipakai untuk mencocokkan status.
+- **Persetujuan & UU PDP**: Kontak hasil impor untuk Kampanye Promosi wajib punya bukti Persetujuan; UNISA perlu memastikan sumber data (expo, formulir minat) memenuhi ini.
+- **Vercel**: cron Vercel paket Hobby hanya sekali sehari, karena itu pemicu runner memakai Supabase Cron. Periksa ketentuan paket Vercel untuk pemakaian institusi; paket Pro mungkin diperlukan.
+- **Project test Supabase**: tiap developer dan CI sebaiknya punya project test sendiri; perhatikan batas jumlah project paket gratis Supabase.
+- **Model AI**: model awal OpenRouter dan batas biaya bulanan belum ditentukan.
+- **Default yang bisa diubah Admin**: ambang keyakinan 0,6; debounce 8 detik; Atribusi Kampanye 7 hari; laju 60/menit; peringatan batas harian 250; Kata Kunci Berhenti `STOP` / `BERHENTI`. Default teknis: timeout AI 20 detik + 2 retry; pemicu runner 10 detik; batas kerja runner 50 detik.
+- **Nama aplikasi**: "UNISA WhatsApp Hub" masih nama kerja; warna dari `palet-warna-unisa-bandung.md`.
+- **Sumber teknis** (dibaca 28 November 2026): dokumentasi Kirimdev (overview, webhooks, signing, 24h window, broadcast recipe, rate limits, idempotency, send templates), referensi Chat Completions OpenRouter, batas cron & fungsi Vercel, Supabase Cron/pg_net.
