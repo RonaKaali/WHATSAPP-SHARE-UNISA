@@ -120,6 +120,7 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 | Fungsi | Untuk | Keamanan |
 |---|---|---|
 | `public.search_contacts(...)` | Cari (nama/nomor) + filter (jenis, Program Studi, Angkatan, label, Persetujuan) + paginasi; mengembalikan `total_count` | `security invoker` (RLS berlaku), hanya `authenticated` |
+| `public.import_contacts(p_rows, p_update_existing)` | Impor Kontak (Fase 4): semua baris dalam satu transaksi; nomor yang sudah ada dilewati atau diperbarui; label baru dibuat; sumber `import`; Persetujuan tercatat lewat trigger | `security definer` (agar bisa mengisi `source`), tetapi menolak selain Admin aktif (`42501`); maks. 5000 baris |
 | `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |
 | `private.guard_profile_change()`, `private.audit_profile_change()` | Aturan & audit peran pengguna | Trigger saja |
 | `private.guard_contact_change()`, `private.record_consent_event()` | Aturan & riwayat Persetujuan | Trigger saja |

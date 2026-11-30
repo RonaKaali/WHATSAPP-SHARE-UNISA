@@ -123,15 +123,15 @@ Admin mengelola Program Studi di `/knowledge`, lalu Kontak di `/contacts`: tamba
 
 ### Acceptance criteria
 
-- [ ] Menerima `.csv` dan `.xlsx`; batas ukuran & jumlah baris ditampilkan
-- [ ] File contoh: nama, nomor_whatsapp, jenis, program_studi, angkatan, label, persetujuan, tanggal_persetujuan, sumber_persetujuan
-- [ ] Pratinjau memisahkan valid, ditolak (dengan alasan per baris), dan duplikat (di dalam file dan dengan data yang ada)
-- [ ] Perlakuan duplikat: lewati atau perbarui
-- [ ] Label baru dibuat otomatis; Program Studi tidak dikenal → baris ditolak
-- [ ] Penyimpanan atomik: gagal → tidak ada baris tersimpan sebagian (test)
-- [ ] Ringkasan hasil (dibuat, diperbarui, dilewati, ditolak) + unduhan baris ditolak
-- [ ] Kontak hasil impor bersumber `import`; Persetujuan dari impor tercatat di `consent_events`
-- [ ] Test parsing CSV & Excel: header beda huruf besar/kecil, baris kosong, nomor dalam format angka Excel
+- [x] Menerima `.csv` dan `.xlsx`; batas ukuran & jumlah baris ditampilkan _(5 MB, 5.000 baris; `.xls` lama ditolak dengan pesan jelas)_
+- [x] File contoh: nama, nomor_whatsapp, jenis, program_studi, angkatan, label, persetujuan, tanggal_persetujuan, sumber_persetujuan
+- [x] Pratinjau memisahkan valid, ditolak (dengan alasan per baris), dan duplikat (di dalam file dan dengan data yang ada)
+- [x] Perlakuan duplikat: lewati atau perbarui _(perbarui tidak mengosongkan data lama dari sel kosong; label ditambahkan)_
+- [x] Label baru dibuat otomatis; Program Studi tidak dikenal → baris ditolak
+- [x] Penyimpanan atomik: gagal → tidak ada baris tersimpan sebagian (test) _(fungsi `import_contacts`, migrasi 0008)_
+- [x] Ringkasan hasil (dibuat, diperbarui, dilewati, ditolak) + unduhan baris ditolak
+- [x] Kontak hasil impor bersumber `import`; Persetujuan dari impor tercatat di `consent_events`
+- [x] Test parsing CSV & Excel: header beda huruf besar/kecil, baris kosong, nomor dalam format angka Excel
 
 ---
 

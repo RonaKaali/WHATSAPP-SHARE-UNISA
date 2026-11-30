@@ -270,6 +270,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      import_contacts: {
+        Args: { p_rows: Json; p_update_existing?: boolean }
+        Returns: Json
+      }
       search_contacts: {
         Args: {
           p_cohort_year?: number

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Plus, Search, UsersRound } from "lucide-react";
+import { Plus, Search, Upload, UsersRound } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { NativeSelect } from "@/components/native-select";
@@ -35,7 +35,7 @@ const TYPE_TABS: { value: ContactType | null; label: string }[] = [
 ];
 
 export default async function ContactsPage({ searchParams }: PageProps<"/contacts">) {
-  await getCurrentUser();
+  const user = await getCurrentUser();
   const filters = parseContactFilters(await searchParams);
   const [{ rows, total }, programs, labels] = await Promise.all([searchContacts(filters), listStudyPrograms(), listLabels()]);
   const labelName = new Map(labels.map((l) => [l.id, l.name]));
@@ -50,9 +50,16 @@ export default async function ContactsPage({ searchParams }: PageProps<"/contact
         title="Kontak"
         description="Calon Mahasiswa dan Mahasiswa Baru yang bisa dihubungi lewat WhatsApp UNISA."
         actions={
-          <Link href="/contacts/new" className={buttonVariants({ size: "lg" })}>
-            <Plus aria-hidden="true" /> Tambah Kontak
-          </Link>
+          <>
+            {user.role === "admin" ? (
+              <Link href="/contacts/import" className={buttonVariants({ size: "lg", variant: "outline" })}>
+                <Upload aria-hidden="true" /> Impor
+              </Link>
+            ) : null}
+            <Link href="/contacts/new" className={buttonVariants({ size: "lg" })}>
+              <Plus aria-hidden="true" /> Tambah Kontak
+            </Link>
+          </>
         }
       />
 
