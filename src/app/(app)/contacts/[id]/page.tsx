@@ -7,6 +7,7 @@ import { formatJakartaDate, jakartaDate } from "@/domain/jakarta-date";
 import { CONSENT_LABEL, CONTACT_SOURCE_LABEL, CONTACT_TYPE_LABEL, formatPhone, isUuid, maxCohortYear } from "@/domain/contacts";
 import { ConsentBadge } from "@/components/consent-badge";
 import { Notice } from "@/components/notice";
+import { DeleteContact } from "./delete-contact";
 import { PageHeader } from "@/components/page-header";
 import { ContactForm } from "../contact-form";
 import { updateContact } from "../actions";
@@ -130,6 +131,8 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
               </ol>
             )}
           </section>
+
+          {user.role === "admin" ? <DeleteContact contactId={contact.id} phoneE164={contact.phoneE164} name={contact.name} /> : null}
         </aside>
       </div>
     </>

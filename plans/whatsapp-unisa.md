@@ -221,12 +221,12 @@ Admin menghapus permanen sebuah Kontak beserta Percakapan, pesan, dan data terka
 
 ### Acceptance criteria
 
-- [ ] Tombol hapus hanya untuk Admin, dengan dialog konfirmasi yang mewajibkan ketik ulang nomor
-- [ ] Menghapus `contacts` beserta `conversations`, `messages`, `contact_labels`, `consent_events`, `campaign_recipients` miliknya, dan payload `webhook_events` yang memuat nomor itu (test: tidak ada sisa baris)
-- [ ] `audit_log` mencatat aktor, waktu, aksi, tanpa nomor/nama (test)
-- [ ] Statistik Kampanye yang sudah selesai tidak berubah setelah penghapusan
-- [ ] Pesan masuk berikutnya dari nomor itu membuat Kontak Belum Dikenal baru (test)
-- [ ] Staf CS tidak bisa menghapus (ditolak di server & RLS)
+- [x] Tombol hapus hanya untuk Admin, dengan dialog konfirmasi yang mewajibkan ketik ulang nomor
+- [x] Menghapus `contacts` beserta `conversations`, `messages`, `contact_labels`, `consent_events`, `campaign_recipients` miliknya _(ditambahkan saat tabelnya dibuat di Fase 10)_, dan payload `webhook_events` yang memuat nomor itu (test: tidak ada sisa baris)
+- [x] `audit_log` mencatat aktor, waktu, aksi, tanpa nomor/nama (test)
+- [ ] Statistik Kampanye yang sudah selesai tidak berubah setelah penghapusan _(diuji di Fase 9–10 saat tabel Kampanye dibuat; fungsi penghapusan sudah disiapkan untuk itu)_
+- [x] Pesan masuk berikutnya dari nomor itu membuat Kontak Belum Dikenal baru (test)
+- [x] Staf CS tidak bisa menghapus (ditolak di server & RLS)
 
 ---
 

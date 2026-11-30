@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { systemClock } from "@/server/adapters/clock";
 import { jakartaDate } from "@/domain/jakarta-date";
+import { normalizeIndonesianMobile } from "@/domain/phone";
 import {
   asConsentStatus,
   consentFieldsChanged,
@@ -162,4 +163,31 @@ export async function updateContact(contactId: string, _prev: ContactFormState, 
   revalidatePath("/contacts");
   revalidatePath(`/contacts/${contactId}`);
   redirect(`/contacts/${contactId}?disimpan=${labelsSaved ? "ubah" : "label-gagal"}`);
+}
+
+export type DeleteContactResult = { ok: false; error: string };
+
+/**
+ * Hapus permanen Kontak beserta Percakapan, pesan, dan data terkait (permintaan pemilik data).
+ * Nomor diketik ulang sebagai konfirmasi; dicek lagi di database.
+ */
+export async function deleteContactPermanently(contactId: string, confirmPhone: string): Promise<DeleteContactResult> {
+  const user = await getCurrentUser();
+  if (user.role !== "admin") return { ok: false, error: "Hanya Admin yang bisa menghapus Kontak." };
+  if (!isUuid(contactId)) return { ok: false, error: "Kontak tidak ditemukan." };
+  const phone = normalizeIndonesianMobile(confirmPhone);
+  if (!phone.ok) return { ok: false, error: "Nomor yang diketik tidak sama dengan nomor Kontak ini." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_contact_permanently", { p_contact_id: contactId, p_confirm_phone: phone.e164 });
+  if (error) {
+    if (error.code === "22023") return { ok: false, error: "Nomor yang diketik tidak sama dengan nomor Kontak ini." };
+    if (error.code === "P0002") return { ok: false, error: "Kontak sudah tidak ada. Mungkin sudah dihapus pengguna lain." };
+    if (error.code === "42501") return { ok: false, error: "Hanya Admin yang bisa menghapus Kontak." };
+    return { ok: false, error: "Kontak gagal dihapus. Tidak ada data yang terhapus. Coba lagi." };
+  }
+  revalidatePath("/contacts");
+  revalidatePath("/inbox", "layout");
+  revalidatePath("/dashboard");
+  redirect("/contacts?dihapus=1");
 }

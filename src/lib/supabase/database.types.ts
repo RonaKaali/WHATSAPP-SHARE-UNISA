@@ -551,6 +551,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      delete_contact_permanently: {
+        Args: { p_confirm_phone: string; p_contact_id: string }
+        Returns: undefined
+      }
       import_contacts: {
         Args: { p_rows: Json; p_update_existing?: boolean }
         Returns: Json

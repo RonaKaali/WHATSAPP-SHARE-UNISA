@@ -1,0 +1,90 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { formatPhone } from "@/domain/contacts";
+import { normalizeIndonesianMobile } from "@/domain/phone";
+import { deleteContactPermanently } from "../actions";
+
+/** Zona bahaya di halaman Kontak (Admin): hapus permanen dengan mengetik ulang nomor. */
+export function DeleteContact({ contactId, phoneE164, name }: { contactId: string; phoneE164: string; name: string }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const normalized = normalizeIndonesianMobile(typed);
+  const matches = normalized.ok && normalized.e164 === phoneE164;
+
+  return (
+    <section className="grid gap-3 rounded-2xl border border-unisa-danger/30 bg-white p-6" aria-labelledby="hapus-kontak">
+      <h2 id="hapus-kontak" className="text-[17px] font-bold">
+        Hapus data Kontak
+      </h2>
+      <p className="text-[13px] text-unisa-muted">
+        Untuk permintaan pemilik data. Kontak, Percakapan, pesan, label, dan riwayat Persetujuannya dihapus permanen.
+      </p>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) {
+            setTyped("");
+            setError(null);
+          }
+        }}
+      >
+        <DialogTrigger render={<Button variant="destructive" className="justify-self-start" />}>
+          <Trash2 aria-hidden="true" /> Hapus permanen
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Hapus {name || formatPhone(phoneE164)} secara permanen?</DialogTitle>
+            <DialogDescription>
+              Semua Percakapan, pesan, label, dan riwayat Persetujuan Kontak ini ikut terhapus dan tidak bisa dikembalikan. Bila nomor ini
+              mengirim pesan lagi, ia tercatat sebagai Kontak Belum Dikenal yang baru.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="grid gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!matches) return;
+              setError(null);
+              startTransition(async () => {
+                const result = await deleteContactPermanently(contactId, typed);
+                if (result && !result.ok) setError(result.error);
+              });
+            }}
+          >
+            <label htmlFor="confirm-phone" className="text-[13px] font-semibold">
+              Ketik ulang nomornya: <span className="tabular-nums">{formatPhone(phoneE164)}</span>
+            </label>
+            <Input
+              id="confirm-phone"
+              inputMode="tel"
+              autoComplete="off"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              aria-describedby={error ? "confirm-error" : undefined}
+              aria-invalid={error ? true : undefined}
+            />
+            {error ? (
+              <p id="confirm-error" role="alert" className="text-[13px] text-unisa-danger">
+                {error}
+              </p>
+            ) : null}
+            <DialogFooter className="mt-2">
+              <DialogClose render={<Button type="button" variant="outline" />}>Batal</DialogClose>
+              <Button type="submit" variant="destructive" disabled={!matches || pending} className={matches ? "bg-unisa-danger! text-white! hover:bg-unisa-danger/90!" : undefined}>
+                {pending ? "Menghapus…" : "Hapus permanen"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

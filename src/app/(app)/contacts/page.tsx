@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Plus, Search, Upload, UsersRound } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/notice";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { NativeSelect } from "@/components/native-select";
 import { ConsentBadge } from "@/components/consent-badge";
@@ -36,7 +37,9 @@ const TYPE_TABS: { value: ContactType | null; label: string }[] = [
 
 export default async function ContactsPage({ searchParams }: PageProps<"/contacts">) {
   const user = await getCurrentUser();
-  const filters = parseContactFilters(await searchParams);
+  const params = await searchParams;
+  const filters = parseContactFilters(params);
+  const deleted = params.dihapus === "1";
   const [{ rows, total }, programs, labels] = await Promise.all([searchContacts(filters), listStudyPrograms(), listLabels()]);
   const labelName = new Map(labels.map((l) => [l.id, l.name]));
   const pages = pageCount(total);
@@ -62,6 +65,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/contact
           </>
         }
       />
+      {deleted ? <Notice tone="success">Kontak dan semua datanya sudah dihapus permanen.</Notice> : null}
 
       <nav aria-label="Jenis Kontak" className="-mb-2 flex gap-1 overflow-x-auto border-b border-unisa-border">
         {TYPE_TABS.map((tab) => {
