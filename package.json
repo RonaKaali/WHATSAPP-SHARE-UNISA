@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:migrate": "node scripts/migrate.ts",
-    "db:migrate:test": "node --env-file=.env.test.local scripts/migrate.ts"
+    "db:migrate:test": "node --env-file=.env.test.local scripts/migrate.ts",
+    "db:types": "pnpm dlx supabase gen types typescript --project-id \"$SUPABASE_PROJECT_ID\" --schema public > src/lib/supabase/database.types.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

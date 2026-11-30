@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/server/auth/current-user";
 import { SidebarNav, type NavItem } from "@/components/sidebar";
+import { BookUser, GraduationCap, Tag } from "lucide-react";
 import { IconGrid, IconLogout, IconUsers } from "@/components/icons";
 import { signOut } from "./actions";
 import { Brand } from "@/components/brand";
@@ -12,8 +13,15 @@ function initials(name: string): string {
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
-  const mainNav: NavItem[] = [{ href: "/dashboard", label: "Ringkasan", icon: <IconGrid /> }];
-  const adminNav: NavItem[] = [{ href: "/admin/users", label: "Pengguna", icon: <IconUsers /> }];
+  const mainNav: NavItem[] = [
+    { href: "/dashboard", label: "Ringkasan", icon: <IconGrid /> },
+    { href: "/contacts", label: "Kontak", icon: <BookUser size={18} aria-hidden="true" /> },
+  ];
+  const adminNav: NavItem[] = [
+    { href: "/knowledge", label: "Program Studi", icon: <GraduationCap size={18} aria-hidden="true" /> },
+    { href: "/labels", label: "Label", icon: <Tag size={18} aria-hidden="true" /> },
+    { href: "/admin/users", label: "Pengguna", icon: <IconUsers /> },
+  ];
 
   return (
     <div className="grid min-h-screen grid-cols-[236px_minmax(0,1fr)] max-[860px]:grid-cols-[minmax(0,1fr)]">

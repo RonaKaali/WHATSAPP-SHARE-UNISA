@@ -69,6 +69,34 @@ export async function signedInClient(user: TestUser): Promise<SupabaseClient> {
   return client;
 }
 
+/** Nomor seluler acak berformat E.164 untuk data test (+62811 + 8 digit). */
+export function testPhone(): string {
+  const digits = Array.from({ length: 8 }, () => Math.floor(Math.random() * 10)).join("");
+  return `+62811${digits}`;
+}
+
+/**
+ * Mencatat baris yang dibuat test agar bisa dihapus lagi lewat service role.
+ * Database test dipakai bersama database pengembangan, jadi test hanya menghapus miliknya sendiri.
+ */
+export function rowTracker() {
+  const created: Record<string, string[]> = {};
+  return {
+    track(table: string, id: string) {
+      (created[table] ??= []).push(id);
+      return id;
+    },
+    async cleanup(order: string[]) {
+      const admin = adminClient();
+      for (const table of order) {
+        const ids = created[table] ?? [];
+        if (ids.length > 0) await admin.from(table).delete().in("id", ids);
+        created[table] = [];
+      }
+    },
+  };
+}
+
 /** Hapus semua user test (profil ikut terhapus lewat cascade). */
 export async function deleteTestUsers(): Promise<void> {
   const admin = adminClient();

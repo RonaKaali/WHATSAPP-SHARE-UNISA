@@ -1,0 +1,133 @@
+# Skema Database — UNISA WhatsApp Hub
+
+Sumber kebenaran skema adalah berkas migrasi di `supabase/migrations/` (diterapkan berurutan).
+Dokumen ini merangkumnya. Istilah mengikuti [GLOSSARY.md](../GLOSSARY.md).
+
+Status: sampai **Fase 3** (migrasi `0001`–`0007`). Tabel fase berikutnya (percakapan, pesan, template,
+kampanye, antrean job) ditambahkan di fasenya masing-masing.
+
+## Relasi
+
+```mermaid
+erDiagram
+    auth_users ||--|| profiles : "punya"
+    profiles ||--o{ audit_log : "pelaku"
+    profiles ||--o{ consent_events : "pencatat"
+    study_programs ||--o{ contacts : "Program Studi"
+    contacts ||--o{ contact_labels : ""
+    labels ||--o{ contact_labels : ""
+    contacts ||--o{ consent_events : "riwayat Persetujuan"
+
+    profiles {
+        uuid id PK "= auth.users.id"
+        text name
+        text email "disalin dari auth.users"
+        text role "admin | cs"
+        boolean is_active
+    }
+    audit_log {
+        bigint id PK
+        uuid actor_id
+        text action
+        text entity_type
+        uuid entity_id
+        text note
+    }
+    study_programs {
+        uuid id PK
+        text name "unik per jenjang"
+        text level "D3 | D4 | S1 | S2 | S3 | Profesi"
+        text faculty
+        text ai_description "untuk Knowledge Base"
+        boolean is_active
+    }
+    contacts {
+        uuid id PK
+        text phone_e164 UK "+628…"
+        text name
+        text contact_type "calon_mahasiswa | mahasiswa_baru | unknown"
+        uuid study_program_id FK
+        smallint cohort_year "Angkatan"
+        text source "manual | import | inbound"
+        text consent_status "opted_in | opted_out | unknown"
+        timestamptz consent_at
+        text consent_source
+        timestamptz last_inbound_at
+    }
+    labels {
+        uuid id PK
+        text name "unik"
+    }
+    contact_labels {
+        uuid contact_id PK,FK
+        uuid label_id PK,FK
+    }
+    consent_events {
+        bigint id PK
+        uuid contact_id FK
+        text status
+        text previous_status
+        timestamptz consent_at
+        text source
+        uuid recorded_by FK "null = sistem"
+        text recorded_by_name "nama saat dicatat, atau Sistem"
+    }
+```
+
+## Hak akses (Row Level Security)
+
+Semua tabel memakai RLS. Pengunjung yang belum login (`anon`) tidak punya akses ke tabel mana pun.
+"Pengguna aktif" berarti profilnya `is_active = true`; akun yang dinonaktifkan langsung kehilangan akses.
+
+| Tabel | Admin | Staf CS | Catatan |
+|---|---|---|---|
+| `profiles` | baca semua, ubah nama/peran/status | baca profil sendiri | Tidak bisa mengubah peran/status sendiri; selalu ada ≥1 Admin aktif |
+| `audit_log` | baca | — | Hanya diisi trigger |
+| `study_programs` | baca, tambah, ubah | baca | Tidak dihapus, hanya dinonaktifkan |
+| `labels` | baca, tambah, ubah, hapus | baca | |
+| `contacts` | baca, tambah, ubah | baca, tambah, ubah | Belum ada yang bisa menghapus (fase Penghapusan Data Kontak) |
+| `contact_labels` | baca, tempel, lepas | baca, tempel, lepas | |
+| `consent_events` | baca | baca | Hanya diisi trigger, tidak bisa diubah/dihapus |
+
+Kolom `contacts.source` dan `contacts.last_inbound_at` hanya diisi sistem (service role: impor, webhook).
+
+## Aturan bisnis di database
+
+Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diakali.
+
+**Kontak**
+- `phone_e164` wajib format E.164 seluler Indonesia (`^\+628[0-9]{8,11}$`) dan unik. Aplikasi menormalkan
+  input lebih dulu (`src/domain/phone.ts`), jadi `0812…`, `62812…`, `+62 812…`, `812…` jadi satu nomor yang sama.
+- Angkatan antara 2000 dan 2100 (form membatasi lebih ketat: sampai dua tahun setelah tahun ini).
+- Program Studi nonaktif tidak bisa dipilih untuk Kontak baru atau dipindahkan ke Kontak lain, tetapi
+  tetap melekat di Kontak lama.
+
+**Persetujuan** (`guard_contact_change`, `record_consent_event`)
+- `opted_in` (Setuju) wajib punya `consent_at` dan `consent_source`.
+- `opted_out` (Berhenti Berlangganan) wajib bertanggal; bila kosong, diisi waktu sekarang.
+- `unknown` (Belum ada data) tidak boleh punya tanggal/sumber.
+- Tanggal Persetujuan tidak boleh di masa depan.
+- Hanya Admin yang bisa mencatat Setuju.
+- Dari Berhenti Berlangganan, hanya Admin yang bisa mengubah, dan hanya ke Setuju (dengan tanggal + sumber).
+- Setiap perubahan status/tanggal/sumber menambah satu baris `consent_events` berisi status lama, status
+  baru, sumber, dan pencatatnya (ID dan nama saat itu; "Sistem" bila tanpa pengguna login).
+  Perubahan kolom lain tidak menambah riwayat.
+- Sistem (service role, tanpa pengguna login) diperlakukan seperti Admin; dipakai untuk impor dan
+  Kata Kunci Berhenti dari webhook.
+
+## Fungsi
+
+| Fungsi | Untuk | Keamanan |
+|---|---|---|
+| `public.search_contacts(...)` | Cari (nama/nomor) + filter (jenis, Program Studi, Angkatan, label, Persetujuan) + paginasi; mengembalikan `total_count` | `security invoker` (RLS berlaku), hanya `authenticated` |
+| `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |
+| `private.guard_profile_change()`, `private.audit_profile_change()` | Aturan & audit peran pengguna | Trigger saja |
+| `private.guard_contact_change()`, `private.record_consent_event()` | Aturan & riwayat Persetujuan | Trigger saja |
+
+Pencarian nomor hanya aktif bila kata kunci berbentuk nomor (minimal 4 digit); `0812…` dicari sebagai `62812…`.
+Tanda `%` dan `_` di kata kunci diperlakukan sebagai huruf biasa.
+
+## Tipe TypeScript
+
+`src/lib/supabase/database.types.ts` dihasilkan dari skema ini dan dipakai semua klien Supabase.
+Buat ulang setiap kali ada migrasi baru — lihat README bagian "Tipe database".

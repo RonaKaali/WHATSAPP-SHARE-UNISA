@@ -1,0 +1,73 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/native-select";
+import { Notice } from "@/components/notice";
+import { STUDY_PROGRAM_LEVELS } from "@/domain/contacts";
+import { saveStudyProgram, type StudyProgramFormState } from "./actions";
+
+type Program = { id: string; name: string; level: string; faculty: string };
+
+/** Tanpa `program`: tambah baru. Dengan `program`: ubah. */
+export function StudyProgramDialog({ program }: { program?: Program }) {
+  const [open, setOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const [state, action, pending] = useActionState<StudyProgramFormState, FormData>(async (prev, formData) => {
+    const next = await saveStudyProgram(prev, formData);
+    // Tersimpan: tutup dialog; daftar di halaman sudah diperbarui oleh revalidasi.
+    if (next.result?.ok) setOpen(false);
+    return next;
+  }, { result: null });
+  const editing = Boolean(program);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setFormKey((k) => k + 1);
+      }}
+    >
+      <DialogTrigger render={<Button variant={editing ? "outline" : "default"} size={editing ? "sm" : "default"} />}>
+        {editing ? "Ubah" : "Tambah Program Studi"}
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{editing ? "Ubah Program Studi" : "Tambah Program Studi"}</DialogTitle>
+          <DialogDescription>Program Studi dipakai untuk mengelompokkan Kontak dan menargetkan Kampanye.</DialogDescription>
+        </DialogHeader>
+        <form key={formKey} action={action} className="grid gap-4">
+          {state.result && !state.result.ok ? <Notice tone="error">{state.result.error}</Notice> : null}
+          {program ? <input type="hidden" name="id" value={program.id} /> : null}
+          <div className="grid gap-1.5">
+            <Label htmlFor="program-name">Nama Program Studi</Label>
+            <Input id="program-name" name="name" required maxLength={120} defaultValue={program?.name} placeholder="Contoh: Keperawatan" autoComplete="off" />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="program-level">Jenjang</Label>
+            <NativeSelect id="program-level" name="level" required defaultValue={program?.level ?? "S1"}>
+              {STUDY_PROGRAM_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {level}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="program-faculty">Fakultas (opsional)</Label>
+            <Input id="program-faculty" name="faculty" maxLength={120} defaultValue={program?.faculty} autoComplete="off" />
+          </div>
+          <DialogFooter>
+            <Button type="submit" disabled={pending}>
+              {pending ? "Menyimpan…" : editing ? "Simpan perubahan" : "Tambah"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -101,15 +101,15 @@ Admin mengelola Program Studi di `/knowledge`, lalu Kontak di `/contacts`: tamba
 
 ### Acceptance criteria
 
-- [ ] Tabel `study_programs`, `contacts`, `consent_events`, `labels`, `contact_labels` dengan RLS per peran
-- [ ] CRUD Program Studi; Program Studi nonaktif hilang dari pilihan baru tetapi tetap tampil di Kontak lama
-- [ ] Normalisasi nomor teruji: `0812-3456-7890`, `62812…`, `+62 812…`, `812…` → `+62812…`; nomor yang bukan seluler Indonesia ditolak dengan pesan jelas
-- [ ] Form Kontak: nama, nomor, jenis, Program Studi, Angkatan (tahun 4 digit), label, Persetujuan (status, tanggal, sumber)
-- [ ] Nomor duplikat setelah normalisasi ditolak, dengan tautan ke Kontak yang ada
-- [ ] Cari (nama/nomor) dan filter (jenis, Program Studi, Angkatan, label, Persetujuan) dengan paginasi
-- [ ] Badge Persetujuan: Setuju / Berhenti Berlangganan / Belum ada data
-- [ ] Setiap perubahan Persetujuan menambah `consent_events`; mengubah dari Berhenti Berlangganan ke Setuju hanya bisa oleh Admin dan wajib tanggal + sumber (test)
-- [ ] Staf CS bisa melihat & mengedit Kontak tetapi tidak bisa menghapus, mengimpor, atau mengubah Persetujuan menjadi Setuju
+- [x] Tabel `study_programs`, `contacts`, `consent_events`, `labels`, `contact_labels` dengan RLS per peran _(migrasi 0005–0007; ringkasan di `docs/database-schema.md`)_
+- [x] CRUD Program Studi; Program Studi nonaktif hilang dari pilihan baru tetapi tetap tampil di Kontak lama _(tidak dihapus, hanya dinonaktifkan; 7 Program Studi resmi UNISA Bandung sudah diisi lewat `supabase/seed/study_programs.sql`)_
+- [x] Normalisasi nomor teruji: `0812-3456-7890`, `62812…`, `+62 812…`, `812…` → `+62812…`; nomor yang bukan seluler Indonesia ditolak dengan pesan jelas
+- [x] Form Kontak: nama, nomor, jenis, Program Studi, Angkatan (tahun 4 digit), label, Persetujuan (status, tanggal, sumber)
+- [x] Nomor duplikat setelah normalisasi ditolak, dengan tautan ke Kontak yang ada
+- [x] Cari (nama/nomor) dan filter (jenis, Program Studi, Angkatan, label, Persetujuan) dengan paginasi
+- [x] Badge Persetujuan: Setuju / Berhenti Berlangganan / Belum ada data
+- [x] Setiap perubahan Persetujuan menambah `consent_events`; mengubah dari Berhenti Berlangganan ke Setuju hanya bisa oleh Admin dan wajib tanggal + sumber (test)
+- [x] Staf CS bisa melihat & mengedit Kontak tetapi tidak bisa menghapus, mengimpor, atau mengubah Persetujuan menjadi Setuju _(menghapus belum tersedia bagi siapa pun sampai Fase 8; batas impor diterapkan di Fase 4)_
 
 ---
 

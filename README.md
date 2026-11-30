@@ -25,6 +25,13 @@ Next.js 16 (App Router, `src/proxy.ts`) · React 19 · Tailwind CSS 4 · Supabas
 - User test memakai domain email `@test.unisa-wa-hub.invalid` dan dihapus otomatis setelah test.
 - `pnpm typecheck` dan `pnpm lint` harus bersih sebelum commit.
 
+## Skema & tipe database
+
+- Gambaran tabel, relasi, hak akses, dan aturan bisnis: [docs/database-schema.md](docs/database-schema.md).
+- Migrasi ada di `supabase/migrations/` dan diterapkan berurutan. Jangan mengubah migrasi yang sudah diterapkan; tambahkan migrasi baru.
+- **Tipe database**: `src/lib/supabase/database.types.ts` dihasilkan dari skema. Setelah menambah migrasi, buat ulang dengan
+  `pnpm db:types` (perlu `SUPABASE_PROJECT_ID` dan `pnpm dlx supabase login` sekali; tanpa Docker), lalu perbarui `docs/database-schema.md`.
+
 ## CI (GitHub Actions)
 
 Atur secret repo: `SUPABASE_TEST_URL`, `SUPABASE_TEST_PUBLISHABLE_KEY`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `SUPABASE_TEST_DATABASE_URL` (project test milik CI).
