@@ -4,7 +4,7 @@ Daftar hal yang harus disediakan atasan/UNISA, dan apa yang dilakukan tim setela
 Centang saat sudah diterima atau dipasang. **Nilai rahasia (API key, secret, password) tidak ditulis di
 file ini, tidak dikirim lewat chat, dan tidak di-commit ke Git.**
 
-Terakhir diperbarui: 30 November 2026.
+Terakhir diperbarui: 30 November 2026 (Fase 6).
 
 ## A. Yang diminta ke atasan
 
@@ -76,13 +76,32 @@ Panduan lengkap: [`docs/setup-kirimdev.md`](setup-kirimdev.md).
 **Tugas tertunda:** ganti password database Supabase (sempat tertulis di chat), lalu perbarui
 `SUPABASE_TEST_DATABASE_URL` di GitHub dan `DATABASE_URL` di `.env.local`.
 
-## C. Status fase
+## C. Catatan per fase
+
+### Fase 6 — Sinkron Template (selesai dibangun, menunggu atasan)
+
+Dibutuhkan dari atasan:
+- API key Kirimdev dan phone_number_id (lihat bagian A).
+- **Template WhatsApp** dibuat dan diajukan ke Meta **di dashboard Kirimdev** (aplikasi tidak membuat Template).
+  Minimal: satu Template **Marketing** untuk promosi PMB dan satu Template **Utility** untuk info Mahasiswa Baru.
+  Pakai `{{1}}`, `{{2}}`, … untuk bagian yang diisi per Kontak (mis. nama, Program Studi).
+
+Yang kamu lakukan setelah menerima:
+1. Isi `KIRIMDEV_API_KEY` di Vercel, lalu Redeploy.
+2. Kirim phone_number_id ke Claude untuk didaftarkan (atau jalankan SQL di `docs/setup-kirimdev.md` langkah 2).
+3. Buka menu **Template** → **Sinkron sekarang**. Template yang disetujui tampil "Bisa dipakai".
+4. Sinkron otomatis tiap jam aktif setelah skrip `supabase/setup/job-runner-cron.sql` dijalankan.
+
+Belum bisa dipastikan tanpa key asli: format isi Template dari Kirimdev (aplikasi membaca komponen BODY
+gaya Meta, atau `content` bila ada) dan header `Retry-After` saat dibatasi (bila tidak ada, aplikasi menunggu 60 detik).
+
+## D. Status fase
 
 | Fase | Bisa dikerjakan sekarang? | Butuh dari atasan untuk aktif |
 |---|---|---|
 | 1–4 | Selesai | — |
 | 5 Webhook & Inbox baca-saja | Selesai, belum aktif | Kirimdev (bagian A) |
-| 6 Sinkron Template | Dibangun dengan Kirimdev palsu | API key Kirimdev, Template disetujui |
+| 6 Sinkron Template | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | API key Kirimdev, phone_number_id, Template yang sudah disetujui Meta |
 | 7 Inbox Staf CS | Dibangun dengan Kirimdev palsu | API key Kirimdev |
 | 8 Penghapusan Data Kontak | **Ya, penuh** | — |
 | 9–10 Kampanye | Dibangun dengan Kirimdev palsu | Kirimdev, Template, verifikasi bisnis Meta, pembayaran Meta |

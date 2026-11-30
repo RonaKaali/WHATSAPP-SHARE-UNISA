@@ -458,6 +458,59 @@ export type Database = {
         }
         Relationships: []
       }
+      templates: {
+        Row: {
+          available: boolean
+          body_text: string | null
+          category: string | null
+          components: Json | null
+          created_at: string
+          id: string
+          language: string
+          name: string
+          status: string
+          synced_at: string
+          variable_count: number
+          whatsapp_account_id: string
+        }
+        Insert: {
+          available?: boolean
+          body_text?: string | null
+          category?: string | null
+          components?: Json | null
+          created_at?: string
+          id?: string
+          language: string
+          name: string
+          status: string
+          synced_at?: string
+          variable_count?: number
+          whatsapp_account_id: string
+        }
+        Update: {
+          available?: boolean
+          body_text?: string | null
+          category?: string | null
+          components?: Json | null
+          created_at?: string
+          id?: string
+          language?: string
+          name?: string
+          status?: string
+          synced_at?: string
+          variable_count?: number
+          whatsapp_account_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "templates_whatsapp_account_id_fkey"
+            columns: ["whatsapp_account_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webhook_events: {
         Row: {
           error: string | null
@@ -523,6 +576,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_template_sync: {
+        Args: { p_account_id: string; p_synced_at: string; p_templates: Json }
+        Returns: undefined
+      }
       claim_jobs: {
         Args: {
           p_limit: number

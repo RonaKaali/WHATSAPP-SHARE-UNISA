@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import type { Clock } from "@/server/adapters/clock";
-import type { KirimdevClient, OutgoingMessage, RemoteTemplate, SendResult } from "@/server/adapters/kirimdev";
+import type { KirimdevClient, KirimdevFailure, ListTemplatesResult, OutgoingMessage, RemoteTemplate, SendResult } from "@/server/adapters/kirimdev";
 import type { ChatMessage, CompletionResult, OpenRouterClient } from "@/server/adapters/openrouter";
 
 /** Jam palsu: waktu hanya bergerak bila test memajukannya. */
@@ -38,8 +38,13 @@ export class FakeKirimdev implements KirimdevClient {
     return this.scripted.shift() ?? { ok: true, wamid: `wamid.fake.${++this.seq}` };
   }
 
-  async listTemplates(): Promise<RemoteTemplate[]> {
-    return this.templates;
+  /** Bila diisi, listTemplates gagal dengan error ini (mis. API key salah). */
+  templatesFailure: KirimdevFailure | null = null;
+  readonly listCalls: string[] = [];
+
+  async listTemplates(phoneNumberId: string): Promise<ListTemplatesResult> {
+    this.listCalls.push(phoneNumberId);
+    return this.templatesFailure ?? { ok: true, templates: this.templates };
   }
 }
 

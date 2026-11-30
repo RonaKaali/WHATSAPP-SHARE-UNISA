@@ -21,12 +21,25 @@ export type SendResult =
 export type RemoteTemplate = {
   name: string;
   language: string;
-  category: string;
+  category: string | null;
   status: string;
   components: unknown;
+  content?: unknown;
 };
+
+export type KirimdevFailure = {
+  ok: false;
+  /** Kode error Kirimdev (mis. `invalid_api_key`, `rate_limit_exceeded`) atau `network_error`. */
+  code: string;
+  message: string;
+  status?: number;
+  retryAfterSeconds?: number;
+};
+
+export type ListTemplatesResult = { ok: true; templates: RemoteTemplate[] } | KirimdevFailure;
 
 export interface KirimdevClient {
   sendMessage(phoneNumberId: string, message: OutgoingMessage, idempotencyKey: string): Promise<SendResult>;
-  listTemplates(phoneNumberId: string): Promise<RemoteTemplate[]>;
+  /** Semua Template (semua status, semua halaman). Gagal → tanpa data sebagian. */
+  listTemplates(phoneNumberId: string): Promise<ListTemplatesResult>;
 }

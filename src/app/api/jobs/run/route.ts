@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { systemClock } from "@/server/adapters/clock";
 import { runJobs } from "@/server/jobs/runner";
-import { JOB_HANDLERS } from "@/server/jobs/process-webhook-event";
+import { JOB_HANDLERS } from "@/server/jobs/handlers";
 import { isAuthorizedRunner } from "@/server/jobs/auth";
 
 export const runtime = "nodejs";

@@ -128,6 +128,7 @@ Semua tabel memakai RLS. Pengunjung yang belum login (`anon`) tidak punya akses 
 | `consent_events` | baca | baca | Hanya diisi trigger, tidak bisa diubah/dihapus |
 | `whatsapp_accounts` | baca | baca | Ditambah lewat SQL (docs/setup-kirimdev.md) |
 | `conversations`, `messages` | baca | baca | Ditulis sistem (webhook & job runner); balasan staf di fase Inbox Staf |
+| `templates` | baca | baca | Diisi sinkron Template (service role) |
 | `webhook_events`, `jobs`, `runner_heartbeats` | — | — | Hanya service role |
 
 Kolom `contacts.source` dan `contacts.last_inbound_at` hanya diisi sistem (service role: impor, webhook).
@@ -165,6 +166,7 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 | `public.record_webhook_event(...)` | Simpan event webhook sekali (kunci `event_id`) dan buat job `process_webhook_event` | Hanya `service_role` |
 | `public.claim_jobs(p_limit, p_lock_seconds, p_types, p_now)` | Ambil & kunci job siap (`FOR UPDATE SKIP LOCKED`, `locked_until`); job `running` yang kuncinya kedaluwarsa diambil lagi | Hanya `service_role` |
 | `public.ingest_inbound_message(...)` | Pesan masuk: Kontak (Belum Dikenal bila baru, sumber `inbound`), Percakapan, pesan (`wamid` unik), `last_inbound_at` tidak mundur | Hanya `service_role` |
+| `public.apply_template_sync(p_account_id, p_templates, p_synced_at)` | Fase 6: simpan hasil sinkron satu nomor dalam satu transaksi; Template yang hilang ditandai `available = false` (tidak dihapus) | Hanya `service_role` |
 | `public.delete_contact_permanently(p_contact_id, p_confirm_phone)` | Fase 8: hapus permanen Kontak (+ Percakapan, pesan, label, riwayat Persetujuan lewat cascade) dan event webhook yang memuat nomornya; `audit_log` `contact_deleted` tanpa nomor/nama | `security definer`, menolak selain Admin (`42501`); nomor konfirmasi wajib sama (`22023`) |
 | `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |
 | `private.guard_profile_change()`, `private.audit_profile_change()` | Aturan & audit peran pengguna | Trigger saja |

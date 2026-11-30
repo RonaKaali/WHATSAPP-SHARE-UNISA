@@ -1,0 +1,102 @@
+import type { KirimdevClient, KirimdevFailure, ListTemplatesResult, RemoteTemplate, SendResult } from "./kirimdev";
+
+export const KIRIMDEV_BASE_URL = "https://api.kirimdev.com/v1";
+const PAGE_LIMIT = 100;
+const MAX_PAGES = 50;
+const DEFAULT_RETRY_AFTER_SECONDS = 60;
+const TIMEOUT_MS = 15_000;
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * Implementasi sungguhan adaptor Kirimdev (https://api.kirimdev.com/v1/openapi.json).
+ * Hanya dipakai di server; API key tidak pernah sampai ke browser.
+ */
+export class HttpKirimdevClient implements KirimdevClient {
+  private readonly apiKey: string;
+  private readonly fetchFn: typeof fetch;
+  private readonly baseUrl: string;
+
+  constructor(opts: { apiKey: string; fetchFn?: typeof fetch; baseUrl?: string }) {
+    this.apiKey = opts.apiKey;
+    this.fetchFn = opts.fetchFn ?? fetch;
+    this.baseUrl = opts.baseUrl ?? KIRIMDEV_BASE_URL;
+  }
+
+  private async request(path: string, query: Record<string, string> = {}): Promise<{ ok: true; body: Obj } | KirimdevFailure> {
+    const url = new URL(`${this.baseUrl}${path}`);
+    for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
+    let response: Response;
+    try {
+      response = await this.fetchFn(url, {
+        headers: { authorization: `Bearer ${this.apiKey}`, accept: "application/json" },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        cache: "no-store",
+      });
+    } catch (e) {
+      return { ok: false, code: "network_error", message: e instanceof Error ? e.message : "Kirimdev tidak bisa dihubungi." };
+    }
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    if (response.ok && isObj(body)) return { ok: true, body };
+
+    const error = isObj(body) && isObj(body.error) ? body.error : null;
+    const failure: KirimdevFailure = {
+      ok: false,
+      code: typeof error?.code === "string" ? error.code : `http_${response.status}`,
+      message: typeof error?.message === "string" ? error.message : `Kirimdev membalas HTTP ${response.status}.`,
+      status: response.status,
+    };
+    if (response.status === 429) {
+      const header = Number(response.headers.get("retry-after"));
+      failure.retryAfterSeconds = Number.isFinite(header) && header > 0 ? Math.ceil(header) : DEFAULT_RETRY_AFTER_SECONDS;
+    }
+    return failure;
+  }
+
+  async listTemplates(phoneNumberId: string): Promise<ListTemplatesResult> {
+    const templates: RemoteTemplate[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const query: Record<string, string> = { status: "all", limit: String(PAGE_LIMIT) };
+      if (cursor) query.cursor = cursor;
+      const result = await this.request(`/${encodeURIComponent(phoneNumberId)}/templates`, query);
+      if (!result.ok) return result;
+      const data = Array.isArray(result.body.data) ? result.body.data : [];
+      for (const t of data) {
+        if (!isObj(t) || typeof t.name !== "string" || typeof t.language !== "string") continue;
+        templates.push({
+          name: t.name,
+          language: t.language,
+          category: typeof t.category === "string" ? t.category : null,
+          status: typeof t.status === "string" ? t.status : "pending",
+          components: t.components ?? null,
+          content: t.content,
+        });
+      }
+      const next = typeof result.body.next_cursor === "string" ? result.body.next_cursor : null;
+      if (!result.body.has_more || !next) return { ok: true, templates };
+      if (next === cursor) return { ok: false, code: "pagination_error", message: "Kirimdev mengembalikan cursor yang sama." };
+      cursor = next;
+    }
+    return { ok: false, code: "pagination_error", message: `Lebih dari ${MAX_PAGES} halaman Template.` };
+  }
+
+  async sendMessage(): Promise<SendResult> {
+    // Diimplementasikan di Fase 7 (Inbox Staf CS).
+    return { ok: false, code: "not_implemented", message: "Pengiriman pesan belum tersedia.", retryable: false };
+  }
+}
+
+/** Klien dari environment; null bila KIRIMDEV_API_KEY belum diatur (menunggu dari atasan). */
+export function kirimdevFromEnv(): HttpKirimdevClient | null {
+  const apiKey = process.env.KIRIMDEV_API_KEY?.trim();
+  // KIRIMDEV_BASE_URL hanya untuk uji lokal dengan server tiruan; produksi memakai URL resmi.
+  const baseUrl = process.env.KIRIMDEV_BASE_URL?.trim() || undefined;
+  return apiKey ? new HttpKirimdevClient({ apiKey, baseUrl }) : null;
+}

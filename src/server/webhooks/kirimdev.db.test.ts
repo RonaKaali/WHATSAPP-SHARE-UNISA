@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { adminClient, hasTestDb, testPhone } from "@/test/db";
 import { FakeClock, signedKirimWebhook } from "@/test/fakes";
 import { handleKirimWebhook } from "./kirimdev";
-import { runJobs, type JobHandler } from "@/server/jobs/runner";
-import { JOB_HANDLERS } from "@/server/jobs/process-webhook-event";
+import { RetryLater, runJobs, type JobHandler } from "@/server/jobs/runner";
+import { JOB_HANDLERS } from "@/server/jobs/handlers";
 import type { SystemDb } from "@/server/system-db";
 
 /**
@@ -208,6 +208,19 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
         [0, 0],
         "job yang dikembalikan tidak dihitung sebagai percobaan",
       );
+    });
+
+    it("handler meminta tunggu (Retry-After) → job dijadwalkan ulang setelah jeda itu", async () => {
+      const type = `uji_retryafter_${crypto.randomUUID().slice(0, 6)}`;
+      await adminClient().from("jobs").insert({ type });
+      const limited: JobHandler = async () => {
+        throw new RetryLater("Kirimdev membatasi permintaan", 42);
+      };
+      const summary = await runJobs({ db: db(), clock, handlers: { [type]: limited }, types: [type] });
+      assert.equal(summary.retried, 1);
+      const { data } = await adminClient().from("jobs").select("status, run_at").eq("type", type).single();
+      assert.equal(data!.status, "pending");
+      assert.equal(new Date(data!.run_at).getTime(), clock.now().getTime() + 42_000);
     });
 
     it("job gagal diulang dengan jeda bertahap sampai max_attempts, lalu failed dengan error tersimpan", async () => {

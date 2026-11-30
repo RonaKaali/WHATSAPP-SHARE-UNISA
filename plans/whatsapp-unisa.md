@@ -175,12 +175,12 @@ Slice pertama yang menembus semua lapisan: Kirimdev → webhook → database →
 
 ### Acceptance criteria
 
-- [ ] Adaptor Kirimdev (implementasi sungguhan) mengambil Template dari `GET /v1/{phone_number_id}/templates`, termasuk paginasi bila ada
-- [ ] Jumlah variabel dihitung dari placeholder `{{n}}` body (test: tanpa variabel, berulang, tidak berurutan)
-- [ ] Tombol "Sinkron sekarang" (Admin) menampilkan jumlah baru / berubah / tidak tersedia
-- [ ] Template hilang atau tidak `approved` → `available = false`, tidak bisa dipilih di Kampanye baru
-- [ ] Sinkron gagal (API key salah, jaringan) → pesan error, data lama tetap (test)
-- [ ] 429 dihormati sesuai `Retry-After`
+- [x] Adaptor Kirimdev (implementasi sungguhan) mengambil Template dari `GET /v1/{phone_number_id}/templates`, termasuk paginasi bila ada _(cursor `next_cursor`; diuji dengan fetch tiruan dan server tiruan; belum diuji dengan key asli)_
+- [x] Jumlah variabel dihitung dari placeholder `{{n}}` body (test: tanpa variabel, berulang, tidak berurutan)
+- [x] Tombol "Sinkron sekarang" (Admin) menampilkan jumlah baru / berubah / tidak tersedia
+- [x] Template hilang atau tidak `approved` → `available = false`, tidak bisa dipilih di Kampanye baru
+- [x] Sinkron gagal (API key salah, jaringan) → pesan error, data lama tetap (test)
+- [x] 429 dihormati sesuai `Retry-After` _(header tidak terdokumentasi di OpenAPI Kirimdev; tanpa header menunggu 60 detik)_
 
 ---
 

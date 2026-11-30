@@ -28,6 +28,16 @@ select cron.schedule(
   $$
 );
 
+-- Sinkron Template tiap jam (Fase 6): menjadwalkan job sync_templates bila belum ada yang menunggu.
+select cron.schedule(
+  'sync-templates',
+  '7 * * * *',
+  $$
+  insert into public.jobs (type, dedupe_key) values ('sync_templates', 'sync_templates')
+  on conflict (dedupe_key) where status in ('pending', 'running') do nothing;
+  $$
+);
+
 -- Memeriksa: select * from cron.job_run_details order by start_time desc limit 5;
--- Menghentikan: select cron.unschedule('job-runner');
+-- Menghentikan: select cron.unschedule('job-runner'); select cron.unschedule('sync-templates');
 -- Mengganti secret: select vault.update_secret((select id from vault.secrets where name = 'job_runner_secret'), 'SECRET_BARU');

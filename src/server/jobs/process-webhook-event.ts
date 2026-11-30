@@ -62,7 +62,3 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
   if (skipped.length === parsed.messages.length) return finish("ignored", skipped.join("; "));
   return finish("processed", skipped.length > 0 ? skipped.join("; ") : null);
 };
-
-export const JOB_HANDLERS: Record<string, JobHandler> = {
-  process_webhook_event: processWebhookEvent,
-};

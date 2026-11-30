@@ -7,6 +7,16 @@ import { jobBackoffSeconds } from "@/domain/kirim-events";
 export type Job = Database["public"]["Tables"]["jobs"]["Row"];
 export type JobHandler = (job: Job, ctx: { db: SystemDb; clock: Clock }) => Promise<void>;
 
+/** Dilempar handler agar job diulang setelah jeda tertentu (mis. Retry-After dari Kirimdev). */
+export class RetryLater extends Error {
+  constructor(
+    message: string,
+    readonly seconds: number,
+  ) {
+    super(message);
+  }
+}
+
 export type RunSummary = { done: number; retried: number; failed: number; released: number; stoppedBy: "empty" | "deadline" };
 
 /** Batas kerja per pemicuan (ADR 0003): di bawah batas fungsi Vercel 60 detik. */
@@ -70,7 +80,8 @@ export async function runJobs(deps: {
           summary.done++;
         } catch (e) {
           const exhausted = job.attempts >= job.max_attempts;
-          const runAt = new Date(clock.now().getTime() + jobBackoffSeconds(job.attempts) * 1000).toISOString();
+          const delaySeconds = e instanceof RetryLater ? Math.max(e.seconds, 1) : jobBackoffSeconds(job.attempts);
+          const runAt = new Date(clock.now().getTime() + delaySeconds * 1000).toISOString();
           await db
             .from("jobs")
             .update(exhausted ? { status: "failed", locked_until: null, last_error: errorText(e) } : { status: "pending", locked_until: null, run_at: runAt, last_error: errorText(e) })

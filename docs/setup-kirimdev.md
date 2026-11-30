@@ -51,6 +51,7 @@ Vercel → Project → Settings → Environment Variables (Production), lalu **R
 |---|---|
 | `KIRIMDEV_WEBHOOK_SECRETS` | `initial_secret` dari langkah 3 |
 | `JOB_RUNNER_SECRET` | hasil langkah 1 (minimal 32 karakter) |
+| `KIRIMDEV_API_KEY` | API key Kirimdev (`kdv_live_…`), untuk sinkron Template dan mengirim pesan |
 
 Tanpa `KIRIMDEV_WEBHOOK_SECRETS`, webhook membalas 503 dan Kirimdev mengirim ulang nanti.
 Tanpa `JOB_RUNNER_SECRET`, `/api/jobs/run` menolak semua permintaan.
@@ -61,6 +62,10 @@ Buka `supabase/setup/job-runner-cron.sql`, ganti `GANTI_DENGAN_JOB_RUNNER_SECRET
 lalu jalankan isinya di Supabase → SQL Editor.
 
 ## 6. Uji
+
+**Template:** buka menu **Template** → **Sinkron sekarang**. Template yang sudah disetujui Meta tampil dengan status "Bisa dipakai". Setelah itu sinkron berjalan otomatis tiap jam (menit ke-7).
+
+**Pesan masuk:**
 
 Kirim pesan WhatsApp ke nomor UNISA dari HP lain. Dalam ±10 detik pesan muncul di **Inbox**.
 
