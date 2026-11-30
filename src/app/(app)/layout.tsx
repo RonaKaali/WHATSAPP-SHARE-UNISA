@@ -1,9 +1,11 @@
+import { BookUser, GraduationCap, Search, Tag } from "lucide-react";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { SidebarNav, type NavItem } from "@/components/sidebar";
-import { BookUser, GraduationCap, Tag } from "lucide-react";
 import { IconGrid, IconLogout, IconUsers } from "@/components/icons";
-import { signOut } from "./actions";
 import { Brand } from "@/components/brand";
+import { systemClock } from "@/server/adapters/clock";
+import { formatJakartaDate } from "@/domain/jakarta-date";
+import { signOut } from "./actions";
 
 const ROLE_LABEL = { admin: "Admin", cs: "Staf CS" } as const;
 
@@ -11,8 +13,11 @@ function initials(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 }
 
+const weekday = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long" });
+
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
+  const now = systemClock.now();
   const mainNav: NavItem[] = [
     { href: "/dashboard", label: "Ringkasan", icon: <IconGrid /> },
     { href: "/contacts", label: "Kontak", icon: <BookUser size={18} aria-hidden="true" /> },
@@ -24,32 +29,69 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   ];
 
   return (
-    <div className="grid min-h-screen grid-cols-[236px_minmax(0,1fr)] max-[860px]:grid-cols-[minmax(0,1fr)]">
-      <aside className="sticky top-0 flex h-screen flex-col gap-5 border-r border-unisa-border bg-white px-4 pb-5 pt-7 max-[860px]:z-10 max-[860px]:h-auto max-[860px]:gap-2.5 max-[860px]:border-b max-[860px]:border-r-0 max-[860px]:px-3 max-[860px]:pb-2 max-[860px]:pt-3.5">
-        <div className="px-2.5">
-          <div className="max-[860px]:hidden"><Brand /></div>
-          <div className="hidden max-[860px]:block"><Brand size="compact" /></div>
+    <div className="grid min-h-screen grid-cols-[248px_minmax(0,1fr)] max-[860px]:grid-cols-[minmax(0,1fr)]">
+      <div className="bg-unisa-green-deep max-[860px]:sticky max-[860px]:top-0 max-[860px]:z-20">
+      <aside className="sticky top-0 flex h-screen flex-col gap-7 bg-unisa-green-deep px-4 pb-5 pt-7 text-white max-[860px]:z-20 max-[860px]:h-auto max-[860px]:gap-3 max-[860px]:px-3 max-[860px]:pb-2 max-[860px]:pt-3.5">
+        <div className="px-1 max-[860px]:px-0">
+          <div className="max-[860px]:hidden">
+            <Brand plate />
+          </div>
+          <div className="hidden max-[860px]:block">
+            <Brand size="compact" plate />
+          </div>
         </div>
         <SidebarNav label="Menu utama" items={mainNav} />
         {user.role === "admin" ? <SidebarNav label="Pengelolaan" items={adminNav} /> : null}
-        <div className="mt-auto grid gap-3 border-t border-unisa-border px-2.5 pt-4 max-[860px]:hidden">
+        <div className="mt-auto grid gap-3 rounded-[14px] bg-unisa-green-night/60 p-3 max-[860px]:hidden">
           <div className="flex items-center gap-3">
-            <div className="grid size-9 place-items-center rounded-full bg-unisa-green text-[13px] font-bold text-white" aria-hidden="true">
+            <div className="grid size-9 shrink-0 place-items-center rounded-full bg-unisa-lime text-[13px] font-bold text-unisa-green-deep" aria-hidden="true">
               {initials(user.name)}
             </div>
             <div className="min-w-0">
-              <div className="truncate font-semibold">{user.name}</div>
-              <div className="text-xs text-unisa-muted">{ROLE_LABEL[user.role]}</div>
+              <div className="truncate text-[14px] font-semibold">{user.name}</div>
+              <div className="text-xs text-white/60">{ROLE_LABEL[user.role]}</div>
             </div>
           </div>
           <form action={signOut}>
-            <button type="submit" className="flex w-full items-center gap-3 rounded-[10px] py-2 font-medium text-unisa-muted hover:text-unisa-text">
+            <button
+              type="submit"
+              className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-[13px] font-medium text-white/70 hover:bg-white/8 hover:text-white"
+            >
               <IconLogout /> Keluar
             </button>
           </form>
         </div>
       </aside>
-      <main className="grid min-w-0 content-start gap-5 px-8 pb-10 pt-7 max-[860px]:px-4 max-[860px]:pt-5">{children}</main>
+      </div>
+
+      <div className="flex min-w-0 flex-col">
+        <header className="flex items-center gap-4 border-b border-unisa-border bg-white/70 px-8 py-3.5 backdrop-blur max-[860px]:px-4">
+          <form action="/contacts" method="get" role="search" className="relative w-full max-w-md">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-unisa-muted" aria-hidden="true" />
+            <label htmlFor="cari-global" className="sr-only">
+              Cari Kontak
+            </label>
+            <input
+              id="cari-global"
+              name="q"
+              type="search"
+              placeholder="Cari Kontak berdasarkan nama atau nomor"
+              maxLength={100}
+              className="h-10 w-full rounded-full border border-unisa-border bg-unisa-canvas pr-4 pl-9 text-sm outline-none transition-colors placeholder:text-unisa-muted focus:border-unisa-green focus:bg-white"
+            />
+          </form>
+          <p className="ml-auto text-right text-[13px] leading-tight whitespace-nowrap text-unisa-muted max-[860px]:hidden">
+            <span className="block font-semibold text-unisa-text capitalize">{weekday.format(now)}</span>
+            {formatJakartaDate(now)}
+          </p>
+          <form action={signOut} className="hidden max-[860px]:block">
+            <button type="submit" aria-label="Keluar" className="grid size-10 place-items-center rounded-full border border-unisa-border bg-white text-unisa-muted">
+              <IconLogout />
+            </button>
+          </form>
+        </header>
+        <main className="grid min-w-0 content-start gap-6 px-8 pb-12 pt-7 max-[860px]:px-4 max-[860px]:pt-5">{children}</main>
+      </div>
     </div>
   );
 }

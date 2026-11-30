@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/server/auth/current-user";
 import { Notice } from "@/components/notice";
+import { PageHeader } from "@/components/page-header";
 import { StudyProgramDialog } from "./study-program-dialog";
 import { StudyProgramsTable, type StudyProgramRow } from "./study-programs-table";
 
@@ -13,6 +14,7 @@ export default async function StudyProgramsPage() {
   const { data, error } = await supabase
     .from("study_programs")
     .select("id, name, level, faculty, is_active, contacts(count)")
+    .order("faculty")
     .order("is_active", { ascending: false })
     .order("name")
     .order("level");
@@ -28,15 +30,11 @@ export default async function StudyProgramsPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="mr-auto">
-          <h1 className="text-2xl font-bold tracking-tight">Program Studi</h1>
-          <p className="max-w-prose text-unisa-muted">
-            Daftar Program Studi UNISA untuk mengelompokkan Kontak. Program Studi yang dinonaktifkan tidak bisa dipilih untuk Kontak baru, tetapi tetap tampil di Kontak lama.
-          </p>
-        </div>
-        <StudyProgramDialog />
-      </div>
+      <PageHeader
+        title="Program Studi"
+        description="Program Studi UNISA Bandung untuk mengelompokkan Kontak dan menargetkan Kampanye. Program Studi yang dinonaktifkan tidak bisa dipilih untuk Kontak baru, tetapi tetap tampil di Kontak lama."
+        actions={<StudyProgramDialog />}
+      />
       {error ? <Notice tone="error">Daftar Program Studi gagal dimuat. Muat ulang halaman.</Notice> : <StudyProgramsTable rows={rows} />}
     </>
   );

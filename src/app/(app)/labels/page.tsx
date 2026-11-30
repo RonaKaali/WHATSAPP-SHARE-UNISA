@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/server/auth/current-user";
 import { Notice } from "@/components/notice";
+import { PageHeader } from "@/components/page-header";
 import { AddLabelForm, LabelsTable, type LabelRow } from "./labels-ui";
 
 export const metadata: Metadata = { title: "Label — UNISA WhatsApp Hub" };
@@ -15,12 +16,10 @@ export default async function LabelsPage() {
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Label</h1>
-        <p className="max-w-prose text-unisa-muted">
-          Label menandai Kontak di luar jenis, Program Studi, dan Angkatan, misalnya asal acara atau sekolah. Staf CS bisa menempelkan label ke Kontak; hanya Admin yang bisa membuat dan menghapusnya.
-        </p>
-      </div>
+      <PageHeader
+        title="Label"
+        description="Label menandai Kontak di luar jenis, Program Studi, dan Angkatan, misalnya asal acara atau sekolah. Staf CS bisa menempelkan label ke Kontak; hanya Admin yang bisa membuat dan menghapusnya."
+      />
       <AddLabelForm />
       {error ? <Notice tone="error">Daftar label gagal dimuat. Muat ulang halaman.</Notice> : <LabelsTable rows={rows} />}
     </>

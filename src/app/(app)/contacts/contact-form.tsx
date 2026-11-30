@@ -80,7 +80,7 @@ export function ContactForm({ action, initial, role, storedConsent, programs, la
     <form action={formAction} className="grid gap-5" noValidate>
       {state.message ? <Notice tone="error">{state.message}</Notice> : null}
 
-      <section className="grid gap-4 rounded-[20px] border border-unisa-border bg-white p-5" aria-labelledby="bagian-data">
+      <section className="grid gap-4 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="bagian-data">
         <h2 id="bagian-data" className="text-[17px] font-bold">
           Data Kontak
         </h2>
@@ -151,7 +151,7 @@ export function ContactForm({ action, initial, role, storedConsent, programs, la
         </div>
       </section>
 
-      <section className="grid gap-3 rounded-[20px] border border-unisa-border bg-white p-5" aria-labelledby="bagian-label">
+      <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="bagian-label">
         <h2 id="bagian-label" className="text-[17px] font-bold">
           Label
         </h2>
@@ -186,7 +186,7 @@ export function ContactForm({ action, initial, role, storedConsent, programs, la
         <FieldError id="labelIds-error" message={errors.labelIds} />
       </section>
 
-      <section className="grid gap-4 rounded-[20px] border border-unisa-border bg-white p-5" aria-labelledby="bagian-persetujuan">
+      <section className="grid gap-4 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="bagian-persetujuan">
         <div>
           <h2 id="bagian-persetujuan" className="text-[17px] font-bold">
             Persetujuan

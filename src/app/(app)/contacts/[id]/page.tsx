@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { getConsentHistory, getContact, listLabels, listStudyPrograms, studyProgramLabel } from "@/server/contacts/queries";
 import { systemClock } from "@/server/adapters/clock";
 import { formatJakartaDate, jakartaDate } from "@/domain/jakarta-date";
-import { CONSENT_LABEL, CONTACT_SOURCE_LABEL, formatPhone, isUuid, maxCohortYear } from "@/domain/contacts";
+import { CONSENT_LABEL, CONTACT_SOURCE_LABEL, CONTACT_TYPE_LABEL, formatPhone, isUuid, maxCohortYear } from "@/domain/contacts";
 import { ConsentBadge } from "@/components/consent-badge";
 import { Notice } from "@/components/notice";
+import { PageHeader } from "@/components/page-header";
 import { ContactForm } from "../contact-form";
 import { updateContact } from "../actions";
 
@@ -44,16 +44,23 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
 
   return (
     <>
-      <div>
-        <Link href="/contacts" className="text-[13px] font-semibold text-unisa-green-dark hover:underline">
-          ← Kontak
-        </Link>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{contact.name || formatPhone(contact.phoneE164)}</h1>
-          <ConsentBadge status={contact.consentStatus} />
-        </div>
-        {contact.name ? <p className="tabular-nums text-unisa-muted">{formatPhone(contact.phoneE164)}</p> : null}
-      </div>
+      <PageHeader
+        back={{ href: "/contacts", label: "Kontak" }}
+        title={
+          <span className="flex items-center gap-4">
+            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-unisa-green-deep text-[16px] font-bold text-unisa-lime" aria-hidden="true">
+              {(contact.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?"}
+            </span>
+            {contact.name || formatPhone(contact.phoneE164)}
+          </span>
+        }
+        meta={<ConsentBadge status={contact.consentStatus} />}
+        description={
+          <span className="tabular-nums">
+            {formatPhone(contact.phoneE164)}, {CONTACT_TYPE_LABEL[contact.contactType]}
+          </span>
+        }
+      />
       {saved ? <Notice tone={saved.tone}>{saved.text}</Notice> : null}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -83,7 +90,7 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
         />
 
         <aside className="grid gap-5">
-          <section className="grid gap-3 rounded-[20px] border border-unisa-border bg-white p-5" aria-labelledby="info-kontak">
+          <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="info-kontak">
             <h2 id="info-kontak" className="text-[17px] font-bold">
               Info
             </h2>
@@ -99,7 +106,7 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
             </dl>
           </section>
 
-          <section className="grid gap-3 rounded-[20px] border border-unisa-border bg-white p-5" aria-labelledby="riwayat-persetujuan">
+          <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="riwayat-persetujuan">
             <h2 id="riwayat-persetujuan" className="text-[17px] font-bold">
               Riwayat Persetujuan
             </h2>

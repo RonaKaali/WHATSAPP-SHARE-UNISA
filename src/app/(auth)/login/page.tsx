@@ -15,8 +15,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const notice = typeof pesan === "string" ? (NOTICES[pesan] ?? null) : null;
   return (
     <>
-      <h1 className="mb-1 text-xl font-bold">Masuk</h1>
-      <p className="mb-6 text-[13px] text-unisa-muted">Gunakan email dan password akun UNISA WhatsApp Hub Anda.</p>
+      <h1 className="mb-2 text-[28px] leading-tight font-bold tracking-[-0.02em]">Masuk</h1>
+      <p className="mb-8 text-[14.5px] text-unisa-muted">Gunakan email dan password akun UNISA WhatsApp Hub Anda.</p>
       <LoginForm notice={notice} />
     </>
   );

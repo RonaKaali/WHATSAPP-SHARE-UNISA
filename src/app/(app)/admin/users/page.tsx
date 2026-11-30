@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/server/auth/current-user";
+import { PageHeader } from "@/components/page-header";
 import { InviteDialog } from "./invite-dialog";
 import { UsersTable, type UserRow } from "./users-table";
 
@@ -27,13 +28,11 @@ export default async function UsersPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="mr-auto">
-          <h1 className="text-2xl font-bold tracking-tight">Pengguna</h1>
-          <p className="text-unisa-muted">Admin mengelola semua fitur. Staf CS menangani percakapan yang dialihkan ke staf.</p>
-        </div>
-        <InviteDialog />
-      </div>
+      <PageHeader
+        title="Pengguna"
+        description="Admin mengelola semua fitur. Staf CS menangani Kontak dan percakapan yang dialihkan ke staf."
+        actions={<InviteDialog />}
+      />
       {error ? (
         <p role="alert" className="rounded-[10px] border border-orange-200 bg-orange-50 px-4 py-3 text-unisa-danger">
           Daftar pengguna gagal dimuat. Muat ulang halaman.

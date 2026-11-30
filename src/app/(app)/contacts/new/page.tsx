@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { listLabels, listStudyPrograms, studyProgramLabel } from "@/server/contacts/queries";
 import { systemClock } from "@/server/adapters/clock";
@@ -17,12 +17,11 @@ export default async function NewContactPage() {
 
   return (
     <>
-      <div>
-        <Link href="/contacts" className="text-[13px] font-semibold text-unisa-green-dark hover:underline">
-          ← Kontak
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">Tambah Kontak</h1>
-      </div>
+      <PageHeader
+        back={{ href: "/contacts", label: "Kontak" }}
+        title="Tambah Kontak"
+        description="Nomor WhatsApp wajib diisi. Data lain bisa dilengkapi nanti."
+      />
       <div className="max-w-3xl">
         <ContactForm
           action={createContact}

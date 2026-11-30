@@ -4,24 +4,32 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Token warna dari palet-warna-unisa-bandung.md */
+/*
+ * Token warna dari palet-warna-unisa-bandung.md.
+ * Kanvas netral (bukan mint) agar kartu putih dan hijau UNISA lebih menonjol;
+ * mint dipakai hanya untuk keadaan terpilih/positif. Teks redup digelapkan agar kontras >= 4.5:1.
+ */
 @theme {
   --color-unisa-green: #008f5a;
   --color-unisa-green-dark: #005f3d;
   --color-unisa-green-deep: #173b2e;
+  --color-unisa-green-night: #10291f;
   --color-unisa-lime: #d7e83f;
   --color-unisa-gold: #d6b342;
+  --color-unisa-gold-soft: #f8f1dc;
   --color-unisa-cream: #f3fbf7;
+  --color-unisa-canvas: #f4f6f3;
   --color-unisa-mint: #eaf7f0;
-  --color-unisa-border-mint: #d3e9dd;
-  --color-unisa-text: #27343d;
-  --color-unisa-muted: #6e7a82;
-  --color-unisa-border: #e8ecef;
+  --color-unisa-border-mint: #cfe6d9;
+  --color-unisa-text: #1f2b26;
+  --color-unisa-muted: #5b6862;
+  --color-unisa-border: #e1e7e3;
   --color-unisa-danger: #c2410c;
+  --color-unisa-danger-soft: #fdf1ea;
 }
 
 body {
-  background: var(--color-unisa-cream);
+  background: var(--color-unisa-canvas);
   color: var(--color-unisa-text);
 }
 
@@ -75,23 +83,23 @@ body {
 
 :root {
   /* Token shadcn/ui dipetakan ke palet UNISA (palet-warna-unisa-bandung.md). */
-  --background: #f3fbf7;
-  --foreground: #27343d;
+  --background: #f4f6f3;
+  --foreground: #1f2b26;
   --card: #ffffff;
-  --card-foreground: #27343d;
+  --card-foreground: #1f2b26;
   --popover: #ffffff;
-  --popover-foreground: #27343d;
+  --popover-foreground: #1f2b26;
   --primary: #005f3d;
   --primary-foreground: #ffffff;
   --secondary: #eaf7f0;
   --secondary-foreground: #005f3d;
-  --muted: #eaf7f0;
-  --muted-foreground: #6e7a82;
-  --accent: #eaf7f0;
+  --muted: #eef2ef;
+  --muted-foreground: #5b6862;
+  --accent: #eef2ef;
   --accent-foreground: #005f3d;
   --destructive: #c2410c;
-  --border: #e8ecef;
-  --input: #e8ecef;
+  --border: #e1e7e3;
+  --input: #d5ddd8;
   --ring: #008f5a;
   --chart-1: #008f5a;
   --chart-2: #d7e83f;
