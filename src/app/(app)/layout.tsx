@@ -1,4 +1,4 @@
-import { BookUser, GraduationCap, Search, Tag } from "lucide-react";
+import { BookUser, CalendarDays, GraduationCap, Search, Tag } from "lucide-react";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { SidebarNav, type NavItem } from "@/components/sidebar";
 import { IconGrid, IconLogout, IconUsers } from "@/components/icons";
@@ -31,15 +31,16 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-screen grid-cols-[248px_minmax(0,1fr)] max-[860px]:grid-cols-[minmax(0,1fr)]">
       <div className="bg-unisa-green-deep max-[860px]:sticky max-[860px]:top-0 max-[860px]:z-20">
-      <aside className="sticky top-0 flex h-screen flex-col gap-7 bg-unisa-green-deep px-4 pb-5 pt-7 text-white max-[860px]:z-20 max-[860px]:h-auto max-[860px]:gap-3 max-[860px]:px-3 max-[860px]:pb-2 max-[860px]:pt-3.5">
-        <div className="px-1 max-[860px]:px-0">
+      <aside className="sticky top-0 flex h-screen flex-col bg-unisa-green-deep text-white max-[860px]:z-20 max-[860px]:h-auto">
+        <div className="border-b border-unisa-border bg-white px-6 py-5 max-[860px]:px-4 max-[860px]:py-3">
           <div className="max-[860px]:hidden">
-            <Brand plate />
+            <Brand />
           </div>
           <div className="hidden max-[860px]:block">
-            <Brand size="compact" plate />
+            <Brand size="compact" />
           </div>
         </div>
+        <div className="flex flex-1 flex-col gap-7 px-4 pb-5 pt-6 max-[860px]:gap-3 max-[860px]:px-3 max-[860px]:pb-2.5 max-[860px]:pt-2.5">
         <SidebarNav label="Menu utama" items={mainNav} />
         {user.role === "admin" ? <SidebarNav label="Pengelolaan" items={adminNav} /> : null}
         <div className="mt-auto grid gap-3 rounded-[14px] bg-unisa-green-night/60 p-3 max-[860px]:hidden">
@@ -61,6 +62,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             </button>
           </form>
         </div>
+        </div>
       </aside>
       </div>
 
@@ -80,10 +82,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               className="h-10 w-full rounded-full border border-unisa-border bg-unisa-canvas pr-4 pl-9 text-sm outline-none transition-colors placeholder:text-unisa-muted focus:border-unisa-green focus:bg-white"
             />
           </form>
-          <p className="ml-auto text-right text-[13px] leading-tight whitespace-nowrap text-unisa-muted max-[860px]:hidden">
-            <span className="block font-semibold text-unisa-text capitalize">{weekday.format(now)}</span>
-            {formatJakartaDate(now)}
-          </p>
+          <div className="ml-auto flex items-center gap-2.5 rounded-xl bg-unisa-green-dark px-3.5 py-2 text-white shadow-xs whitespace-nowrap max-[860px]:hidden">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/12 text-unisa-lime" aria-hidden="true">
+              <CalendarDays size={16} />
+            </span>
+            <p className="text-left text-[12.5px] leading-tight">
+              <span className="block font-semibold text-white capitalize">{weekday.format(now)}</span>
+              <span className="text-white/85">{formatJakartaDate(now)}</span>
+            </p>
+          </div>
           <form action={signOut} className="hidden max-[860px]:block">
             <button type="submit" aria-label="Keluar" className="grid size-10 place-items-center rounded-full border border-unisa-border bg-white text-unisa-muted">
               <IconLogout />
