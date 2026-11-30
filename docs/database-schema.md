@@ -144,6 +144,12 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 - Program Studi nonaktif tidak bisa dipilih untuk Kontak baru atau dipindahkan ke Kontak lain, tetapi
   tetap melekat di Kontak lama.
 
+**Inbox** (Fase 7)
+- `conversations.unanswered_since`: waktu pesan masuk pertama yang belum dibalas (urutan antrian Menunggu staf).
+- Staf CS dinonaktifkan → semua Percakapan yang dipegangnya kembali ke antrian (trigger
+  `release_conversations_of_inactive_user`).
+- `messages.idempotency_key` unik; balasan selalu disimpan lebih dulu sebelum dikirim, jadi retry tidak mengirim dua kali.
+
 **Persetujuan** (`guard_contact_change`, `record_consent_event`)
 - `opted_in` (Setuju) wajib punya `consent_at` dan `consent_source`.
 - `opted_out` (Berhenti Berlangganan) wajib bertanggal; bila kosong, diisi waktu sekarang.
@@ -168,6 +174,13 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 | `public.ingest_inbound_message(...)` | Pesan masuk: Kontak (Belum Dikenal bila baru, sumber `inbound`), Percakapan, pesan (`wamid` unik), `last_inbound_at` tidak mundur | Hanya `service_role` |
 | `public.apply_template_sync(p_account_id, p_templates, p_synced_at)` | Fase 6: simpan hasil sinkron satu nomor dalam satu transaksi; Template yang hilang ditandai `available = false` (tidak dihapus) | Hanya `service_role` |
 | `public.delete_contact_permanently(p_contact_id, p_confirm_phone)` | Fase 8: hapus permanen Kontak (+ Percakapan, pesan, label, riwayat Persetujuan lewat cascade) dan event webhook yang memuat nomornya; `audit_log` `contact_deleted` tanpa nomor/nama | `security definer`, menolak selain Admin (`42501`); nomor konfirmasi wajib sama (`22023`) |
+| `public.claim_conversation(id)` | Fase 7: Ambil Percakapan secara atomik (hanya bila belum dipegang); mode jadi `human` | Pengguna aktif; gagal `P0001` "sudah diambil" |
+| `public.handover_to_staff(id, reason)` | Fase 7: Admin mengalihkan Percakapan ke antrian staf dengan alasan | Hanya Admin (`42501`) |
+| `public.resolve_conversation(id)`, `public.return_to_ai(id)` | Fase 7: Selesaikan / Kembalikan ke Mode AI | Pemegang Percakapan atau Admin |
+| `public.queue_outbound_message(id, type, body, payload)` | Fase 7: simpan balasan staf `pending` + `idempotency_key` sebelum dikirim; teks ditolak bila Jendela Layanan tertutup; `unanswered_since` dikosongkan | Pemegang Percakapan atau Admin |
+| `public.prepare_resend(message_id)` | Fase 7: pesan gagal kembali `pending` dengan kunci baru (Kirim ulang) | Pemegang Percakapan atau Admin |
+| `public.apply_message_status(wamid, status, error_code)` | Fase 7: status pesan per `wamid` sebagai state machine (pending < sent < delivered < read; tidak mundur) | Hanya `service_role` |
+| `public.staff_names(ids)` | Fase 7: nama tampilan staf untuk "Dipegang …" dan pengirim balasan (Staf CS tidak bisa membaca profil staf lain) | `security definer`, hanya pengguna aktif; tanpa email/peran |
 | `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |
 | `private.guard_profile_change()`, `private.audit_profile_change()` | Aturan & audit peran pengguna | Trigger saja |
 | `private.guard_contact_change()`, `private.record_consent_event()` | Aturan & riwayat Persetujuan | Trigger saja |

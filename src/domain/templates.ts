@@ -101,3 +101,22 @@ export function diffTemplates(existing: StoredTemplate[], remote: RemoteTemplate
   }
   return { rows, counts };
 }
+
+export const TEMPLATE_PARAM_MAX = 1024;
+
+/** Isi `{{n}}` dengan parameter ke-n (1-based); dipakai untuk pratinjau dan teks pesan tersimpan. */
+export function fillTemplate(body: string | null, params: readonly string[]): string {
+  return (body ?? "").replace(/\{\{\s*(\d{1,3})\s*\}\}/g, (whole, n: string) => params[Number(n) - 1] ?? whole);
+}
+
+/** Validasi isian variabel Template sebelum dikirim. */
+export function templateParamsError(variableCount: number, params: readonly string[]): string | null {
+  if (params.length !== variableCount) return `Template ini butuh ${variableCount} isian.`;
+  for (let i = 0; i < params.length; i++) {
+    const v = params[i]!.trim();
+    if (v === "") return `Isian {{${i + 1}}} masih kosong.`;
+    if (v.length > TEMPLATE_PARAM_MAX) return `Isian {{${i + 1}}} terlalu panjang.`;
+    if (/[\n\t]| {5,}/.test(params[i]!)) return `Isian {{${i + 1}}} tidak boleh berisi baris baru, tab, atau lebih dari 4 spasi berturut-turut.`;
+  }
+  return null;
+}

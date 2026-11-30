@@ -88,3 +88,67 @@ describe("HttpKirimdevClient.listTemplates", () => {
     assert.equal(calls.length, 2);
   });
 });
+
+describe("HttpKirimdevClient.sendMessage", () => {
+  const ok = (data: Record<string, unknown>) => json({ data: { id: "msg_1", object: "message", ...data }, request_id: "r" });
+
+  it("pesan teks: POST ke /messages dengan Idempotency-Key, nomor tanpa +, wamid dari message_id", async () => {
+    const { calls, fetchFn } = stubFetch([ok({ message_id: "wamid.ABC", status: "sent" })]);
+    const result = await new HttpKirimdevClient({ apiKey: "kdv_live_uji", fetchFn }).sendMessage(
+      "PNID",
+      { type: "text", to: "+6281234567890", body: "Halo, pendaftaran dibuka." },
+      "11111111-1111-4111-8111-111111111111",
+    );
+    assert.deepEqual(result, { ok: true, wamid: "wamid.ABC" });
+    const call = calls[0]!;
+    assert.equal(call.url, "https://api.kirimdev.com/v1/PNID/messages");
+    assert.equal(call.init.method, "POST");
+    const headers = new Headers(call.init.headers);
+    assert.equal(headers.get("idempotency-key"), "11111111-1111-4111-8111-111111111111");
+    assert.equal(headers.get("content-type"), "application/json");
+    assert.deepEqual(JSON.parse(String(call.init.body)), {
+      messaging_product: "whatsapp",
+      to: "6281234567890",
+      type: "text",
+      text: { body: "Halo, pendaftaran dibuka." },
+    });
+  });
+
+  it("Template dengan parameter body", async () => {
+    const { calls, fetchFn } = stubFetch([ok({ message_id: "wamid.T" })]);
+    await new HttpKirimdevClient({ apiKey: "k", fetchFn }).sendMessage(
+      "PNID",
+      { type: "template", to: "+6281234567890", templateName: "pmb_gelombang_2", language: "id", bodyParameters: ["Siti", "S1 Kebidanan"] },
+      "22222222-2222-4222-8222-222222222222",
+    );
+    assert.deepEqual(JSON.parse(String(calls[0]!.init.body)).template, {
+      name: "pmb_gelombang_2",
+      language: { code: "id" },
+      components: [{ type: "body", parameters: [{ type: "text", text: "Siti" }, { type: "text", text: "S1 Kebidanan" }] }],
+    });
+  });
+
+  it("Template tanpa variabel: tanpa components", async () => {
+    const { calls, fetchFn } = stubFetch([ok({ message_id: "wamid.T" })]);
+    await new HttpKirimdevClient({ apiKey: "k", fetchFn }).sendMessage("P", { type: "template", to: "+628111", templateName: "x", language: "id", bodyParameters: [] }, "k1");
+    assert.equal(JSON.parse(String(calls[0]!.init.body)).template.components, undefined);
+  });
+
+  it("pesan ditolak di tingkat pesan (data.error) → gagal tanpa retry untuk outside_24h_window", async () => {
+    const { fetchFn } = stubFetch([ok({ status: "failed", error: { code: "outside_24h_window", message: "Window closed" } })]);
+    const result = await new HttpKirimdevClient({ apiKey: "k", fetchFn }).sendMessage("P", { type: "text", to: "+628111", body: "x" }, "k2");
+    assert.deepEqual(result, { ok: false, code: "outside_24h_window", message: "Window closed", retryable: false });
+  });
+
+  it("429 dan 5xx bisa diulang; 401 tidak", async () => {
+    const limited = json({ error: { type: "rate_limit_error", code: "rate_limit_exceeded", message: "slow", request_id: "r" } }, 429, { "retry-after": "5" });
+    const a = await new HttpKirimdevClient({ apiKey: "k", fetchFn: stubFetch([limited]).fetchFn }).sendMessage("P", { type: "text", to: "+628111", body: "x" }, "k3");
+    assert.deepEqual(a, { ok: false, code: "rate_limit_exceeded", message: "slow", retryable: true, retryAfterSeconds: 5 });
+    const down = json({ error: { type: "api_error", code: "service_unavailable", message: "down", request_id: "r" } }, 503);
+    const b = await new HttpKirimdevClient({ apiKey: "k", fetchFn: stubFetch([down]).fetchFn }).sendMessage("P", { type: "text", to: "+628111", body: "x" }, "k4");
+    assert.equal(!b.ok && b.retryable, true);
+    const bad = json({ error: { type: "authentication_error", code: "invalid_api_key", message: "bad", request_id: "r" } }, 401);
+    const c = await new HttpKirimdevClient({ apiKey: "k", fetchFn: stubFetch([bad]).fetchFn }).sendMessage("P", { type: "text", to: "+628111", body: "x" }, "k5");
+    assert.equal(!c.ok && c.retryable, false);
+  });
+});

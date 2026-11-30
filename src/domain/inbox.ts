@@ -27,3 +27,26 @@ export function listTime(at: string, now: Date): string {
 export function messageTime(at: string): string {
   return time.format(new Date(at)).replace(".", ":");
 }
+
+/** Sisa waktu Jendela Layanan, mis. "5 jam 12 menit" atau "8 menit". */
+export function windowRemainingText(closesAt: string, now: Date): string {
+  const minutes = Math.max(0, Math.floor((new Date(closesAt).getTime() - now.getTime()) / 60_000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${Math.max(m, 1)} menit`;
+  return m === 0 ? `${h} jam` : `${h} jam ${m} menit`;
+}
+
+/**
+ * Balasan AI otomatis baru ada di Fase 12. Sampai itu, Percakapan Mode AI yang belum dibalas juga masuk
+ * antrian "Menunggu staf" agar tidak ada pesan yang terlewat.
+ */
+export const AI_AUTOREPLY_ENABLED = false;
+
+export type InboxTab = "menunggu" | "saya" | "semua";
+
+export function parseInboxTab(value: unknown, isAdmin: boolean): InboxTab {
+  if (value === "saya") return "saya";
+  if (value === "semua" && isAdmin) return "semua";
+  return "menunggu";
+}

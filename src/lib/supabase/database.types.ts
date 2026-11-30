@@ -277,6 +277,7 @@ export type Database = {
           mode: string
           status: string
           whatsapp_account_id: string
+          unanswered_since: string | null
         }
         Insert: {
           assigned_to?: string | null
@@ -289,6 +290,7 @@ export type Database = {
           mode?: string
           status?: string
           whatsapp_account_id: string
+          unanswered_since?: string | null
         }
         Update: {
           assigned_to?: string | null
@@ -301,6 +303,7 @@ export type Database = {
           mode?: string
           status?: string
           whatsapp_account_id?: string
+          unanswered_since?: string | null
         }
         Relationships: [
           {
@@ -387,6 +390,7 @@ export type Database = {
           status: string | null
           type: string
           wamid: string | null
+          outbound_payload: Json | null
         }
         Insert: {
           body?: string | null
@@ -403,6 +407,7 @@ export type Database = {
           status?: string | null
           type: string
           wamid?: string | null
+          outbound_payload?: Json | null
         }
         Update: {
           body?: string | null
@@ -419,6 +424,7 @@ export type Database = {
           status?: string | null
           type?: string
           wamid?: string | null
+          outbound_payload?: Json | null
         }
         Relationships: [
           {
@@ -576,8 +582,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_message_status: {
+        Args: { p_error_code: string | null; p_status: string; p_wamid: string }
+        Returns: boolean
+      }
       apply_template_sync: {
         Args: { p_account_id: string; p_synced_at: string; p_templates: Json }
+        Returns: undefined
+      }
+      claim_conversation: {
+        Args: { p_conversation_id: string }
         Returns: undefined
       }
       claim_jobs: {
@@ -612,6 +626,10 @@ export type Database = {
         Args: { p_confirm_phone: string; p_contact_id: string }
         Returns: undefined
       }
+      handover_to_staff: {
+        Args: { p_conversation_id: string; p_reason: string }
+        Returns: undefined
+      }
       import_contacts: {
         Args: { p_rows: Json; p_update_existing?: boolean }
         Returns: Json
@@ -629,6 +647,14 @@ export type Database = {
         }
         Returns: Json
       }
+      prepare_resend: {
+        Args: { p_message_id: string }
+        Returns: undefined
+      }
+      queue_outbound_message: {
+        Args: { p_body: string; p_conversation_id: string; p_payload: Json; p_type: string }
+        Returns: Json
+      }
       record_webhook_event: {
         Args: {
           p_event_id: string
@@ -637,6 +663,18 @@ export type Database = {
           p_source: string
         }
         Returns: boolean
+      }
+      resolve_conversation: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
+      staff_names: {
+        Args: { p_ids: string[] }
+        Returns: { id: string; name: string }[]
+      }
+      return_to_ai: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
       }
       search_contacts: {
         Args: {

@@ -27,3 +27,24 @@ describe("listTime (WIB)", () => {
     assert.equal(messageTime("2026-11-30T02:05:00Z"), "09:05");
   });
 });
+
+describe("windowRemainingText (Clock palsu)", () => {
+  it("jam dan menit tersisa; di bawah 1 jam hanya menit", async () => {
+    const { windowRemainingText } = await import("./inbox");
+    const now = new Date("2026-11-30T05:00:00Z");
+    assert.equal(windowRemainingText("2026-11-30T10:12:30Z", now), "5 jam 12 menit");
+    assert.equal(windowRemainingText("2026-11-30T07:00:00Z", now), "2 jam");
+    assert.equal(windowRemainingText("2026-11-30T05:08:00Z", now), "8 menit");
+    assert.equal(windowRemainingText("2026-11-30T05:00:20Z", now), "1 menit");
+  });
+});
+
+describe("parseInboxTab", () => {
+  it("Semua hanya untuk Admin; bawaan Menunggu staf", async () => {
+    const { parseInboxTab } = await import("./inbox");
+    assert.equal(parseInboxTab("semua", true), "semua");
+    assert.equal(parseInboxTab("semua", false), "menunggu");
+    assert.equal(parseInboxTab("saya", false), "saya");
+    assert.equal(parseInboxTab(undefined, true), "menunggu");
+  });
+});

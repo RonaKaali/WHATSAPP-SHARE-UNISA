@@ -10,7 +10,7 @@ export default function InboxPage() {
         <MessagesSquare className="size-5" aria-hidden="true" />
       </span>
       <p className="font-semibold">Pilih Percakapan</p>
-      <p className="max-w-[36ch] text-[13px] text-unisa-muted">Isi pesan tampil di sini. Inbox masih baca-saja; membalas dari aplikasi sedang disiapkan.</p>
+      <p className="max-w-[36ch] text-[13px] text-unisa-muted">Ambil Percakapan dari tab Menunggu staf untuk mulai membalas.</p>
     </div>
   );
 }

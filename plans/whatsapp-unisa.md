@@ -194,20 +194,22 @@ Inbox interaktif: antrian "Menunggu staf", ambil Percakapan, balas pesan bebas d
 
 ### Acceptance criteria
 
-- [ ] Tab: Menunggu staf · Milik saya · Semua (Admin)
-- [ ] "Menunggu staf" diurutkan dari pesan masuk terlama yang belum dibalas; alasan Pengalihan ke Staf tampil sebagai badge
-- [ ] Ambil Percakapan atomik: dua staf bersamaan → satu berhasil, yang lain diberi tahu (test)
-- [ ] Indikator Jendela Layanan (terbuka + sisa waktu / tertutup) dari `last_inbound_at` (test dengan Clock palsu)
-- [ ] Jendela terbuka: balasan bebas via adaptor Kirimdev dengan `Idempotency-Key` disimpan lebih dulu; tersimpan sebagai `outbound` / `staff`
-- [ ] Jendela tertutup: input bebas nonaktif; pengiriman Template + isian variabel tersedia
-- [ ] Pesan gagal ditandai beserta alasannya dan bisa dikirim ulang; `outside_24h_window` tidak di-retry otomatis
-- [ ] Kontak Berhenti Berlangganan tetap bisa dibalas saat jendela terbuka
-- [ ] `message.status` memperbarui status pesan sebagai state machine per `wamid` yang tidak mundur (test dengan urutan event acak)
-- [ ] Pesan baru muncul tanpa reload (Supabase Realtime)
-- [ ] "Selesaikan" dan "Kembalikan ke Mode AI"; Admin bisa "Alihkan ke staf" manual
-- [ ] Staf CS dinonaktifkan → Percakapan miliknya kembali ke antrian (test)
-- [ ] Staf CS bisa mengubah jenis Kontak Belum Dikenal dari panel profil
-- [ ] Panel profil: data Kontak, label, Persetujuan, Kampanye yang pernah diterima
+_Selesai dibangun dan teruji dengan Kirimdev tiruan (migrasi 0012–0013, 13 test database, 19 cek uji browser). Aktif setelah API key Kirimdev dari atasan terpasang._
+
+- [x] Tab: Menunggu staf · Milik saya · Semua (Admin)
+- [x] "Menunggu staf" diurutkan dari pesan masuk terlama yang belum dibalas; alasan Pengalihan ke Staf tampil sebagai badge
+- [x] Ambil Percakapan atomik: dua staf bersamaan → satu berhasil, yang lain diberi tahu (test)
+- [x] Indikator Jendela Layanan (terbuka + sisa waktu / tertutup) dari `last_inbound_at` (test dengan Clock palsu)
+- [x] Jendela terbuka: balasan bebas via adaptor Kirimdev dengan `Idempotency-Key` disimpan lebih dulu; tersimpan sebagai `outbound` / `staff`
+- [x] Jendela tertutup: input bebas nonaktif; pengiriman Template + isian variabel tersedia
+- [x] Pesan gagal ditandai beserta alasannya dan bisa dikirim ulang; `outside_24h_window` tidak di-retry otomatis
+- [x] Kontak Berhenti Berlangganan tetap bisa dibalas saat jendela terbuka
+- [x] `message.status` memperbarui status pesan sebagai state machine per `wamid` yang tidak mundur (test dengan urutan event acak)
+- [x] Pesan baru muncul tanpa reload (Supabase Realtime) _(uji browser: pesan baru & status Dibaca muncul tanpa muat ulang)_
+- [x] "Selesaikan" dan "Kembalikan ke Mode AI"; Admin bisa "Alihkan ke staf" manual
+- [x] Staf CS dinonaktifkan → Percakapan miliknya kembali ke antrian (test)
+- [x] Staf CS bisa mengubah jenis Kontak Belum Dikenal dari panel profil
+- [x] Panel profil: data Kontak, label, Persetujuan, Kampanye yang pernah diterima _(tampil "Belum ada" sampai Kampanye dibangun di Fase 9–10)_
 
 ---
 

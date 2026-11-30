@@ -1,6 +1,6 @@
 import "server-only";
 import { normalizeIndonesianMobile } from "@/domain/phone";
-import { parseMessageReceived } from "@/domain/kirim-events";
+import { parseMessageReceived, parseMessageStatuses } from "@/domain/kirim-events";
 import type { JobHandler } from "./runner";
 
 type EventStatus = "processed" | "ignored" | "failed";
@@ -26,8 +26,20 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
     if (updateError) throw new Error(`Status event gagal disimpan: ${updateError.message}`);
   };
 
+  if (event.event_type === "message.status") {
+    const updates = parseMessageStatuses(event.payload);
+    if (updates.length === 0) return finish("failed", "Tidak ada status di dalam event.");
+    let matched = 0;
+    for (const u of updates) {
+      const { data, error: statusError } = await db.rpc("apply_message_status", { p_wamid: u.wamid, p_status: u.status, p_error_code: u.errorCode });
+      if (statusError) throw new Error(`Status pesan gagal disimpan: ${statusError.message}`);
+      if (data) matched++;
+    }
+    // Pesan Kampanye (fase berikutnya) atau pesan dari luar aplikasi: wamid tidak dikenal.
+    return matched > 0 ? finish("processed", null) : finish("ignored", "wamid tidak dikenal.");
+  }
+
   if (event.event_type !== "message.received") {
-    // message.status dan event lain diproses mulai fase Kampanye; payload tetap tersimpan.
     return finish("ignored", `Belum diproses: ${event.event_type}`);
   }
 

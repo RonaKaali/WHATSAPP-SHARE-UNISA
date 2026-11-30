@@ -35,7 +35,7 @@ export class FakeKirimdev implements KirimdevClient {
 
   async sendMessage(phoneNumberId: string, message: OutgoingMessage, idempotencyKey: string): Promise<SendResult> {
     this.sent.push({ phoneNumberId, message, idempotencyKey });
-    return this.scripted.shift() ?? { ok: true, wamid: `wamid.fake.${++this.seq}` };
+    return this.scripted.shift() ?? { ok: true, wamid: `wamid.fake.${++this.seq}.${crypto.randomUUID().slice(0, 8)}` };
   }
 
   /** Bila diisi, listTemplates gagal dengan error ini (mis. API key salah). */

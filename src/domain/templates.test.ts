@@ -76,3 +76,18 @@ describe("diffTemplates", () => {
     assert.deepEqual(result.counts, { added: 1, changed: 0, unavailable: 0 });
   });
 });
+
+describe("fillTemplate & templateParamsError", () => {
+  it("mengisi variabel sesuai nomornya; yang tidak diisi dibiarkan", async () => {
+    const { fillTemplate } = await import("./templates");
+    assert.equal(fillTemplate("Halo {{1}}, prodi {{2}}. Salam {{1}}!", ["Siti", "S1 Kebidanan"]), "Halo Siti, prodi S1 Kebidanan. Salam Siti!");
+    assert.equal(fillTemplate("Halo {{1}} {{3}}", ["A"]), "Halo A {{3}}");
+  });
+  it("jumlah isian harus sesuai; kosong, baris baru, dan spasi berlebih ditolak", async () => {
+    const { templateParamsError } = await import("./templates");
+    assert.equal(templateParamsError(2, ["Siti", "S1"]), null);
+    assert.match(templateParamsError(2, ["Siti"])!, /butuh 2 isian/);
+    assert.match(templateParamsError(1, ["  "])!, /\{\{1\}\} masih kosong/);
+    assert.match(templateParamsError(1, ["a\nb"])!, /baris baru/);
+  });
+});

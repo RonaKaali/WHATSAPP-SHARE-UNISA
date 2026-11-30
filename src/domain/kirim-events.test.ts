@@ -105,3 +105,31 @@ describe("MESSAGE_TYPE_LABEL", () => {
     assert.equal(MESSAGE_TYPE_LABEL.audio, "Pesan suara");
   });
 });
+
+describe("parseMessageStatuses", () => {
+  it("membaca wamid, status, dan kode error pertama", async () => {
+    const { parseMessageStatuses } = await import("./kirim-events");
+    const payload = {
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                statuses: [
+                  { id: "wamid.A", status: "delivered", timestamp: "1" },
+                  { id: "wamid.B", status: "failed", errors: [{ code: 131047, title: "Re-engagement message" }] },
+                  { status: "read" },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    assert.deepEqual(parseMessageStatuses(payload), [
+      { wamid: "wamid.A", status: "delivered", errorCode: null },
+      { wamid: "wamid.B", status: "failed", errorCode: "131047" },
+    ]);
+    assert.deepEqual(parseMessageStatuses(null), []);
+  });
+});

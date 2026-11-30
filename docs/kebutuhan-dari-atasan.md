@@ -4,7 +4,7 @@ Daftar hal yang harus disediakan atasan/UNISA, dan apa yang dilakukan tim setela
 Centang saat sudah diterima atau dipasang. **Nilai rahasia (API key, secret, password) tidak ditulis di
 file ini, tidak dikirim lewat chat, dan tidak di-commit ke Git.**
 
-Terakhir diperbarui: 30 November 2026 (Fase 6).
+Terakhir diperbarui: 30 November 2026 (Fase 7).
 
 ## A. Yang diminta ke atasan
 
@@ -95,6 +95,28 @@ Yang kamu lakukan setelah menerima:
 Belum bisa dipastikan tanpa key asli: format isi Template dari Kirimdev (aplikasi membaca komponen BODY
 gaya Meta, atau `content` bila ada) dan header `Retry-After` saat dibatasi (bila tidak ada, aplikasi menunggu 60 detik).
 
+### Fase 7 — Inbox Staf CS (selesai dibangun, menunggu atasan)
+
+Yang sudah jalan: tab Menunggu staf / Milik saya / Semua (Admin), Ambil Percakapan (tidak bisa diambil dua staf
+sekaligus), balas teks saat Jendela Layanan terbuka, kirim Template saat tertutup, status pesan
+(Mengirim → Terkirim → Diterima → Dibaca, atau Gagal + alasan + Kirim ulang), Selesaikan, Kembalikan ke Mode AI,
+Admin Alihkan ke staf, pesan baru muncul tanpa muat ulang, panel profil Kontak.
+
+Dibutuhkan dari atasan:
+- API key Kirimdev dan phone_number_id (sama dengan Fase 5–6). Tanpa ini, balasan staf tersimpan lalu ditandai
+  Gagal dengan alasan "API key Kirimdev belum dipasang".
+- Template yang sudah disetujui Meta, untuk membalas Kontak yang Jendela Layanannya sudah tertutup (lebih dari 24 jam).
+- Akun **Staf CS** untuk tim PMB/akademik (nama + email), dibuat Admin di menu Pengguna.
+
+Yang kamu lakukan setelah menerima:
+1. Langkah Fase 5–6 di atas (API key, phone_number_id, webhook, `JOB_RUNNER_SECRET`, skrip cron), lalu Redeploy.
+2. Tidak ada environment variable baru untuk Fase 7.
+3. Uji: kirim pesan WhatsApp dari HP ke nomor UNISA → muncul di **Menunggu staf** → Ambil → balas → cek balasan
+   sampai di HP dan centang berubah jadi Dibaca.
+
+Catatan: sampai Balasan AI Otomatis (Fase 12) aktif, semua pesan masuk yang belum dibalas masuk antrian
+Menunggu staf. "Kampanye yang pernah diterima" di panel profil terisi setelah Fase 9–10.
+
 ## D. Status fase
 
 | Fase | Bisa dikerjakan sekarang? | Butuh dari atasan untuk aktif |
@@ -102,7 +124,7 @@ gaya Meta, atau `content` bila ada) dan header `Retry-After` saat dibatasi (bila
 | 1–4 | Selesai | — |
 | 5 Webhook & Inbox baca-saja | Selesai, belum aktif | Kirimdev (bagian A) |
 | 6 Sinkron Template | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | API key Kirimdev, phone_number_id, Template yang sudah disetujui Meta |
-| 7 Inbox Staf CS | Dibangun dengan Kirimdev palsu | API key Kirimdev |
+| 7 Inbox Staf CS | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | API key Kirimdev, phone_number_id, Template disetujui, akun Staf CS |
 | 8 Penghapusan Data Kontak | **Ya, penuh** | — |
 | 9–10 Kampanye | Dibangun dengan Kirimdev palsu | Kirimdev, Template, verifikasi bisnis Meta, pembayaran Meta |
 | 11 Knowledge Base & Uji AI | Ya (halaman uji AI butuh key) | OpenRouter, isi Knowledge Base |

@@ -106,3 +106,27 @@ export function webhookDedupeKey(eventType: string, eventId: string, payload: un
 export function jobBackoffSeconds(attempt: number): number {
   return Math.min(10 * 3 ** Math.max(attempt - 1, 0), 900);
 }
+
+export type StatusUpdate = { wamid: string; status: string; errorCode: string | null };
+
+/** Event `message.status` (format Meta): `value.statuses[]` dengan id (wamid), status, dan errors. */
+export function parseMessageStatuses(payload: unknown): StatusUpdate[] {
+  if (!isObj(payload)) return [];
+  const updates: StatusUpdate[] = [];
+  for (const entry of arr(payload.entry)) {
+    if (!isObj(entry)) continue;
+    for (const change of arr(entry.changes)) {
+      if (!isObj(change) || !isObj(change.value)) continue;
+      for (const s of arr(change.value.statuses)) {
+        if (!isObj(s)) continue;
+        const wamid = str(s.id);
+        const status = str(s.status);
+        if (!wamid || !status) continue;
+        const firstError = arr(s.errors).find(isObj);
+        const code = firstError ? (str(firstError.code) ?? (typeof firstError.code === "number" ? String(firstError.code) : null)) : null;
+        updates.push({ wamid, status, errorCode: code });
+      }
+    }
+  }
+  return updates;
+}
