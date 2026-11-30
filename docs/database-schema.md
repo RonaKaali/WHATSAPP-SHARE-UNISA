@@ -17,6 +17,10 @@ erDiagram
     contacts ||--o{ contact_labels : ""
     labels ||--o{ contact_labels : ""
     contacts ||--o{ consent_events : "riwayat Persetujuan"
+    contacts ||--o{ conversations : "Percakapan"
+    whatsapp_accounts ||--o{ conversations : "nomor UNISA"
+    conversations ||--o{ messages : ""
+    profiles ||--o{ conversations : "ditugaskan"
 
     profiles {
         uuid id PK "= auth.users.id"
@@ -72,6 +76,40 @@ erDiagram
         uuid recorded_by FK "null = sistem"
         text recorded_by_name "nama saat dicatat, atau Sistem"
     }
+    whatsapp_accounts {
+        uuid id PK
+        text phone_number_id UK "dari Kirimdev"
+        text display_number
+    }
+    conversations {
+        uuid id PK
+        uuid contact_id FK "unik bersama whatsapp_account_id"
+        text mode "ai | human"
+        text status "open | resolved"
+        timestamptz last_message_at
+    }
+    messages {
+        uuid id PK
+        uuid conversation_id FK
+        text direction "inbound | outbound"
+        text sender "contact | ai | staff | campaign"
+        text type "text, image, ..."
+        text wamid UK
+        timestamptz provider_timestamp
+    }
+    webhook_events {
+        bigint id PK
+        text event_id UK "kunci anti-duplikat"
+        text status "received | processed | failed | ignored"
+    }
+    jobs {
+        bigint id PK
+        text type
+        text status "pending | running | done | failed"
+        timestamptz run_at
+        int attempts "maks. max_attempts"
+        timestamptz locked_until
+    }
 ```
 
 ## Hak akses (Row Level Security)
@@ -88,6 +126,9 @@ Semua tabel memakai RLS. Pengunjung yang belum login (`anon`) tidak punya akses 
 | `contacts` | baca, tambah, ubah | baca, tambah, ubah | Belum ada yang bisa menghapus (fase Penghapusan Data Kontak) |
 | `contact_labels` | baca, tempel, lepas | baca, tempel, lepas | |
 | `consent_events` | baca | baca | Hanya diisi trigger, tidak bisa diubah/dihapus |
+| `whatsapp_accounts` | baca | baca | Ditambah lewat SQL (docs/setup-kirimdev.md) |
+| `conversations`, `messages` | baca | baca | Ditulis sistem (webhook & job runner); balasan staf di fase Inbox Staf |
+| `webhook_events`, `jobs`, `runner_heartbeats` | — | — | Hanya service role |
 
 Kolom `contacts.source` dan `contacts.last_inbound_at` hanya diisi sistem (service role: impor, webhook).
 
@@ -121,6 +162,9 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 |---|---|---|
 | `public.search_contacts(...)` | Cari (nama/nomor) + filter (jenis, Program Studi, Angkatan, label, Persetujuan) + paginasi; mengembalikan `total_count` | `security invoker` (RLS berlaku), hanya `authenticated` |
 | `public.import_contacts(p_rows, p_update_existing)` | Impor Kontak (Fase 4): semua baris dalam satu transaksi; nomor yang sudah ada dilewati atau diperbarui; label baru dibuat; sumber `import`; Persetujuan tercatat lewat trigger | `security definer` (agar bisa mengisi `source`), tetapi menolak selain Admin aktif (`42501`); maks. 5000 baris |
+| `public.record_webhook_event(...)` | Simpan event webhook sekali (kunci `event_id`) dan buat job `process_webhook_event` | Hanya `service_role` |
+| `public.claim_jobs(p_limit, p_lock_seconds, p_types, p_now)` | Ambil & kunci job siap (`FOR UPDATE SKIP LOCKED`, `locked_until`); job `running` yang kuncinya kedaluwarsa diambil lagi | Hanya `service_role` |
+| `public.ingest_inbound_message(...)` | Pesan masuk: Kontak (Belum Dikenal bila baru, sumber `inbound`), Percakapan, pesan (`wamid` unik), `last_inbound_at` tidak mundur | Hanya `service_role` |
 | `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |
 | `private.guard_profile_change()`, `private.audit_profile_change()` | Aturan & audit peran pengguna | Trigger saja |
 | `private.guard_contact_change()`, `private.record_consent_event()` | Aturan & riwayat Persetujuan | Trigger saja |

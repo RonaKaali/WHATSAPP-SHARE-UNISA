@@ -1,0 +1,235 @@
+import { afterAll, beforeAll, describe, it } from "vitest";
+import assert from "node:assert/strict";
+import { adminClient, hasTestDb, testPhone } from "@/test/db";
+import { FakeClock, signedKirimWebhook } from "@/test/fakes";
+import { handleKirimWebhook } from "./kirimdev";
+import { runJobs, type JobHandler } from "@/server/jobs/runner";
+import { JOB_HANDLERS } from "@/server/jobs/process-webhook-event";
+import type { SystemDb } from "@/server/system-db";
+
+/**
+ * Alur Fase 5 lewat pintu masuknya: webhook Kirimdev → webhook_events + job → job runner → Kontak,
+ * Percakapan, dan pesan. Hanya Clock yang dipalsukan; tanda tangan dibuat seperti Kirimdev.
+ */
+const SECRET = "whsec_uji_fase5";
+const PNID = `uji-pnid-${crypto.randomUUID().slice(0, 8)}`;
+// Mulai dari waktu nyata: job dibuat dengan run_at = now() di database.
+const testStart = new Date();
+// Satu menit ke depan agar job yang baru dibuat (run_at = now() di database) sudah siap diambil.
+const clock = new FakeClock(new Date(testStart.getTime() + 60_000));
+const db = () => adminClient() as unknown as SystemDb;
+const phones: string[] = [];
+const eventIds: number[] = [];
+let accountId: string;
+
+const nowSeconds = () => Math.floor(clock.now().getTime() / 1000);
+
+function textEvent(phoneDigits: string, wamid: string, body = "Assalamualaikum, mau tanya pendaftaran", pnid = PNID) {
+  return {
+    object: "whatsapp_business_account",
+    entry: [
+      {
+        id: "WABA",
+        changes: [
+          {
+            field: "messages",
+            value: {
+              messaging_product: "whatsapp",
+              metadata: { display_phone_number: "622200000", phone_number_id: pnid },
+              contacts: [{ wa_id: phoneDigits, profile: { name: "Calon Uji" } }],
+              messages: [{ from: phoneDigits, id: wamid, timestamp: String(nowSeconds() - 5), type: "text", text: { body } }],
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+async function deliver(body: unknown, opts: { secret?: string; eventId?: string; event?: string; at?: number } = {}) {
+  const req = signedKirimWebhook({ body, secret: opts.secret ?? SECRET, nowSeconds: opts.at ?? nowSeconds(), eventId: opts.eventId, event: opts.event });
+  return { req, res: await handleKirimWebhook(req, { db: db(), clock, secrets: [SECRET] }) };
+}
+
+async function eventByKey(key: string) {
+  const { data } = await adminClient().from("webhook_events").select("id, status, error").eq("event_id", key).maybeSingle();
+  if (data) eventIds.push(data.id);
+  return data;
+}
+
+/** Jalankan runner hanya untuk job milik event test ini, agar tidak menyentuh job lain di database bersama. */
+async function processEvent(eventId: number, handlers = JOB_HANDLERS) {
+  const { data: jobs } = await adminClient().from("jobs").select("id").eq("type", "process_webhook_event").contains("payload", { webhook_event_id: eventId });
+  const type = `uji_pwe_${eventId}`;
+  await adminClient().from("jobs").update({ type }).in("id", (jobs ?? []).map((j) => j.id));
+  return runJobs({ db: db(), clock, handlers: { [type]: handlers.process_webhook_event! }, types: [type] });
+}
+
+function digits(e164: string) {
+  return e164.slice(1);
+}
+
+describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
+  beforeAll(async () => {
+    const { data, error } = await adminClient().from("whatsapp_accounts").insert({ phone_number_id: PNID, name: "Uji Fase 5" }).select("id").single();
+    assert.equal(error, null);
+    accountId = data!.id;
+  });
+
+  afterAll(async () => {
+    const admin = adminClient();
+    if (phones.length) await admin.from("contacts").delete().in("phone_e164", phones);
+    await admin.from("whatsapp_accounts").delete().eq("id", accountId);
+    if (eventIds.length) {
+      // Termasuk job milik event yang sengaja tidak diproses (kiriman ulang, status).
+      await admin.from("jobs").delete().in("payload->>webhook_event_id", eventIds.map(String));
+      await admin.from("webhook_events").delete().in("id", eventIds);
+    }
+    await admin.from("jobs").delete().like("type", "uji_%");
+    await admin.from("runner_heartbeats").delete().gte("started_at", testStart.toISOString());
+  });
+
+  it("pesan teks dari nomor baru: 200, lalu runner membuat Kontak Belum Dikenal, Percakapan, dan pesan", async () => {
+    const phone = testPhone();
+    phones.push(phone);
+    const wamid = `wamid.uji.${crypto.randomUUID()}`;
+    const { res } = await deliver(textEvent(digits(phone), wamid), { eventId: wamid });
+    assert.deepEqual(res, { status: 200, body: { received: true, duplicate: false } });
+
+    const event = await eventByKey(`message.received:${wamid}`);
+    assert.equal(event!.status, "received", "endpoint tidak memproses langsung; job yang memproses");
+    const { data: before } = await adminClient().from("contacts").select("id").eq("phone_e164", phone);
+    assert.deepEqual(before, []);
+
+    const summary = await processEvent(event!.id);
+    assert.equal(summary.done, 1);
+    assert.equal((await eventByKey(`message.received:${wamid}`))!.status, "processed");
+
+    const { data: contact } = await adminClient().from("contacts").select("id, source, contact_type, name, last_inbound_at").eq("phone_e164", phone).single();
+    assert.equal(contact!.source, "inbound");
+    assert.equal(contact!.contact_type, "unknown");
+    assert.equal(contact!.name, "Calon Uji");
+    assert.equal(new Date(contact!.last_inbound_at!).getTime(), (nowSeconds() - 5) * 1000);
+    const { data: msgs } = await adminClient().from("messages").select("wamid, body, conversations!inner(contact_id, whatsapp_account_id)").eq("wamid", wamid);
+    assert.equal(msgs!.length, 1);
+    assert.equal(msgs![0]!.body, "Assalamualaikum, mau tanya pendaftaran");
+  });
+
+  it("event yang dikirim ulang (ID sama) disimpan dan diproses sekali", async () => {
+    const phone = testPhone();
+    phones.push(phone);
+    const wamid = `wamid.uji.${crypto.randomUUID()}`;
+    const body = textEvent(digits(phone), wamid);
+    const first = await deliver(body, { eventId: wamid });
+    clock.advanceSeconds(30);
+    const second = await deliver(body, { eventId: wamid });
+    assert.equal(first.res.status, 200);
+    assert.deepEqual(second.res, { status: 200, body: { received: true, duplicate: true } });
+    const event = await eventByKey(`message.received:${wamid}`);
+    const { count } = await adminClient().from("jobs").select("id", { count: "exact", head: true }).contains("payload", { webhook_event_id: event!.id });
+    assert.equal(count, 1);
+  });
+
+  it("tanda tangan tidak valid → 401 dan tidak disimpan", async () => {
+    const wamid = `wamid.uji.${crypto.randomUUID()}`;
+    const { res } = await deliver(textEvent("6281100000000", wamid), { secret: "whsec_salah", eventId: wamid });
+    assert.equal(res.status, 401);
+    assert.equal(await eventByKey(`message.received:${wamid}`), null);
+
+    const old = await deliver(textEvent("6281100000000", wamid), { eventId: wamid, at: nowSeconds() - 301 });
+    assert.equal(old.res.status, 401, "timestamp lebih dari 300 detik ditolak");
+  });
+
+  it("tanpa secret terpasang → 503 (Kirimdev akan mengirim ulang nanti)", async () => {
+    const req = signedKirimWebhook({ body: {}, secret: SECRET, nowSeconds: nowSeconds() });
+    const res = await handleKirimWebhook(req, { db: db(), clock, secrets: [] });
+    assert.equal(res.status, 503);
+  });
+
+  it("phone_number_id tidak dikenal → event ignored tanpa diulang", async () => {
+    const wamid = `wamid.uji.${crypto.randomUUID()}`;
+    await deliver(textEvent("6281100000001", wamid, "x", "pnid-tak-dikenal"), { eventId: wamid });
+    const event = await eventByKey(`message.received:${wamid}`);
+    const summary = await processEvent(event!.id);
+    assert.equal(summary.done, 1);
+    const after = await eventByKey(`message.received:${wamid}`);
+    assert.equal(after!.status, "ignored");
+    assert.match(after!.error!, /belum terdaftar/);
+  });
+
+  it("pesan non-teks tersimpan dengan tipe; payload rusak → event failed dengan error", async () => {
+    const phone = testPhone();
+    phones.push(phone);
+    const wamid = `wamid.uji.${crypto.randomUUID()}`;
+    const body = textEvent(digits(phone), wamid);
+    const msg = body.entry[0]!.changes[0]!.value.messages[0] as Record<string, unknown>;
+    delete msg.text;
+    msg.type = "image";
+    msg.image = { id: "MEDIA", mime_type: "image/jpeg" };
+    await deliver(body, { eventId: wamid });
+    await processEvent((await eventByKey(`message.received:${wamid}`))!.id);
+    const { data: saved } = await adminClient().from("messages").select("type, body").eq("wamid", wamid).single();
+    assert.deepEqual(saved, { type: "image", body: null });
+
+    const brokenId = `wamid.uji.${crypto.randomUUID()}`;
+    await deliver({ object: "whatsapp_business_account", entry: [] }, { eventId: brokenId });
+    await processEvent((await eventByKey(`message.received:${brokenId}`))!.id);
+    const broken = await eventByKey(`message.received:${brokenId}`);
+    assert.equal(broken!.status, "failed");
+    assert.match(broken!.error!, /Tidak ada pesan/);
+  });
+
+  it("message.status disimpan (dibedakan per status) dan ditandai ignored sampai fase Kampanye", async () => {
+    const wamid = `wamid.uji.${crypto.randomUUID()}`;
+    const status = (s: string) => ({ object: "whatsapp_business_account", entry: [{ id: "W", changes: [{ field: "messages", value: { statuses: [{ id: wamid, status: s, timestamp: "1", recipient_id: "62811" }] } }] }] });
+    await deliver(status("delivered"), { event: "message.status", eventId: wamid });
+    await deliver(status("read"), { event: "message.status", eventId: wamid });
+    assert.ok(await eventByKey(`message.status:${wamid}:delivered`));
+    const read = await eventByKey(`message.status:${wamid}:read`);
+    await processEvent(read!.id);
+    assert.equal((await eventByKey(`message.status:${wamid}:read`))!.status, "ignored");
+  });
+
+  describe("job runner", () => {
+    it("berhenti mengambil job setelah batas waktu; job yang belum dijalankan dikembalikan ke antrian", async () => {
+      const type = `uji_deadline_${crypto.randomUUID().slice(0, 6)}`;
+      await adminClient().from("jobs").insert(Array.from({ length: 4 }, (_, i) => ({ type, payload: { i } })));
+      const slow: JobHandler = async () => clock.advanceSeconds(30);
+      const summary = await runJobs({ db: db(), clock, handlers: { [type]: slow }, types: [type] });
+      assert.equal(summary.done, 2, "30 + 30 detik melewati batas 50 detik");
+      assert.equal(summary.stoppedBy, "deadline");
+      const { data } = await adminClient().from("jobs").select("status, attempts").eq("type", type).order("id");
+      assert.deepEqual(
+        data!.map((j) => j.status),
+        ["done", "done", "pending", "pending"],
+      );
+      assert.deepEqual(
+        data!.slice(2).map((j) => j.attempts),
+        [0, 0],
+        "job yang dikembalikan tidak dihitung sebagai percobaan",
+      );
+    });
+
+    it("job gagal diulang dengan jeda bertahap sampai max_attempts, lalu failed dengan error tersimpan", async () => {
+      const type = `uji_retry_${crypto.randomUUID().slice(0, 6)}`;
+      await adminClient().from("jobs").insert({ type, max_attempts: 3 });
+      const failing: JobHandler = async () => {
+        throw new Error("Kirimdev sedang gangguan");
+      };
+      const run = () => runJobs({ db: db(), clock, handlers: { [type]: failing }, types: [type] });
+
+      assert.equal((await run()).retried, 1);
+      const { data: afterFirst } = await adminClient().from("jobs").select("status, run_at, attempts").eq("type", type).single();
+      assert.equal(afterFirst!.status, "pending");
+      assert.equal(new Date(afterFirst!.run_at).getTime(), clock.now().getTime() + 10_000);
+
+      assert.equal((await run()).retried, 0, "belum waktunya diulang");
+      clock.advanceSeconds(10);
+      assert.equal((await run()).retried, 1);
+      clock.advanceSeconds(30);
+      assert.equal((await run()).failed, 1);
+      const { data: final } = await adminClient().from("jobs").select("status, attempts, last_error").eq("type", type).single();
+      assert.deepEqual(final, { status: "failed", attempts: 3, last_error: "Kirimdev sedang gangguan" });
+    });
+  });
+});

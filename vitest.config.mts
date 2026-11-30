@@ -2,7 +2,11 @@ import { defineConfig } from "vitest/config";
 import { loadEnv } from "vite";
 import { fileURLToPath } from "node:url";
 
-const alias = { "@": fileURLToPath(new URL("./src", import.meta.url)) };
+const alias = {
+  "@": fileURLToPath(new URL("./src", import.meta.url)),
+  // Modul server (import "server-only") boleh diuji langsung; penjagaannya berlaku di build Next.js.
+  "server-only": fileURLToPath(new URL("./node_modules/server-only/empty.js", import.meta.url)),
+};
 
 export default defineConfig({
   resolve: { alias },

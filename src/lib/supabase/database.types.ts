@@ -265,14 +265,317 @@ export type Database = {
         }
         Relationships: []
       }
+      conversations: {
+        Row: {
+          assigned_to: string | null
+          attributed_campaign_id: string | null
+          contact_id: string
+          created_at: string
+          handover_reason: string | null
+          id: string
+          last_message_at: string
+          mode: string
+          status: string
+          whatsapp_account_id: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          attributed_campaign_id?: string | null
+          contact_id: string
+          created_at?: string
+          handover_reason?: string | null
+          id?: string
+          last_message_at?: string
+          mode?: string
+          status?: string
+          whatsapp_account_id: string
+        }
+        Update: {
+          assigned_to?: string | null
+          attributed_campaign_id?: string | null
+          contact_id?: string
+          created_at?: string
+          handover_reason?: string | null
+          id?: string
+          last_message_at?: string
+          mode?: string
+          status?: string
+          whatsapp_account_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_whatsapp_account_id_fkey"
+            columns: ["whatsapp_account_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobs: {
+        Row: {
+          attempts: number
+          created_at: string
+          dedupe_key: string | null
+          id: number
+          last_error: string | null
+          locked_until: string | null
+          max_attempts: number
+          payload: Json
+          run_at: string
+          status: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string | null
+          id?: never
+          last_error?: string | null
+          locked_until?: string | null
+          max_attempts?: number
+          payload?: Json
+          run_at?: string
+          status?: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string | null
+          id?: never
+          last_error?: string | null
+          locked_until?: string | null
+          max_attempts?: number
+          payload?: Json
+          run_at?: string
+          status?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          body: string | null
+          conversation_id: string
+          created_at: string
+          direction: string
+          error_code: string | null
+          id: string
+          idempotency_key: string | null
+          provider_timestamp: string | null
+          raw: Json | null
+          sender: string
+          sent_by_user_id: string | null
+          status: string | null
+          type: string
+          wamid: string | null
+        }
+        Insert: {
+          body?: string | null
+          conversation_id: string
+          created_at?: string
+          direction: string
+          error_code?: string | null
+          id?: string
+          idempotency_key?: string | null
+          provider_timestamp?: string | null
+          raw?: Json | null
+          sender: string
+          sent_by_user_id?: string | null
+          status?: string | null
+          type: string
+          wamid?: string | null
+        }
+        Update: {
+          body?: string | null
+          conversation_id?: string
+          created_at?: string
+          direction?: string
+          error_code?: string | null
+          id?: string
+          idempotency_key?: string | null
+          provider_timestamp?: string | null
+          raw?: Json | null
+          sender?: string
+          sent_by_user_id?: string | null
+          status?: string | null
+          type?: string
+          wamid?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sent_by_user_id_fkey"
+            columns: ["sent_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      runner_heartbeats: {
+        Row: {
+          finished_at: string | null
+          id: number
+          jobs_done: number
+          started_at: string
+        }
+        Insert: {
+          finished_at?: string | null
+          id?: never
+          jobs_done?: number
+          started_at?: string
+        }
+        Update: {
+          finished_at?: string | null
+          id?: never
+          jobs_done?: number
+          started_at?: string
+        }
+        Relationships: []
+      }
+      webhook_events: {
+        Row: {
+          error: string | null
+          event_id: string
+          event_type: string
+          id: number
+          payload: Json
+          processed_at: string | null
+          received_at: string
+          source: string
+          status: string
+        }
+        Insert: {
+          error?: string | null
+          event_id: string
+          event_type: string
+          id?: never
+          payload: Json
+          processed_at?: string | null
+          received_at?: string
+          source: string
+          status?: string
+        }
+        Update: {
+          error?: string | null
+          event_id?: string
+          event_type?: string
+          id?: never
+          payload?: Json
+          processed_at?: string | null
+          received_at?: string
+          source?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      whatsapp_accounts: {
+        Row: {
+          created_at: string
+          display_number: string
+          id: string
+          name: string
+          phone_number_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_number?: string
+          id?: string
+          name?: string
+          phone_number_id: string
+        }
+        Update: {
+          created_at?: string
+          display_number?: string
+          id?: string
+          name?: string
+          phone_number_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      claim_jobs: {
+        Args: {
+          p_limit: number
+          p_lock_seconds: number
+          p_now?: string
+          p_types?: string[]
+        }
+        Returns: {
+          attempts: number
+          created_at: string
+          dedupe_key: string | null
+          id: number
+          last_error: string | null
+          locked_until: string | null
+          max_attempts: number
+          payload: Json
+          run_at: string
+          status: string
+          type: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       import_contacts: {
         Args: { p_rows: Json; p_update_existing?: boolean }
         Returns: Json
+      }
+      ingest_inbound_message: {
+        Args: {
+          p_body: string | null
+          p_phone_e164: string
+          p_phone_number_id: string
+          p_profile_name: string | null
+          p_provider_timestamp: string
+          p_raw: Json
+          p_type: string
+          p_wamid: string
+        }
+        Returns: Json
+      }
+      record_webhook_event: {
+        Args: {
+          p_event_id: string
+          p_event_type: string
+          p_payload: Json
+          p_source: string
+        }
+        Returns: boolean
       }
       search_contacts: {
         Args: {

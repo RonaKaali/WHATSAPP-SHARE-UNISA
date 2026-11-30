@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import type { Clock } from "@/server/adapters/clock";
 import type { KirimdevClient, OutgoingMessage, RemoteTemplate, SendResult } from "@/server/adapters/kirimdev";
 import type { ChatMessage, CompletionResult, OpenRouterClient } from "@/server/adapters/openrouter";
@@ -58,4 +59,27 @@ export class FakeOpenRouter implements OpenRouterClient {
     if (!next) throw new Error("FakeOpenRouter: tidak ada hasil yang diskenariokan untuk panggilan ini");
     return next;
   }
+}
+
+/**
+ * Permintaan webhook Kirimdev bertanda tangan valid (seperti dikirim Kirimdev), untuk test pintu masuk webhook.
+ * Lihat https://docs.kirimdev.com/webhooks/payloads/ untuk header.
+ */
+export function signedKirimWebhook(opts: {
+  body: unknown;
+  secret: string;
+  nowSeconds: number;
+  event?: string;
+  eventId?: string;
+  source?: "meta" | "kirim";
+}): { rawBody: string; headers: Headers } {
+  const rawBody = JSON.stringify(opts.body);
+  const signature = createHmac("sha256", opts.secret).update(`${opts.nowSeconds}.${rawBody}`).digest("hex");
+  const headers = new Headers({
+    "x-kirim-signature": `t=${opts.nowSeconds},v1=${signature}`,
+    "x-kirim-event": opts.event ?? "message.received",
+    "x-kirim-event-id": opts.eventId ?? `wamid.uji.${crypto.randomUUID()}`,
+    "x-kirim-source": opts.source ?? "meta",
+  });
+  return { rawBody, headers };
 }

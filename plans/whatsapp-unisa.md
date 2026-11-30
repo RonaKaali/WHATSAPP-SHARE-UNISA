@@ -147,21 +147,21 @@ Slice pertama yang menembus semua lapisan: Kirimdev → webhook → database →
 
 ### Acceptance criteria
 
-- [ ] Tabel `whatsapp_accounts`, `conversations`, `messages`, `webhook_events`, `jobs`, `runner_heartbeats` dibuat
-- [ ] Fungsi klaim job (`FOR UPDATE SKIP LOCKED`, `locked_until`) dipanggil via RPC; dua runner bersamaan tidak pernah mengambil job yang sama (test)
-- [ ] Runner berhenti mengambil job setelah batas 50 detik (test dengan Clock palsu); job gagal di-retry dengan backoff sampai `max_attempts`
-- [ ] `/api/jobs/run` menolak request tanpa secret yang benar
-- [ ] Supabase Cron + pg_net memanggil runner tiap 10 detik (migrasi/skrip setup tercatat di repo)
-- [ ] Verifikasi tanda tangan teruji: valid, secret salah, beberapa `v1`, timestamp > 300 detik, header hilang/rusak; memakai body mentah dan perbandingan constant-time
-- [ ] Tanda tangan tidak valid → 401, tidak disimpan
-- [ ] Event dengan `X-Kirim-Event-Id` sama disimpan & diproses sekali (test kiriman ganda)
-- [ ] Endpoint membalas 200 tanpa menunggu pemrosesan
-- [ ] `message.received` teks: Kontak Belum Dikenal dibuat bila baru (sumber `inbound`), pesan tersimpan dengan `wamid` unik, `last_inbound_at` = timestamp pesan
-- [ ] Pesan non-teks tersimpan dengan tipe & penanda jelas
-- [ ] `phone_number_id` tidak dikenal → event `ignored`, tanpa error berulang
-- [ ] Event gagal → `failed` + error tersimpan
-- [ ] `/inbox` baca-saja menampilkan daftar Percakapan (terbaru di atas) dan isinya
-- [ ] Langkah membuat langganan webhook Kirimdev (`message.received`, `message.status`) terdokumentasi; secret dari environment variable
+- [x] Tabel `whatsapp_accounts`, `conversations`, `messages`, `webhook_events`, `jobs`, `runner_heartbeats` dibuat
+- [x] Fungsi klaim job (`FOR UPDATE SKIP LOCKED`, `locked_until`) dipanggil via RPC; dua runner bersamaan tidak pernah mengambil job yang sama (test)
+- [x] Runner berhenti mengambil job setelah batas 50 detik (test dengan Clock palsu); job gagal di-retry dengan backoff sampai `max_attempts`
+- [x] `/api/jobs/run` menolak request tanpa secret yang benar
+- [x] Supabase Cron + pg_net memanggil runner tiap 10 detik (migrasi/skrip setup tercatat di repo) _(skrip `supabase/setup/job-runner-cron.sql`; diaktifkan setelah secret Kirimdev tersedia)_
+- [x] Verifikasi tanda tangan teruji: valid, secret salah, beberapa `v1`, timestamp > 300 detik, header hilang/rusak; memakai body mentah dan perbandingan constant-time
+- [x] Tanda tangan tidak valid → 401, tidak disimpan
+- [x] Event dengan `X-Kirim-Event-Id` sama disimpan & diproses sekali (test kiriman ganda) _(untuk `message.status`, status ikut dalam kunci karena ID event Meta = wamid)_
+- [x] Endpoint membalas 200 tanpa menunggu pemrosesan
+- [x] `message.received` teks: Kontak Belum Dikenal dibuat bila baru (sumber `inbound`), pesan tersimpan dengan `wamid` unik, `last_inbound_at` = timestamp pesan
+- [x] Pesan non-teks tersimpan dengan tipe & penanda jelas
+- [x] `phone_number_id` tidak dikenal → event `ignored`, tanpa error berulang
+- [x] Event gagal → `failed` + error tersimpan
+- [x] `/inbox` baca-saja menampilkan daftar Percakapan (terbaru di atas) dan isinya
+- [x] Langkah membuat langganan webhook Kirimdev (`message.received`, `message.status`) terdokumentasi; secret dari environment variable _(`docs/setup-kirimdev.md`)_
 
 ---
 

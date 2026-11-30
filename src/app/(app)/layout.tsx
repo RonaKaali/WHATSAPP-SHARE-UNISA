@@ -1,4 +1,4 @@
-import { BookUser, CalendarDays, GraduationCap, Search, Tag } from "lucide-react";
+import { BookUser, CalendarDays, GraduationCap, MessagesSquare, Search, Tag } from "lucide-react";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { SidebarNav, type NavItem } from "@/components/sidebar";
 import { IconGrid, IconLogout, IconUsers } from "@/components/icons";
@@ -20,6 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const now = systemClock.now();
   const mainNav: NavItem[] = [
     { href: "/dashboard", label: "Ringkasan", icon: <IconGrid /> },
+    { href: "/inbox", label: "Inbox", icon: <MessagesSquare size={18} aria-hidden="true" /> },
     { href: "/contacts", label: "Kontak", icon: <BookUser size={18} aria-hidden="true" /> },
   ];
   const adminNav: NavItem[] = [
@@ -29,7 +30,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   ];
 
   return (
-    <div className="grid min-h-screen grid-cols-[248px_minmax(0,1fr)] max-[860px]:grid-cols-[minmax(0,1fr)]">
+    <div className="grid min-h-screen grid-cols-[248px_minmax(0,1fr)] max-[860px]:grid-cols-[minmax(0,1fr)] max-[860px]:grid-rows-[auto_1fr]">
       <div className="bg-unisa-green-deep max-[860px]:sticky max-[860px]:top-0 max-[860px]:z-20">
       <aside className="sticky top-0 flex h-screen flex-col bg-unisa-green-deep text-white max-[860px]:z-20 max-[860px]:h-auto">
         <div className="border-b border-unisa-border bg-white px-6 py-5 max-[860px]:px-4 max-[860px]:py-3">
