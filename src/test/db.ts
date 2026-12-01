@@ -87,26 +87,44 @@ export function rowTracker() {
       return id;
     },
     async cleanup(order: string[]) {
+      // Tabel yang dicatat tetapi tidak ada di daftar pembersihan akan meninggalkan data uji di database.
+      const missed = Object.keys(created).filter((t) => created[t]!.length > 0 && !order.includes(t));
+      if (missed.length > 0) throw new Error(`rowTracker: tabel tidak ikut dibersihkan: ${missed.join(", ")}`);
       const admin = adminClient();
       for (const table of order) {
+        if (!/^[a-z_]+\.[a-z_]+$/.test(table)) throw new Error(`rowTracker: tulis nama "schema.tabel", bukan "${table}"`);
         const ids = created[table] ?? [];
         // Nama ditulis "schema.tabel", mis. "kontak.contacts".
         const [schema, name] = table.split(".") as [string, string];
-        if (ids.length > 0) await admin.schema(schema).from(name).delete().in("id", ids);
+        if (ids.length > 0) {
+          const { error } = await admin.schema(schema).from(name).delete().in("id", ids);
+          if (error) throw new Error(`rowTracker: gagal membersihkan ${table}: ${error.message}`);
+        }
         created[table] = [];
       }
     },
   };
 }
 
-/** Hapus semua user test (profil ikut terhapus lewat cascade). */
+/**
+ * Hapus semua user test (profil ikut terhapus lewat cascade) beserta catatan audit log yang dibuat
+ * oleh atau tentang user test itu, agar database bersama tidak menyimpan jejak test.
+ */
 export async function deleteTestUsers(): Promise<void> {
   const admin = adminClient();
+  const ids: string[] = [];
   for (let page = 1; ; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
     if (error) throw new Error(`listUsers gagal: ${error.message}`);
-    const testUsers = data.users.filter((u) => u.email?.endsWith(`@${TEST_EMAIL_DOMAIN}`));
-    for (const user of testUsers) await admin.auth.admin.deleteUser(user.id);
+    ids.push(...data.users.filter((u) => u.email?.endsWith(`@${TEST_EMAIL_DOMAIN}`)).map((u) => u.id));
     if (data.users.length < 200) break;
   }
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    for (const column of ["actor_id", "entity_id"] as const) {
+      const { error } = await admin.schema("sistem").from("audit_log").delete().in(column, chunk);
+      if (error) throw new Error(`audit log test gagal dibersihkan: ${error.message}`);
+    }
+  }
+  for (const id of ids) await admin.auth.admin.deleteUser(id);
 }

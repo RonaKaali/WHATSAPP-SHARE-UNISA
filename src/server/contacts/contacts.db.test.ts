@@ -14,7 +14,7 @@ import {
 } from "@/test/db";
 
 const rows = rowTracker();
-const CLEANUP_ORDER = ["contacts", "labels", "study_programs"];
+const CLEANUP_ORDER = ["kontak.contacts", "kontak.labels", "kontak.study_programs"];
 
 let admin: TestUser;
 let cs: TestUser;
@@ -367,6 +367,20 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
       const { data: found, error } = await csDb.schema("kontak").rpc("search_contacts", { p_query: data!.phone_e164.slice(-7) });
       assert.equal(error, null);
       assert.ok(found?.some((r: { id: string }) => r.id === ids.b));
+    });
+
+    it("potongan nomor yang diawali 0 tetap ditemukan, dan 0812… tetap dibaca sebagai nomor lokal", async () => {
+      // Acak agar tidak bentrok dengan test lain yang berjalan bersamaan; selalu ada potongan berawalan 0.
+      const d = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");
+      const mid = d(3), tail = d(5);
+      const phone = `+62812${mid}0${tail}`;
+      const { data: c, error } = await adminClient().schema("kontak").from("contacts").insert({ phone_e164: phone, name: "uji-kontak-nol", source: "manual" }).select("id").single();
+      assert.equal(error, null);
+      rows.track("kontak.contacts", c!.id);
+      for (const q of [`0${tail}`, `0812${mid}0`, `0812-${mid}0-${tail}`]) {
+        const { data: found } = await csDb.schema("kontak").rpc("search_contacts", { p_query: q });
+        assert.ok(found?.some((r: { id: string }) => r.id === c!.id), `tidak ditemukan dengan "${q}"`);
+      }
     });
 
     it("tanda % dan _ di kata pencarian diperlakukan sebagai huruf biasa", async () => {

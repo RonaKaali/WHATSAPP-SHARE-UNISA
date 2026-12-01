@@ -14,7 +14,8 @@ let accountId: string;
 let admin: TestUser, cs1: TestUser, cs2: TestUser;
 let adminDb: SupabaseClient, cs1Db: SupabaseClient, cs2Db: SupabaseClient;
 const phones: string[] = [];
-const clock = new FakeClock(new Date(Date.now() + 60_000));
+const testStart = new Date();
+const clock = new FakeClock(new Date(testStart.getTime() + 60_000));
 const sys = () => adminClient() as unknown as SystemDb;
 
 /** Percakapan baru dari pesan masuk `minutesAgo` menit lalu. */
@@ -57,6 +58,8 @@ describe.skipIf(!hasTestDb)("Inbox Staf CS", () => {
   afterAll(async () => {
     if (phones.length) await adminClient().schema("kontak").from("contacts").delete().in("phone_e164", phones);
     await adminClient().schema("pesan").from("whatsapp_accounts").delete().eq("id", accountId);
+    // Runner di test ini memakai Clock yang dimulai setelah testStart.
+    await adminClient().schema("sistem").from("runner_heartbeats").delete().gte("started_at", testStart.toISOString());
     await deleteTestUsers();
   });
 

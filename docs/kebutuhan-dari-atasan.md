@@ -81,6 +81,12 @@ Panduan lengkap: [`docs/setup-kirimdev.md`](setup-kirimdev.md).
 
 ### Temuan audit 1 Desember 2026 (perlu keputusan)
 
+- **1 Desember siang: data uji bocor ke produksi dan sudah dibersihkan.** Setelah pemisahan schema, test
+  sempat tidak membersihkan datanya (101 Kontak, 30 Program Studi "uji-prodi…", 15 label). Semua data uji
+  sudah dihapus atas persetujuan; database kini hanya berisi akun Admin UNISA, 7 Program Studi asli, dan
+  pengaturan. Test sekarang dicek tidak meninggalkan data, dan test yang menonaktifkan semua Admin lain
+  dilewati selama masih memakai database produksi. Akun lain yang dulu terlihat di menu Pengguna adalah akun
+  uji sementara (`@test.unisa-wa-hub.invalid`), bukan akun nyata.
 - **Test memakai database produksi.** Project Supabase test dan produksi saat ini sama. Test hanya menghapus
   datanya sendiri, jadi data asli aman, tetapi `audit_log` produksi berisi ±670 catatan dari akun uji.
   Usul: buat **project Supabase kedua khusus test** (paket gratis Supabase mengizinkan 2 project), pindahkan

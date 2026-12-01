@@ -1,6 +1,6 @@
 import { afterAll, describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { adminClient, createTestUser, deleteTestUsers, hasTestDb, signedInClient } from "@/test/db";
+import { TEST_EMAIL_DOMAIN, adminClient, createTestUser, deleteTestUsers, hasTestDb, signedInClient } from "@/test/db";
 
 async function profile(id: string) {
   const { data } = await adminClient().schema("pengguna").from("profiles").select("role, is_active, email").eq("id", id).single();
@@ -44,11 +44,18 @@ describe.skipIf(!hasTestDb)("aturan peran & status pengguna", () => {
     assert.equal((await profile(admin.id))?.role, "admin");
   });
 
-  it("perubahan yang membuat Admin aktif habis ditolak, bahkan lewat service role", async () => {
+  it("perubahan yang membuat Admin aktif habis ditolak, bahkan lewat service role", async (ctx) => {
     const service = adminClient();
+    // Skenario ini butuh hanya satu Admin aktif, jadi Admin lain harus dinonaktifkan sementara. Akun nyata
+    // TIDAK BOLEH ikut dinonaktifkan (pemiliknya bisa keluar dari aplikasi, atau terkunci bila test berhenti
+    // di tengah). Selama test memakai database produksi, skenario ini dilewati bila ada Admin nyata.
+    const { data: realAdmins } = await service
+      .schema("pengguna").from("profiles").select("id").eq("role", "admin").eq("is_active", true).not("email", "like", `%@${TEST_EMAIL_DOMAIN}`);
+    if ((realAdmins ?? []).length > 0) {
+      ctx.skip("Ada Admin nyata di database ini; jalankan di project Supabase khusus test.");
+      return;
+    }
     const lastAdmin = await createTestUser({ label: "admin-terakhir", role: "admin" });
-    // Nonaktifkan sementara Admin aktif lain (di database pengembangan bisa ada akun nyata),
-    // lalu SELALU pulihkan, apa pun hasil test.
     const { data: others } = await service
       .schema("pengguna").from("profiles").select("id").eq("role", "admin").eq("is_active", true).neq("id", lastAdmin.id);
     const otherIds = (others ?? []).map((r) => r.id);

@@ -3,7 +3,7 @@
 Sumber kebenaran skema adalah berkas migrasi di `supabase/migrations/` (diterapkan berurutan).
 Dokumen ini merangkumnya. Istilah mengikuti [GLOSSARY.md](../GLOSSARY.md).
 
-Status: sampai **Fase 9** (migrasi `0001`–`0018`).
+Status: sampai **Fase 9** (migrasi `0001`–`0019`).
 
 ## Schema per bidang
 
