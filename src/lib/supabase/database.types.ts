@@ -775,6 +775,60 @@ export type Database = {
   }
   sistem: {
     Tables: {
+      ai_runs: {
+        Row: {
+          completion_tokens: number
+          confidence: number | null
+          conversation_id: string | null
+          cost: number | null
+          created_at: string
+          created_by: string | null
+          error: string | null
+          handover_reason: string | null
+          id: string
+          intent: string | null
+          is_playground: boolean
+          latency_ms: number
+          model: string
+          outcome: string
+          prompt_tokens: number
+        }
+        Insert: {
+          completion_tokens?: number
+          confidence?: number | null
+          conversation_id?: string | null
+          cost?: number | null
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          handover_reason?: string | null
+          id?: string
+          intent?: string | null
+          is_playground?: boolean
+          latency_ms?: number
+          model: string
+          outcome: string
+          prompt_tokens?: number
+        }
+        Update: {
+          completion_tokens?: number
+          confidence?: number | null
+          conversation_id?: string | null
+          cost?: number | null
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          handover_reason?: string | null
+          id?: string
+          intent?: string | null
+          is_playground?: boolean
+          latency_ms?: number
+          model?: string
+          outcome?: string
+          prompt_tokens?: number
+        }
+        Relationships: []
+      }
       ai_settings: {
         Row: {
           attribution_days: number
@@ -853,6 +907,36 @@ export type Database = {
         }
         Relationships: []
       }
+      faqs: {
+        Row: {
+          answer: string
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          question: string
+          updated_at: string
+        }
+        Insert: {
+          answer: string
+          category: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          question: string
+          updated_at?: string
+        }
+        Update: {
+          answer?: string
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          question?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       jobs: {
         Row: {
           attempts: number
@@ -894,6 +978,33 @@ export type Database = {
           run_at?: string
           status?: string
           type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      knowledge_notes: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_active: boolean
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          title?: string
           updated_at?: string
         }
         Relationships: []

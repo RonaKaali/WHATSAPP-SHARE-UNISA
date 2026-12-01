@@ -1,4 +1,4 @@
-import { BookUser, CalendarDays, FileText, GraduationCap, Megaphone, MessagesSquare, Search, Tag } from "lucide-react";
+import { BookUser, Bot, CalendarDays, FileText, GraduationCap, Megaphone, MessagesSquare, Search, Tag } from "lucide-react";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { SidebarNav, type NavItem } from "@/components/sidebar";
 import { IconGrid, IconLogout, IconUsers } from "@/components/icons";
@@ -25,7 +25,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   ];
   const adminNav: NavItem[] = [
     { href: "/campaigns", label: "Kampanye", icon: <Megaphone size={18} aria-hidden="true" /> },
-    { href: "/knowledge", label: "Program Studi", icon: <GraduationCap size={18} aria-hidden="true" /> },
+    { href: "/knowledge", label: "Knowledge Base", icon: <GraduationCap size={18} aria-hidden="true" /> },
+    { href: "/settings/ai", label: "Pengaturan AI", icon: <Bot size={18} aria-hidden="true" /> },
     { href: "/templates", label: "Template", icon: <FileText size={18} aria-hidden="true" /> },
     { href: "/labels", label: "Label", icon: <Tag size={18} aria-hidden="true" /> },
     { href: "/admin/users", label: "Pengguna", icon: <IconUsers /> },

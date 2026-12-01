@@ -3,7 +3,7 @@
 Sumber kebenaran skema adalah berkas migrasi di `supabase/migrations/` (diterapkan berurutan).
 Dokumen ini merangkumnya. Istilah mengikuti [GLOSSARY.md](../GLOSSARY.md).
 
-Status: sampai **Fase 10** (migrasi `0001`–`0021`).
+Status: sampai **Fase 11** (migrasi `0001`–`0022`).
 
 ## Schema per bidang
 
@@ -16,7 +16,7 @@ berisi fungsi bawaan Supabase.
 | `kontak` | `contacts`, `contact_labels`, `labels`, `consent_events`, `study_programs`; fungsi `search_contacts`, `import_contacts`, `delete_contact_permanently` | Ya |
 | `pesan` | `whatsapp_accounts`, `conversations`, `messages`, `templates`; fungsi Inbox, webhook pesan, sinkron Template, Kata Kunci Berhenti | Ya |
 | `kampanye` | `campaigns`, `campaign_recipients`; fungsi susun, kirim, kontrol, dan pantau Kampanye | Ya |
-| `sistem` | `jobs`, `webhook_events`, `runner_heartbeats`, `audit_log`, `ai_settings`, `rate_buckets`, `_migrations`; fungsi `claim_jobs`, `record_webhook_event`, `take_send_tokens` | Ya (hanya `service_role` dan Admin yang punya akses) |
+| `sistem` | `jobs`, `webhook_events`, `runner_heartbeats`, `audit_log`, `ai_settings`, `rate_buckets`, `faqs`, `knowledge_notes`, `ai_runs`, `_migrations`; fungsi `claim_jobs`, `record_webhook_event`, `take_send_tokens` | Ya (hanya `service_role` dan Admin yang punya akses) |
 | `private` | Fungsi pembantu RLS dan trigger | Tidak |
 
 "Dibuka ke API" berarti schema terdaftar di **Exposed schemas** (Supabase → Data API) agar aplikasi bisa
@@ -201,6 +201,15 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
   dihapus permanen); selama berjalan, angka dihitung langsung (`campaign_progress`).
 - Balasan Kontak dalam `attribution_days` setelah pesan Kampanye mengisi `replied_at` dan
   `conversations.attributed_campaign_id` (Atribusi Kampanye).
+
+**Knowledge Base & AI** (Fase 11)
+- `faqs` (kategori: pmb, biaya, beasiswa, daftar_ulang, orientasi, umum) dan `knowledge_notes`: hanya Admin
+  (baca/tulis). Hanya item `is_active` yang masuk konteks AI; begitu juga Program Studi aktif beserta
+  `ai_description`.
+- `ai_runs`: satu baris per panggilan AI (model, token, biaya dari `usage.cost` OpenRouter, durasi, intent,
+  keyakinan, hasil `replied`/`handover`/`opt_out`/`error`, alasan Pengalihan, `is_playground`). Tanpa isi pesan
+  atau data Kontak. Ditulis hanya oleh sistem; Admin membaca.
+- `ai_settings.registration_url` wajib `https://`; `model` berformat ID OpenRouter (mis. `openai/gpt-4o-mini`).
 
 **Persetujuan** (`guard_contact_change`, `record_consent_event`)
 - `opted_in` (Setuju) wajib punya `consent_at` dan `consent_source`.

@@ -15,6 +15,7 @@ export type StudyProgramRow = {
   faculty: string;
   isActive: boolean;
   contactCount: number;
+  aiDescription: string;
 };
 
 export function StudyProgramsTable({ rows }: { rows: StudyProgramRow[] }) {
@@ -65,7 +66,12 @@ export function StudyProgramsTable({ rows }: { rows: StudyProgramRow[] }) {
                     <TableCell className="w-20">
                       <span className="rounded-md bg-unisa-canvas px-2 py-1 text-xs font-bold">{row.level}</span>
                     </TableCell>
-                    <TableCell className="font-semibold">{row.name}</TableCell>
+                    <TableCell>
+                      <span className="font-semibold">{row.name}</span>
+                      <span className={`block text-xs ${row.aiDescription.trim() ? "text-unisa-muted" : "text-[#8a6d14]"}`}>
+                        {row.aiDescription.trim() ? "Ada deskripsi untuk AI" : "Belum ada deskripsi untuk AI"}
+                      </span>
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{row.contactCount.toLocaleString("id-ID")}</TableCell>
                     <TableCell>
                       <Badge variant={row.isActive ? "secondary" : "outline"}>{row.isActive ? "Aktif" : "Nonaktif"}</Badge>

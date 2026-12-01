@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/server/auth/current-user";
 import { isUuid, parseStudyProgram, studyProgramSaveErrorMessage } from "@/domain/contacts";
 
+const AI_DESCRIPTION_MAX = 2000;
+
 export type ActionResult = { ok: true; message: string } | { ok: false; error: string };
 export type StudyProgramFormState = { result: ActionResult | null };
 
@@ -21,13 +23,16 @@ export async function saveStudyProgram(_prev: StudyProgramFormState, formData: F
   const parsed = parseStudyProgram({ name: text(formData, "name"), level: text(formData, "level"), faculty: text(formData, "faculty") });
   if (!parsed.ok) return { result: { ok: false, error: parsed.error } };
 
+  const aiDescription = text(formData, "ai_description").trim();
+  if (aiDescription.length > AI_DESCRIPTION_MAX) return { result: { ok: false, error: `Deskripsi untuk AI paling panjang ${AI_DESCRIPTION_MAX.toLocaleString("id-ID")} karakter.` } };
+
   const supabase = await createClient();
   const { name, level, faculty } = parsed.value;
   if (id === "") {
-    const { error } = await supabase.schema("kontak").from("study_programs").insert({ name, level, faculty });
+    const { error } = await supabase.schema("kontak").from("study_programs").insert({ name, level, faculty, ai_description: aiDescription });
     if (error) return { result: { ok: false, error: studyProgramSaveErrorMessage(error) } };
   } else {
-    const { data, error } = await supabase.schema("kontak").from("study_programs").update({ name, level, faculty }).eq("id", id).select("id");
+    const { data, error } = await supabase.schema("kontak").from("study_programs").update({ name, level, faculty, ai_description: aiDescription }).eq("id", id).select("id");
     if (error) return { result: { ok: false, error: studyProgramSaveErrorMessage(error) } };
     if (data.length === 0) return { result: { ok: false, error: "Program Studi tidak ditemukan." } };
   }

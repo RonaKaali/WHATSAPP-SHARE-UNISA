@@ -295,15 +295,17 @@ Knowledge Base (deskripsi Program Studi, FAQ per kategori, catatan) dan pengatur
 
 ### Acceptance criteria
 
-- [ ] Tabel `faqs`, `knowledge_notes`, `ai_settings` (satu baris default), `ai_runs`
-- [ ] CRUD FAQ & catatan dengan status aktif; item nonaktif tidak masuk konteks AI (test)
-- [ ] Link Pendaftaran divalidasi sebagai URL `https://`
-- [ ] Adaptor OpenRouter (implementasi sungguhan): timeout 20 detik, 2 retry untuk 429/5xx/timeout, 401/402 tidak di-retry
-- [ ] Penyusun konteks teruji: instruksi sistem tetap, Gaya Bahasa AI, Knowledge Base aktif, Brief Kampanye, data Kontak, riwayat terbatas; pesan Kontak selalu sebagai pesan `user`
-- [ ] Validasi output JSON (`reply`, `intent`, `confidence`, `needs_handover`, `handover_reason`); tidak valid → `error`
-- [ ] Mesin keputusan teruji per intent: `registration_interest` (link disisipkan sistem; kosong → alihkan), `human_request` / `complaint` / `personal_data` / `needs_handover` / confidence < ambang → alihkan, `opt_out` → Berhenti Berlangganan, lainnya → balas
-- [ ] Uji coba: pilih "sebagai Kontak" dan "konteks Kampanye"; tampilkan balasan, intent, confidence, keputusan, token, biaya; tidak mengirim WhatsApp; `ai_runs.is_playground = true`
-- [ ] Token & biaya dicatat dari field `usage` respons
+_Selesai dibangun dan teruji (migrasi 0022; 22 test unit baru, 6 test database baru, 24 cek uji browser dengan OpenRouter tiruan). `faqs`, `knowledge_notes`, `ai_runs` disimpan di schema `sistem` bersama `ai_settings` (dibuat Fase 9). Menu: Knowledge Base (tab Program Studi, FAQ, Catatan), Pengaturan AI, Uji coba AI. AI sungguhan menunggu API key OpenRouter dan pilihan model (lihat `docs/kebutuhan-dari-atasan.md`)._
+
+- [x] Tabel `faqs`, `knowledge_notes`, `ai_settings` (satu baris default), `ai_runs`
+- [x] CRUD FAQ & catatan dengan status aktif; item nonaktif tidak masuk konteks AI (test)
+- [x] Link Pendaftaran divalidasi sebagai URL `https://`
+- [x] Adaptor OpenRouter (implementasi sungguhan): timeout 20 detik, 2 retry untuk 429/5xx/timeout, 401/402 tidak di-retry
+- [x] Penyusun konteks teruji: instruksi sistem tetap, Gaya Bahasa AI, Knowledge Base aktif, Brief Kampanye, data Kontak, riwayat terbatas; pesan Kontak selalu sebagai pesan `user`
+- [x] Validasi output JSON (`reply`, `intent`, `confidence`, `needs_handover`, `handover_reason`); tidak valid → `error`
+- [x] Mesin keputusan teruji per intent: `registration_interest` (link disisipkan sistem; kosong → alihkan), `human_request` / `complaint` / `personal_data` / `needs_handover` / confidence < ambang → alihkan, `opt_out` → Berhenti Berlangganan, lainnya → balas _(kalimat yang memuat link buatan AI dibuang; urutan: opt_out → minta staf/keluhan/data pribadi → needs_handover → ragu → Minat Mendaftar → balas)_
+- [x] Uji coba: pilih "sebagai Kontak" dan "konteks Kampanye"; tampilkan balasan, intent, confidence, keputusan, token, biaya; tidak mengirim WhatsApp; `ai_runs.is_playground = true`
+- [x] Token & biaya dicatat dari field `usage` respons
 
 ---
 

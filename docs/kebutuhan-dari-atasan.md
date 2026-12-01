@@ -4,7 +4,7 @@ Daftar hal yang harus disediakan atasan/UNISA, dan apa yang dilakukan tim setela
 Centang saat sudah diterima atau dipasang. **Nilai rahasia (API key, secret, password) tidak ditulis di
 file ini, tidak dikirim lewat chat, dan tidak di-commit ke Git.**
 
-Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8, Fase 9–10).
+Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8, Fase 9–11).
 
 ## A. Yang diminta ke atasan
 
@@ -65,7 +65,7 @@ Panduan lengkap: [`docs/setup-kirimdev.md`](setup-kirimdev.md).
 | `KIRIMDEV_API_KEY` | API key Kirimdev | **Menunggu atasan** |
 | `KIRIMDEV_WEBHOOK_SECRETS` | `initial_secret` dari langganan webhook | **Menunggu atasan** |
 | `JOB_RUNNER_SECRET` | Dibuat sendiri (langkah 1 panduan) | Bisa dibuat kapan saja |
-| `OPENROUTER_API_KEY` | API key OpenRouter | **Menunggu atasan** |
+| `OPENROUTER_API_KEY` | API key OpenRouter (Fase 11) | **Menunggu atasan** |
 
 ### Secret GitHub Actions (Settings → Secrets and variables → Actions)
 
@@ -188,6 +188,38 @@ Yang kamu lakukan setelah menerima:
 Belum bisa dipastikan tanpa key asli (ADR 0006): apakah respons kirim Kirimdev langsung memuat ID WhatsApp
 (`wamid`). Aplikasi sudah menangani keduanya: dengan atau tanpa `wamid`, status dicocokkan lewat ID Kirimdev.
 
+### Fase 11 — Knowledge Base & Uji AI (selesai dibangun, menunggu atasan)
+
+Yang sudah jalan: menu **Knowledge Base** dengan tab **Program Studi** (kini ada "Deskripsi untuk AI" per
+Program Studi), **FAQ** per kategori (PMB, Biaya, Beasiswa, Daftar ulang, Orientasi, Umum), dan **Catatan**.
+Semua bisa diaktifkan/nonaktifkan; yang nonaktif tidak dipakai AI. Menu **Pengaturan AI**: balas otomatis
+nyala/mati, model AI, ambang keyakinan, Gaya Bahasa AI, Link Pendaftaran (wajib https://), Kata Kunci Berhenti
+dan pesan konfirmasinya, laju kirim, batas harian, masa atribusi, jeda gabung pesan. Halaman **Uji coba AI**:
+Admin menulis pesan sebagai Kontak (bisa memakai data Kontak sungguhan dan konteks Kampanye) dan melihat
+balasan, klasifikasi, keyakinan, keputusan (balas / alihkan ke staf / Berhenti Berlangganan), token, biaya,
+dan durasi, tanpa mengirim WhatsApp. Setiap panggilan AI dicatat untuk pemantauan biaya.
+
+Aturan keamanan AI yang tidak bisa diubah Admin: hanya menyebut fakta dari Knowledge Base, mengabaikan perintah
+dari isi pesan Kontak, tidak menyebut data Kontak lain, tidak menebak data pribadi (dialihkan ke staf), dan
+tidak menulis link sendiri (Link Pendaftaran selalu dari pengaturan).
+
+Dibutuhkan dari atasan:
+- **API key OpenRouter** (format `sk-or-…`) dan **saldo kredit** di akun OpenRouter. Rahasia.
+- **Model AI** yang dipakai dan **batas biaya bulanan** (atur juga batas kredit di dashboard OpenRouter).
+- **Isi Knowledge Base**: deskripsi tiap Program Studi, FAQ (biaya, jadwal, syarat, beasiswa, daftar ulang,
+  orientasi), catatan penting (jadwal gelombang, alamat, kontak bagian keuangan).
+- **Link Pendaftaran** PMB online resmi (https://…).
+- **Gaya Bahasa AI**: sapaan (mis. "Kak"), nada, dan hal yang tidak boleh dijawab.
+
+Yang kamu lakukan setelah menerima:
+1. Isi `OPENROUTER_API_KEY` di Vercel (Production), lalu Redeploy.
+2. Buka **Pengaturan AI**: isi model, Link Pendaftaran, Gaya Bahasa. Biarkan "Balas otomatis" **mati** dulu.
+3. Isi Knowledge Base, lalu uji di **Uji coba AI** dengan pertanyaan umum calon mahasiswa. Bila AI sering
+   mengalihkan ke staf karena "AI meminta staf menjawab", berarti informasinya belum ada di Knowledge Base.
+4. "Balas otomatis" baru dipakai di Fase 12.
+
+Catatan: biaya dari OpenRouter dilaporkan dalam kredit OpenRouter (ditampilkan sebagai US$).
+
 ## D. Status fase
 
 | Fase | Bisa dikerjakan sekarang? | Butuh dari atasan untuk aktif |
@@ -199,7 +231,7 @@ Belum bisa dipastikan tanpa key asli (ADR 0006): apakah respons kirim Kirimdev l
 | 8 Penghapusan Data Kontak | **Ya, penuh** | — |
 | 9 Kampanye: Susun & Uji | **Selesai dibangun & teruji** (Kirim Uji aktif setelah Kirimdev) | Kirimdev, Template, nomor internal untuk Kirim Uji |
 | 10 Kampanye: Kirim & Pantau | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | Kirimdev (+ event `message.sent`), Template, cron runner, verifikasi bisnis Meta, pembayaran Meta |
-| 11 Knowledge Base & Uji AI | Ya (halaman uji AI butuh key) | OpenRouter, isi Knowledge Base |
+| 11 Knowledge Base & Uji AI | **Selesai dibangun & teruji** (dengan OpenRouter tiruan); Knowledge Base bisa diisi sekarang | API key OpenRouter, model, isi Knowledge Base, Link Pendaftaran |
 | 12 Balasan AI Otomatis | Dibangun dengan AI palsu | OpenRouter, Kirimdev |
 | 13 Dashboard & Pemantauan | Ya | — |
 | 14 Produksi & VPS | Sebagian | VPS, domain |

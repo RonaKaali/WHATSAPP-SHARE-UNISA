@@ -6,11 +6,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/native-select";
+import { Textarea } from "@/components/textarea";
 import { Notice } from "@/components/notice";
 import { STUDY_PROGRAM_LEVELS } from "@/domain/contacts";
 import { saveStudyProgram, type StudyProgramFormState } from "./actions";
 
-type Program = { id: string; name: string; level: string; faculty: string };
+type Program = { id: string; name: string; level: string; faculty: string; aiDescription: string };
 
 /** Tanpa `program`: tambah baru. Dengan `program`: ubah. */
 export function StudyProgramDialog({ program }: { program?: Program }) {
@@ -35,7 +36,7 @@ export function StudyProgramDialog({ program }: { program?: Program }) {
       <DialogTrigger render={<Button variant={editing ? "outline" : "default"} size={editing ? "sm" : "default"} />}>
         {editing ? "Ubah" : "Tambah Program Studi"}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{editing ? "Ubah Program Studi" : "Tambah Program Studi"}</DialogTitle>
           <DialogDescription>Program Studi dipakai untuk mengelompokkan Kontak dan menargetkan Kampanye.</DialogDescription>
@@ -60,6 +61,21 @@ export function StudyProgramDialog({ program }: { program?: Program }) {
           <div className="grid gap-1.5">
             <Label htmlFor="program-faculty">Fakultas (opsional)</Label>
             <Input id="program-faculty" name="faculty" maxLength={120} defaultValue={program?.faculty} autoComplete="off" />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="program-ai">Deskripsi untuk AI (opsional)</Label>
+            <Textarea
+              id="program-ai"
+              name="ai_description"
+              rows={5}
+              maxLength={2000}
+              defaultValue={program?.aiDescription}
+              aria-describedby="program-ai-hint"
+              placeholder="mis. Lama studi 4 tahun, akreditasi Baik Sekali, prospek kerja di rumah sakit dan puskesmas."
+            />
+            <p id="program-ai-hint" className="text-xs text-unisa-muted">
+              AI hanya menyebut fakta yang tertulis di sini, di FAQ, atau di Catatan.
+            </p>
           </div>
           <DialogFooter>
             <Button type="submit" disabled={pending}>
