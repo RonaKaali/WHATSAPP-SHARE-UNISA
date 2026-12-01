@@ -70,6 +70,11 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
     if ((data as { status?: string } | null)?.status === "unknown_account") {
       return finish("ignored", `phone_number_id ${message.phoneNumberId} belum terdaftar di whatsapp_accounts.`);
     }
+    // Kata Kunci Berhenti: dicek juga saat pesan duplikat, agar job yang diulang tetap menyelesaikannya.
+    if (message.type === "text") {
+      const { error: stopError } = await db.rpc("apply_stop_keyword", { p_wamid: message.wamid });
+      if (stopError) throw new Error(`Kata Kunci Berhenti gagal diproses: ${stopError.message}`);
+    }
   }
   if (skipped.length === parsed.messages.length) return finish("ignored", skipped.join("; "));
   return finish("processed", skipped.length > 0 ? skipped.join("; ") : null);

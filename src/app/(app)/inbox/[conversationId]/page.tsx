@@ -120,6 +120,7 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
                         {!m.body && label ? <p className={inbound ? "text-unisa-muted" : "text-white/80"}>Isi {label.toLowerCase()} belum bisa ditampilkan.</p> : null}
                         <span className={`mt-0.5 flex items-center justify-end gap-1.5 text-[11px] tabular-nums ${inbound ? "text-unisa-muted" : "text-white/80"}`}>
                           {!inbound && m.sentByName ? <span>{m.sentByName}</span> : null}
+                          {!inbound && m.sender === "system" ? <span>Otomatis</span> : null}
                           <time dateTime={m.at}>{messageTime(m.at)}</time>
                           <StatusMark m={m} />
                         </span>

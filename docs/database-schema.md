@@ -150,6 +150,15 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
   `release_conversations_of_inactive_user`).
 - `messages.idempotency_key` unik; balasan selalu disimpan lebih dulu sebelum dikirim, jadi retry tidak mengirim dua kali.
 
+**Kampanye** (Fase 9)
+- `ai_settings`: satu baris pengaturan (Kata Kunci Berhenti, teks konfirmasi, batas harian, laju kirim, dll.).
+  Semua pengguna aktif membaca; hanya Admin mengubah.
+- `campaigns`: hanya Admin (baca/buat/ubah); hanya draft yang bisa dihapus; status hanya diubah sistem.
+  Setelah status bukan `draft`/`scheduled`, jenis, Template, `variable_mapping`, dan `audience_filter` tidak bisa
+  diubah (trigger `guard_campaign_change`, `P0001`).
+- `campaign_recipients`: unik per (campaign, contact); ikut terhapus saat Kontak dihapus permanen.
+- Kata Kunci Berhenti: pesan utuh, tanpa beda huruf besar/kecil dan spasi tepi. "stop dulu ya" bukan kata kunci.
+
 **Persetujuan** (`guard_contact_change`, `record_consent_event`)
 - `opted_in` (Setuju) wajib punya `consent_at` dan `consent_source`.
 - `opted_out` (Berhenti Berlangganan) wajib bertanggal; bila kosong, diisi waktu sekarang.
@@ -181,6 +190,9 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 | `public.prepare_resend(message_id)` | Fase 7: pesan gagal kembali `pending` dengan kunci baru (Kirim ulang) | Pemegang Percakapan atau Admin |
 | `public.apply_message_status(wamid, status, error_code)` | Fase 7: status pesan per `wamid` sebagai state machine (pending < sent < delivered < read; tidak mundur) | Hanya `service_role` |
 | `public.staff_names(ids)` | Fase 7: nama tampilan staf untuk "Dipegang …" dan pengirim balasan (Staf CS tidak bisa membaca profil staf lain) | `security definer`, hanya pengguna aktif; tanpa email/peran |
+| `public.campaign_audience_preview(kind, filter, sample_limit)` | Fase 9: jumlah Kontak cocok, penerima, dikecualikan per alasan (Berhenti Berlangganan / Belum ada Persetujuan), dan Kontak contoh. Filter: AND antar kriteria, OR di dalam kriteria | `security invoker`, hanya Admin (`42501`) |
+| `private.audience_contacts(filter)`, `private.campaign_exclusion(kind, consent)` | Fase 9: evaluasi Filter Audiens & aturan Persetujuan (dipakai ulang saat penerima dibekukan di Fase 10) | Skema `private` |
+| `public.apply_stop_keyword(wamid)` | Fase 9: Kata Kunci Berhenti → `opted_out` (sumber "Kata Kunci Berhenti", tercatat di `consent_events`) + satu konfirmasi (`sender = system`) diantrikan lewat job `send_message`; aman dipanggil ulang | Hanya `service_role` |
 | `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |
 | `private.guard_profile_change()`, `private.audit_profile_change()` | Aturan & audit peran pengguna | Trigger saja |
 | `private.guard_contact_change()`, `private.record_consent_event()` | Aturan & riwayat Persetujuan | Trigger saja |

@@ -17,6 +17,55 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_settings: {
+        Row: {
+          attribution_days: number
+          auto_reply_enabled: boolean
+          confidence_threshold: number
+          daily_recipient_warning: number
+          debounce_seconds: number
+          id: boolean
+          model: string
+          registration_url: string | null
+          send_rate_per_minute: number
+          stop_confirmation_text: string
+          stop_keywords: string[]
+          style_instructions: string
+          updated_at: string
+        }
+        Insert: {
+          attribution_days?: number
+          auto_reply_enabled?: boolean
+          confidence_threshold?: number
+          daily_recipient_warning?: number
+          debounce_seconds?: number
+          id?: boolean
+          model?: string
+          registration_url?: string | null
+          send_rate_per_minute?: number
+          stop_confirmation_text?: string
+          stop_keywords?: string[]
+          style_instructions?: string
+          updated_at?: string
+        }
+        Update: {
+          attribution_days?: number
+          auto_reply_enabled?: boolean
+          confidence_threshold?: number
+          daily_recipient_warning?: number
+          debounce_seconds?: number
+          id?: boolean
+          model?: string
+          registration_url?: string | null
+          send_rate_per_minute?: number
+          stop_confirmation_text?: string
+          stop_keywords?: string[]
+          style_instructions?: string
+          updated_at?: string
+        }
+        Relationships: [
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -46,6 +95,156 @@ export type Database = {
           note?: string
         }
         Relationships: []
+      }
+      campaign_recipients: {
+        Row: {
+          campaign_id: string
+          contact_id: string
+          created_at: string
+          delivered_at: string | null
+          error_code: string | null
+          error_message: string | null
+          failed_at: string | null
+          id: string
+          idempotency_key: string
+          queued_at: string | null
+          read_at: string | null
+          replied_at: string | null
+          resolved_params: Json
+          retryable: boolean
+          sent_at: string | null
+          status: string
+          wamid: string | null
+        }
+        Insert: {
+          campaign_id: string
+          contact_id: string
+          created_at?: string
+          delivered_at?: string | null
+          error_code?: string | null
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          idempotency_key?: string
+          queued_at?: string | null
+          read_at?: string | null
+          replied_at?: string | null
+          resolved_params?: Json
+          retryable?: boolean
+          sent_at?: string | null
+          status?: string
+          wamid?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          contact_id?: string
+          created_at?: string
+          delivered_at?: string | null
+          error_code?: string | null
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          idempotency_key?: string
+          queued_at?: string | null
+          read_at?: string | null
+          replied_at?: string | null
+          resolved_params?: Json
+          retryable?: boolean
+          sent_at?: string | null
+          status?: string
+          wamid?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_recipients_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaigns: {
+        Row: {
+          ai_brief: string
+          audience_filter: Json
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          name: string
+          paused_reason: string | null
+          scheduled_at: string | null
+          started_at: string | null
+          stats: Json | null
+          status: string
+          template_id: string | null
+          test_numbers: string[]
+          updated_at: string
+          variable_mapping: Json
+        }
+        Insert: {
+          ai_brief?: string
+          audience_filter?: Json
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          name: string
+          paused_reason?: string | null
+          scheduled_at?: string | null
+          started_at?: string | null
+          stats?: Json | null
+          status?: string
+          template_id?: string | null
+          test_numbers?: string[]
+          updated_at?: string
+          variable_mapping?: Json
+        }
+        Update: {
+          ai_brief?: string
+          audience_filter?: Json
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          paused_reason?: string | null
+          scheduled_at?: string | null
+          started_at?: string | null
+          stats?: Json | null
+          status?: string
+          template_id?: string | null
+          test_numbers?: string[]
+          updated_at?: string
+          variable_mapping?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaigns_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaigns_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "templates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       consent_events: {
         Row: {
@@ -586,9 +785,17 @@ export type Database = {
         Args: { p_error_code: string | null; p_status: string; p_wamid: string }
         Returns: boolean
       }
+      apply_stop_keyword: {
+        Args: { p_wamid: string }
+        Returns: Json
+      }
       apply_template_sync: {
         Args: { p_account_id: string; p_synced_at: string; p_templates: Json }
         Returns: undefined
+      }
+      campaign_audience_preview: {
+        Args: { p_filter: Json; p_kind: string; p_sample_limit?: number }
+        Returns: Json
       }
       claim_conversation: {
         Args: { p_conversation_id: string }

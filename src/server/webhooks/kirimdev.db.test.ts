@@ -245,4 +245,93 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
       assert.deepEqual(final, { status: "failed", attempts: 3, last_error: "Kirimdev sedang gangguan" });
     });
   });
+
+  describe("Kata Kunci Berhenti", () => {
+    const replyIds: string[] = [];
+    afterAll(async () => {
+      if (replyIds.length) await adminClient().from("jobs").delete().in("payload->>message_id", replyIds);
+    });
+
+    /** Kirim pesan teks dari nomor baru lewat webhook, proses event-nya, dan kembalikan Kontak + Percakapan. */
+    async function inbound(body: string, opts: { consent?: "opted_in" } = {}) {
+      const phone = testPhone();
+      phones.push(phone);
+      if (opts.consent) {
+        await adminClient().from("contacts").insert({
+          phone_e164: phone,
+          name: "Kontak Setuju",
+          source: "manual",
+          consent_status: "opted_in",
+          consent_at: new Date(testStart.getTime() - 86_400_000).toISOString(),
+          consent_source: "Formulir PMB online",
+        });
+      }
+      const wamid = `wamid.uji.${crypto.randomUUID()}`;
+      await deliver(textEvent(digits(phone), wamid, body), { eventId: wamid });
+      const event = await eventByKey(`message.received:${wamid}`);
+      await processEvent(event!.id);
+      const { data: contact } = await adminClient().from("contacts").select("id, consent_status, consent_source").eq("phone_e164", phone).single();
+      const { data: conv } = await adminClient().from("conversations").select("id, unanswered_since").eq("contact_id", contact!.id).single();
+      const { data: replies } = await adminClient()
+        .from("messages")
+        .select("id, sender, status, body, idempotency_key")
+        .eq("conversation_id", conv!.id)
+        .eq("direction", "outbound");
+      replyIds.push(...(replies ?? []).map((r) => r.id));
+      const { data: events } = await adminClient().from("consent_events").select("status, source").eq("contact_id", contact!.id);
+      return { phone, wamid, contact: contact!, conv: conv!, replies: replies ?? [], events: events ?? [] };
+    }
+
+    it('"stop" → Berhenti Berlangganan, riwayat Persetujuan, satu konfirmasi diantrikan, tidak masuk antrian staf', async () => {
+      const r = await inbound("stop", { consent: "opted_in" });
+      assert.equal(r.contact.consent_status, "opted_out");
+      assert.equal(r.contact.consent_source, "Kata Kunci Berhenti");
+      assert.ok(r.events.some((e) => e.status === "opted_out" && e.source === "Kata Kunci Berhenti"));
+      assert.equal(r.replies.length, 1);
+      assert.equal(r.replies[0]!.sender, "system");
+      assert.equal(r.replies[0]!.status, "pending");
+      assert.ok(r.replies[0]!.idempotency_key, "kunci idempotensi disimpan sebelum dikirim");
+      assert.equal(r.conv.unanswered_since, null);
+      const { data: jobs } = await adminClient().from("jobs").select("status").eq("type", "send_message").eq("payload->>message_id", r.replies[0]!.id);
+      assert.deepEqual(jobs, [{ status: "pending" }]);
+    });
+
+    it('" BERHENTI " dengan spasi tepi dan huruf besar → Berhenti Berlangganan', async () => {
+      const r = await inbound("  BERHENTI \n");
+      assert.equal(r.contact.consent_status, "opted_out");
+      assert.equal(r.replies.length, 1);
+    });
+
+    it('"stop dulu ya" bukan Kata Kunci Berhenti', async () => {
+      const r = await inbound("stop dulu ya", { consent: "opted_in" });
+      assert.equal(r.contact.consent_status, "opted_in");
+      assert.equal(r.replies.length, 0);
+      assert.notEqual(r.conv.unanswered_since, null, "tetap menunggu dibalas staf");
+    });
+
+    it("diproses ulang (job diulang) → tetap satu konfirmasi dan satu riwayat Persetujuan", async () => {
+      const r = await inbound("Stop");
+      const again = await adminClient().rpc("apply_stop_keyword", { p_wamid: r.wamid });
+      assert.equal(again.error, null);
+      assert.equal((again.data as { changed: boolean }).changed, false);
+      const { count: replies } = await adminClient()
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("conversation_id", r.conv.id)
+        .eq("direction", "outbound");
+      assert.equal(replies, 1);
+      const { count: events } = await adminClient()
+        .from("consent_events")
+        .select("id", { count: "exact", head: true })
+        .eq("contact_id", r.contact.id)
+        .eq("status", "opted_out");
+      assert.equal(events, 1);
+    });
+
+    it("hanya service role yang boleh memanggil apply_stop_keyword", async () => {
+      const { anonClient } = await import("@/test/db");
+      const { error } = await anonClient().rpc("apply_stop_keyword", { p_wamid: "wamid.apa.saja" });
+      assert.ok(error);
+    });
+  });
 });

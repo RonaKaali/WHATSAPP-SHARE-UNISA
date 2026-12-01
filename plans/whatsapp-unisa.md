@@ -242,16 +242,18 @@ Admin menghapus permanen sebuah Kontak beserta Percakapan, pesan, dan data terka
 
 ### Acceptance criteria
 
-- [ ] Tabel `campaigns` dan `campaign_recipients` (unik campaign + contact)
-- [ ] Draft tersimpan dan bisa dilanjutkan
-- [ ] Pemetaan variabel wajib lengkap; teks pengganti dipakai bila field Kontak kosong (test)
-- [ ] Filter Audiens: AND antar kriteria, OR di dalam satu kriteria (test); jumlah penerima diperbarui saat filter berubah
-- [ ] Aturan Persetujuan (test): Kampanye Promosi hanya `opted_in`; Kampanye Informasi semua kecuali `opted_out`
-- [ ] Pratinjau render untuk Kontak contoh + jumlah dikecualikan per alasan
-- [ ] Kampanye tanpa penerima atau variabel belum lengkap tidak bisa dikirim (test)
-- [ ] Peringatan bila penerima > `daily_recipient_warning`, dan bila Kampanye Informasi memakai Template Marketing
-- [ ] Kirim Uji ke 1–5 nomor internal tanpa mengubah status Kampanye; hasil ditampilkan
-- [ ] Kata Kunci Berhenti (pesan utuh, tidak peka huruf besar/kecil & spasi tepi) → `opted_out` + `consent_events` + satu konfirmasi (test variasi "stop", " BERHENTI ", dan "stop dulu ya" yang bukan kata kunci)
+_Selesai dibangun dan teruji (migrasi 0014; 19 test unit, 14 test database, 29 cek uji browser dengan Kirimdev tiruan). `ai_settings` dibuat lebih awal di fase ini (Kata Kunci Berhenti & batas harian); halaman pengaturannya tetap di Fase 11. Tombol kirim/jadwal ada di Fase 10._
+
+- [x] Tabel `campaigns` dan `campaign_recipients` (unik campaign + contact) _(kunci Template/variabel/Filter Audiens setelah mulai sudah dijaga trigger database)_
+- [x] Draft tersimpan dan bisa dilanjutkan
+- [x] Pemetaan variabel wajib lengkap; teks pengganti dipakai bila field Kontak kosong (test)
+- [x] Filter Audiens: AND antar kriteria, OR di dalam satu kriteria (test); jumlah penerima diperbarui saat filter berubah _(kriteria: jenis Kontak, Program Studi, Angkatan, label, pilihan Kontak manual)_
+- [x] Aturan Persetujuan (test): Kampanye Promosi hanya `opted_in`; Kampanye Informasi semua kecuali `opted_out`
+- [x] Pratinjau render untuk Kontak contoh + jumlah dikecualikan per alasan
+- [x] Kampanye tanpa penerima atau variabel belum lengkap tidak bisa dikirim (test)
+- [x] Peringatan bila penerima > `daily_recipient_warning`, dan bila Kampanye Informasi memakai Template Marketing
+- [x] Kirim Uji ke 1–5 nomor internal tanpa mengubah status Kampanye; hasil ditampilkan
+- [x] Kata Kunci Berhenti (pesan utuh, tidak peka huruf besar/kecil & spasi tepi) → `opted_out` + `consent_events` + satu konfirmasi (test variasi "stop", " BERHENTI ", dan "stop dulu ya" yang bukan kata kunci)
 
 ---
 

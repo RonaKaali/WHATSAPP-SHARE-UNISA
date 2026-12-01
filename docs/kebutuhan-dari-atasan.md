@@ -4,7 +4,7 @@ Daftar hal yang harus disediakan atasan/UNISA, dan apa yang dilakukan tim setela
 Centang saat sudah diterima atau dipasang. **Nilai rahasia (API key, secret, password) tidak ditulis di
 file ini, tidak dikirim lewat chat, dan tidak di-commit ke Git.**
 
-Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8).
+Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8, Fase 9).
 
 ## A. Yang diminta ke atasan
 
@@ -130,6 +130,28 @@ Yang kamu lakukan setelah menerima:
 Catatan: sampai Balasan AI Otomatis (Fase 12) aktif, semua pesan masuk yang belum dibalas masuk antrian
 Menunggu staf. "Kampanye yang pernah diterima" di panel profil terisi setelah Fase 9–10.
 
+### Fase 9 — Kampanye: Susun & Uji (selesai dibangun)
+
+Yang sudah jalan: menu **Kampanye** (Admin) → Buat Kampanye: nama, jenis (Promosi/Informasi), Template + isian
+`{{n}}` dari data Kontak dengan teks pengganti, Filter Audiens (jenis, Program Studi, Angkatan, label, Kontak
+tertentu), Brief Kampanye, jumlah penerima langsung berubah saat filter diubah, alasan Kontak dikecualikan,
+pratinjau pesan, peringatan batas harian & Template Marketing di Kampanye Informasi, simpan draft, **Kirim Uji**
+ke 1–5 nomor internal. Pesan masuk "STOP"/"BERHENTI" kini membuat Kontak Berhenti Berlangganan dan dibalas
+satu pesan konfirmasi otomatis.
+
+Dibutuhkan dari atasan:
+- API key Kirimdev, phone_number_id, dan Template yang sudah disetujui (sama dengan Fase 6–7).
+- **1–5 nomor WhatsApp internal UNISA** untuk Kirim Uji (mis. HP tim PMB).
+- Persetujuan isi **pesan konfirmasi Berhenti Berlangganan**. Isi sementara: "Baik, nomor Anda sudah kami
+  keluarkan dari daftar promosi UNISA. Anda tetap bisa menghubungi kami lewat nomor ini kapan saja."
+  (bisa diubah di pengaturan saat Fase 11).
+- Konfirmasi **Kata Kunci Berhenti**: sementara `STOP` dan `BERHENTI`.
+- **Batas harian** penerima: sementara 250 (batas nomor WhatsApp yang belum terverifikasi). Naikkan setelah
+  verifikasi bisnis Meta.
+
+Yang kamu lakukan setelah menerima: tidak ada environment variable baru. Setelah Kirimdev aktif, buat draft
+Kampanye lalu Kirim Uji ke nomor tim untuk memeriksa tampilannya.
+
 ## D. Status fase
 
 | Fase | Bisa dikerjakan sekarang? | Butuh dari atasan untuk aktif |
@@ -139,7 +161,8 @@ Menunggu staf. "Kampanye yang pernah diterima" di panel profil terisi setelah Fa
 | 6 Sinkron Template | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | API key Kirimdev, phone_number_id, Template yang sudah disetujui Meta |
 | 7 Inbox Staf CS | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | API key Kirimdev, phone_number_id, Template disetujui, akun Staf CS |
 | 8 Penghapusan Data Kontak | **Ya, penuh** | — |
-| 9–10 Kampanye | Dibangun dengan Kirimdev palsu | Kirimdev, Template, verifikasi bisnis Meta, pembayaran Meta |
+| 9 Kampanye: Susun & Uji | **Selesai dibangun & teruji** (Kirim Uji aktif setelah Kirimdev) | Kirimdev, Template, nomor internal untuk Kirim Uji |
+| 10 Kampanye: Kirim & Pantau | Berikutnya | Kirimdev, Template, verifikasi bisnis Meta, pembayaran Meta |
 | 11 Knowledge Base & Uji AI | Ya (halaman uji AI butuh key) | OpenRouter, isi Knowledge Base |
 | 12 Balasan AI Otomatis | Dibangun dengan AI palsu | OpenRouter, Kirimdev |
 | 13 Dashboard & Pemantauan | Ya | — |
