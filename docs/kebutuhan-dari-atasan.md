@@ -220,6 +220,34 @@ Yang kamu lakukan setelah menerima:
 
 Catatan: biaya dari OpenRouter dilaporkan dalam kredit OpenRouter (ditampilkan sebagai US$).
 
+### Isi awal Knowledge Base (1 Desember 2026)
+
+Knowledge Base sudah diisi dari situs resmi (www.unisa-bandung.ac.id, pmb.unisa-bandung.ac.id, portal siAkad
+PMB, situs fakultas) dan TikTok resmi @unisa_bandung:
+- **7 Program Studi**: deskripsi untuk AI (fakultas, kampus, akreditasi + SK, fokus belajar, prospek, jalur khusus).
+  Daftar prodi resmi sama persis dengan yang sudah ada di aplikasi.
+- **34 FAQ**: PMB (15), Biaya (7), Beasiswa (3), Daftar ulang (2), Orientasi (2), Umum (5).
+- **5 Catatan**: status PMB, profil & sejarah, kampus & kontak, kanal resmi, jadwal PMB 2026/2027 (nonaktif, arsip).
+- **Pengaturan AI**: Link Pendaftaran `https://unisa-bandung.siakadcloud.com/spmbfront/` dan draf Gaya Bahasa AI.
+- **Draf Template WhatsApp**: `docs/draf-template-whatsapp.md` (7 draf, siap diajukan di Kirimdev).
+
+Perlu dikonfirmasi atasan:
+- **Biaya & jadwal**: yang tersedia di situs resmi masih Tahun Akademik 2026/2027; PMB 2027/2028 belum
+  diumumkan. Perbarui FAQ Biaya dan Catatan "Status PMB" begitu PMB 2027/2028 dibuka.
+- **Dua baris tabel biaya resmi tidak konsisten** (Profesi Bidan Umum dan RPL Perdagangan Internasional:
+  total cicilan tidak sama dengan BKT + BPU). Rincian cicilannya tidak dimasukkan; AI mengarahkan ke PMB.
+- **Biaya tes kesehatan** berbeda per halaman jalur: Rp290.000 (Kimia Farma Buah Batu) dan Rp275.000
+  (RS Muhammadiyah Bandung). Keduanya dicantumkan dengan tempatnya.
+- **Akreditasi institusi**: halaman Akreditasi menulis "B" (BAN-PT, berlaku sampai 10 April 2029), kepala
+  situs menulis "BAIK SEKALI". Ditulis "B (setara Baik Sekali)".
+- **Kampus**: halaman Lokasi Kampus menyebut 3 kampus (Lodaya, Ahmad Dahlan, Ranca Goong); situs FST/DKV
+  menyebut Kampus II Jl. Palasari No. 9A. Keduanya dicantumkan.
+- **Nomor WhatsApp PMB 0811-2006-840** adalah nomor yang tercantum di situs. Bila nomor WhatsApp aplikasi ini
+  nanti berbeda, sesuaikan FAQ yang menyebut nomor tersebut.
+- Instagram @unisa_bandung tidak bisa diambil (akun dibatasi usia), jadi isi dari Instagram belum masuk.
+- Ukuran Knowledge Base sekitar 23.500 karakter (±6.000 token per panggilan AI). Pertimbangkan saat memilih
+  model dan batas biaya.
+
 ## D. Status fase
 
 | Fase | Bisa dikerjakan sekarang? | Butuh dari atasan untuk aktif |
