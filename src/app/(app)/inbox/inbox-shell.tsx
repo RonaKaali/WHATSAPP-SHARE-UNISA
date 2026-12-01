@@ -13,9 +13,12 @@ function initials(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "#";
 }
 
+/** Pengirim pesan keluar di pratinjau daftar: balasan AI tidak boleh terlihat seperti ditulis staf. */
+const OUTBOUND_PREFIX: Record<string, string> = { staff: "Staf", ai: "AI", campaign: "Kampanye", system: "Otomatis" };
+
 function previewText(p: ConversationSummary["preview"]): string {
   if (!p) return "Belum ada pesan";
-  const prefix = p.direction === "outbound" ? "Anda: " : "";
+  const prefix = p.direction === "outbound" ? `${OUTBOUND_PREFIX[p.sender] ?? "Staf"}: ` : "";
   if (p.type === "text") return prefix + (p.body ?? "");
   const label = MESSAGE_TYPE_LABEL[p.type] ?? p.type;
   return `${prefix}[${label}]${p.body ? ` ${p.body}` : ""}`;
@@ -45,13 +48,13 @@ export function InboxShell({ lists, now, isAdmin, children }: { lists: InboxList
   return (
     <div className="grid h-[calc(100vh-230px)] min-h-[560px] grid-cols-[minmax(280px,340px)_minmax(0,1fr)] overflow-hidden rounded-2xl border border-unisa-border bg-white max-[960px]:h-auto max-[960px]:min-h-0 max-[960px]:grid-cols-1">
       <section aria-label="Daftar Percakapan" className={`flex min-h-0 flex-col border-r border-unisa-border max-[960px]:border-r-0 ${activeId ? "max-[960px]:hidden" : ""}`}>
-        <nav aria-label="Tab Inbox" className="flex gap-1 overflow-x-auto border-b border-unisa-border px-2">
+        <nav aria-label="Tab Inbox" className="flex overflow-x-auto overflow-y-hidden border-b border-unisa-border px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tabs.map((t) => (
             <Link
               key={t.key}
               href={`${pathname}${t.key === "menunggu" ? "" : `?tab=${t.key}`}`}
               aria-current={tab === t.key ? "page" : undefined}
-              className={`-mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-3 text-[13px] font-semibold whitespace-nowrap ${
+              className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 px-2 py-3 text-[13px] font-semibold whitespace-nowrap ${
                 tab === t.key ? "border-unisa-green text-unisa-green-dark" : "border-transparent text-unisa-muted hover:text-unisa-text"
               }`}
             >

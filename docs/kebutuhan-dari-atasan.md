@@ -42,6 +42,12 @@ Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8, Fase 9–11).
 
 ## B. Yang kita lakukan setelah menerima
 
+> **Data demo Inbox (dibuat 1 Desember 2026 untuk uji tampilan).** Ada 8 Percakapan demo dengan Kontak
+> berlabel **DEMO** dan nomor WhatsApp "Nomor Demo (bukan nomor asli)". **Wajib dihapus sebelum API key
+> Kirimdev dan phone_number_id asli dipasang**: bila tidak, sinkron Template gagal (nomor demo tidak dikenal
+> Kirimdev) dan draf Template bisa diajukan ke nomor demo. Minta Claude menjalankan penghapusan data demo
+> (`node demo-inbox.mjs hapus`), atau hapus Kontak berlabel DEMO lalu nomor demo lewat Supabase.
+
 Panduan lengkap: [`docs/setup-kirimdev.md`](setup-kirimdev.md).
 
 | Kapan | Langkah | Siapa |

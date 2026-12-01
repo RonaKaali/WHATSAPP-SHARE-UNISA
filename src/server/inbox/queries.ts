@@ -15,7 +15,7 @@ export type ConversationSummary = {
   handoverReason: string | null;
   assignedTo: string | null;
   contact: { id: string; name: string; phoneE164: string; contactType: ContactType };
-  preview: { type: string; body: string | null; direction: "inbound" | "outbound" } | null;
+  preview: { type: string; body: string | null; direction: "inbound" | "outbound"; sender: string } | null;
 };
 
 export type InboxLists = { menunggu: ConversationSummary[]; saya: ConversationSummary[]; semua: ConversationSummary[] | null };
@@ -41,13 +41,13 @@ async function withPreviews(supabase: Supabase, rows: Awaited<ReturnType<typeof 
   if (ids.length > 0) {
     const { data: messages } = await supabase
       .schema("pesan").from("messages")
-      .select("conversation_id, type, body, direction, provider_timestamp, created_at")
+      .select("conversation_id, type, body, direction, sender, provider_timestamp, created_at")
       .in("conversation_id", ids)
       .order("created_at", { ascending: false })
       .limit(ids.length * 4);
     for (const m of messages ?? []) {
       if (!previews.has(m.conversation_id)) {
-        previews.set(m.conversation_id, { type: m.type, body: m.body, direction: m.direction === "outbound" ? "outbound" : "inbound" });
+        previews.set(m.conversation_id, { type: m.type, body: m.body, direction: m.direction === "outbound" ? "outbound" : "inbound", sender: m.sender });
       }
     }
   }
