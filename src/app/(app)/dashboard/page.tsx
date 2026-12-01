@@ -11,7 +11,7 @@ import { ConsentBadge } from "@/components/consent-badge";
 import { Panel } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Ringkasan — UNISA WhatsApp Hub" };
+export const metadata: Metadata = { title: "Dashboard — UNISA WhatsApp Hub" };
 
 const number = (n: number) => n.toLocaleString("id-ID");
 const shortDate = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" });

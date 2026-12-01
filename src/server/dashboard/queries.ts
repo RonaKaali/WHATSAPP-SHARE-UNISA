@@ -18,7 +18,7 @@ export type DashboardStats = {
 export async function getDashboardStats(): Promise<DashboardStats> {
   const supabase = await createClient();
   const count = (build: (q: ReturnType<typeof base>) => ReturnType<typeof base>) => build(base()).then((r) => {
-    if (r.error) throw new Error("Ringkasan gagal dimuat.");
+    if (r.error) throw new Error("Dashboard gagal dimuat.");
     return r.count ?? 0;
   });
   function base() {
@@ -41,7 +41,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       .limit(5),
     supabase.schema("kontak").from("labels").select("id", { count: "exact", head: true }),
   ]);
-  if (programsResult.error || recentResult.error || labelsResult.error) throw new Error("Ringkasan gagal dimuat.");
+  if (programsResult.error || recentResult.error || labelsResult.error) throw new Error("Dashboard gagal dimuat.");
 
   return {
     total,

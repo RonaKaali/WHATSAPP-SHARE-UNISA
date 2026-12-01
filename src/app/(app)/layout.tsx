@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   const now = systemClock.now();
   const mainNav: NavItem[] = [
-    { href: "/dashboard", label: "Ringkasan", icon: <IconGrid /> },
+    { href: "/dashboard", label: "Dashboard", icon: <IconGrid /> },
     { href: "/inbox", label: "Inbox", icon: <MessagesSquare size={18} aria-hidden="true" /> },
     { href: "/contacts", label: "Kontak", icon: <BookUser size={18} aria-hidden="true" /> },
   ];
