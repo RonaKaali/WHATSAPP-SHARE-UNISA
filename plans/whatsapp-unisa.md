@@ -65,8 +65,8 @@ Slice ini juga menetapkan pola test yang dipakai semua fase: helper database tes
 - [x] Semua route selain `/login` dan `/reset-password` redirect ke `/login` tanpa sesi valid (test)
 - [x] Logout menghapus sesi *(belum ada test otomatis)*
 - [x] Palet UNISA terpasang sebagai token Tailwind
-- [ ] GitHub Actions menjalankan `pnpm typecheck` dan `pnpm test` di setiap push dan pull request, dengan secret project Supabase test milik CI — *workflow sudah ada; menunggu secret repo*
-- [ ] Repo terhubung ke Vercel; `main` ter-deploy, pull request mendapat preview — *menunggu pemilik akun Vercel*
+- [x] GitHub Actions menjalankan `pnpm typecheck` dan `pnpm test` di setiap push, dengan secret project Supabase test milik CI _(terkonfirmasi: 6 run CI berturut-turut sukses sejak Fase 4; belum pernah diuji di pull request karena semua kerja langsung ke `main`)_
+- [x] Repo terhubung ke Vercel; `main` ter-deploy _(terkonfirmasi: https://whatsapp-share-unisa.vercel.app merespons 200; preview pull request belum teruji karena belum pernah ada pull request)_
 - [x] `.env.example` mencantumkan variabel yang dibutuhkan; tidak ada secret di repo
 
 ---
@@ -81,11 +81,11 @@ Halaman `/admin/users` khusus Admin untuk mengundang pengguna (email, nama, pera
 
 ### Acceptance criteria
 
-- [x] `/admin/users` hanya untuk Admin; Staf CS diarahkan ke `/inbox` (ditolak di server, bukan hanya disembunyikan) — *sementara diarahkan ke `/dashboard` sampai Inbox ada (Fase 5)*
+- [x] `/admin/users` hanya untuk Admin; Staf CS diarahkan ke `/inbox` (ditolak di server, bukan hanya disembunyikan)
 - [ ] Undangan email: pengguna menerima email dan menetapkan password — *kode & pesan error selesai; pengiriman menunggu SMTP Supabase*
 - [x] Admin bisa mengubah peran dan menonaktifkan/mengaktifkan akun; akses hilang pada request berikutnya
 - [x] Admin tidak bisa menonaktifkan atau menurunkan peran dirinya sendiri, dan sistem menolak perubahan yang membuat Admin aktif = 0 (test)
-- [x] Menu Staf CS hanya Inbox, Kontak, Dashboard — *Inbox & Kontak muncul saat fasenya dibangun*
+- [x] Menu Staf CS hanya Inbox, Kontak, Dashboard
 - [x] RLS `profiles`: user membaca profilnya sendiri; Admin membaca & mengubah semua (test per peran)
 - [x] Perubahan peran tercatat di `audit_log`
 

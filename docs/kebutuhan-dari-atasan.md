@@ -4,7 +4,7 @@ Daftar hal yang harus disediakan atasan/UNISA, dan apa yang dilakukan tim setela
 Centang saat sudah diterima atau dipasang. **Nilai rahasia (API key, secret, password) tidak ditulis di
 file ini, tidak dikirim lewat chat, dan tidak di-commit ke Git.**
 
-Terakhir diperbarui: 30 November 2026 (Fase 7).
+Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8).
 
 ## A. Yang diminta ke atasan
 
@@ -73,8 +73,21 @@ Panduan lengkap: [`docs/setup-kirimdev.md`](setup-kirimdev.md).
 |---|---|
 | `SUPABASE_TEST_URL`, `SUPABASE_TEST_PUBLISHABLE_KEY`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `SUPABASE_TEST_DATABASE_URL` | Sudah terpasang |
 
-**Tugas tertunda:** ganti password database Supabase (sempat tertulis di chat), lalu perbarui
-`SUPABASE_TEST_DATABASE_URL` di GitHub dan `DATABASE_URL` di `.env.local`.
+**Tugas tertunda:**
+- Ganti password database Supabase (sempat tertulis di chat), lalu perbarui `SUPABASE_TEST_DATABASE_URL`
+  di GitHub dan `DATABASE_URL` di `.env.local`.
+- Ganti password akun Admin produksi dengan password yang kuat (minimal 12 karakter). Password sekarang
+  pendek dan sudah dipakai di skrip uji.
+
+### Temuan audit 1 Desember 2026 (perlu keputusan)
+
+- **Test memakai database produksi.** Project Supabase test dan produksi saat ini sama. Test hanya menghapus
+  datanya sendiri, jadi data asli aman, tetapi `audit_log` produksi berisi ±670 catatan dari akun uji.
+  Usul: buat **project Supabase kedua khusus test** (paket gratis Supabase mengizinkan 2 project), pindahkan
+  secret GitHub `SUPABASE_TEST_*` dan `.env.test.local` ke project itu, lalu bersihkan catatan uji dari
+  produksi. Perlu izin atasan bila organisasi Supabase memakai paket berbayar.
+- **Perlindungan password bocor** (Supabase Auth → Password security) masih mati. Nyalakan bila paket
+  Supabase mendukung.
 
 ## C. Catatan per fase
 

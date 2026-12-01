@@ -35,9 +35,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
   };
 });
 
-/** Hanya Admin aktif. Selain itu diarahkan ke halaman yang boleh diakses semua pengguna. */
+/** Hanya Admin aktif. Staf CS diarahkan ke Inbox, tempat kerja utamanya. */
 export async function requireAdmin(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (user.role !== "admin") redirect("/dashboard");
+  if (user.role !== "admin") redirect("/inbox");
   return user;
 }

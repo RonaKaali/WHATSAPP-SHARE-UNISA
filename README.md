@@ -9,7 +9,7 @@ Promosi kampus kepada Calon Mahasiswa dan informasi kepada Mahasiswa Baru Univer
 
 ## Stack
 
-Next.js 16 (App Router, `src/proxy.ts`) · React 19 · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS) · Zod · Vitest · pnpm. Tanpa Docker (ADR 0004).
+Next.js 16 (App Router, `src/proxy.ts`) · React 19 · Tailwind CSS 4 · shadcn/ui · Supabase (Postgres, Auth, RLS) · Zod · Vitest · pnpm. Tanpa Docker (ADR 0004).
 
 ## Menjalankan di laptop
 
@@ -22,6 +22,7 @@ Next.js 16 (App Router, `src/proxy.ts`) · React 19 · Tailwind CSS 4 · Supabas
 
 - `pnpm test` menjalankan test unit dan test database.
 - Test database memakai **project Supabase khusus test** (bukan produksi). Isi `.env.test.local` (lihat `.env.example`), jalankan `pnpm db:migrate:test`, lalu `pnpm test`. Tanpa file itu, test database dilewati dengan peringatan; di CI test database wajib jalan.
+- **Catatan (Desember 2026):** saat ini test masih memakai project yang sama dengan produksi. Test hanya menghapus datanya sendiri, tetapi meninggalkan jejak di `audit_log`. Rencana: project Supabase test terpisah (lihat `docs/kebutuhan-dari-atasan.md`).
 - User test memakai domain email `@test.unisa-wa-hub.invalid` dan dihapus otomatis setelah test.
 - `pnpm typecheck` dan `pnpm lint` harus bersih sebelum commit.
 
@@ -34,7 +35,7 @@ Next.js 16 (App Router, `src/proxy.ts`) · React 19 · Tailwind CSS 4 · Supabas
 
 ## CI (GitHub Actions)
 
-Atur secret repo: `SUPABASE_TEST_URL`, `SUPABASE_TEST_PUBLISHABLE_KEY`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `SUPABASE_TEST_DATABASE_URL` (project test milik CI).
+CI menjalankan lint, typecheck, migrasi, dan test di setiap push ke `main` dan setiap pull request. Secret repo: `SUPABASE_TEST_URL`, `SUPABASE_TEST_PUBLISHABLE_KEY`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `SUPABASE_TEST_DATABASE_URL` (project test milik CI).
 
 ## Template email Supabase
 
