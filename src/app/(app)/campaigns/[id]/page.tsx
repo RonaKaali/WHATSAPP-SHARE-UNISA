@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/server/auth/current-user";
-import { getCampaign, getEditorOptions } from "@/server/campaigns/queries";
+import { getCampaign, getCampaignMonitor, getEditorOptions } from "@/server/campaigns/queries";
 import { isUuid } from "@/domain/contacts";
 import { CAMPAIGN_KIND_LABEL, CAMPAIGN_STATUS_LABEL } from "@/domain/campaigns";
-import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { CampaignEditor } from "../campaign-editor";
+import { CampaignMonitor } from "./campaign-monitor";
 
 export const metadata: Metadata = { title: "Kampanye — UNISA WhatsApp Hub" };
 
-export default async function CampaignPage({ params }: PageProps<"/campaigns/[id]">) {
+export default async function CampaignPage({ params, searchParams }: PageProps<"/campaigns/[id]">) {
   await requireAdmin();
   const { id } = await params;
+  const { alasan } = await searchParams;
   if (!isUuid(id)) notFound();
   const draft = await getCampaign(id);
   if (!draft) notFound();
@@ -24,10 +25,17 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[id
   );
 
   if (draft.status !== "draft") {
+    const monitor = await getCampaignMonitor(id);
+    if (!monitor) notFound();
     return (
       <>
-        <PageHeader title={draft.name} back={{ href: "/campaigns", label: "Kampanye" }} meta={meta} />
-        <Notice tone="info">Kampanye ini sudah tidak berstatus draft, jadi Template, isian, dan Filter Audiens-nya tidak bisa diubah.</Notice>
+        <PageHeader
+          title={draft.name}
+          back={{ href: "/campaigns", label: "Kampanye" }}
+          meta={meta}
+          description={monitor.templateName ? `Template ${monitor.templateName}` : undefined}
+        />
+        <CampaignMonitor campaign={monitor} reason={typeof alasan === "string" && alasan !== "" ? alasan.slice(0, 100) : null} />
       </>
     );
   }

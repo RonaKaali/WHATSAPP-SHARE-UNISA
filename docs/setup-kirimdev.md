@@ -35,7 +35,7 @@ curl -X POST https://api.kirimdev.com/v1/webhook_subscriptions \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://whatsapp-share-unisa.vercel.app/api/webhooks/kirimdev",
-    "events": ["message.received", "message.status"],
+    "events": ["message.received", "message.status", "message.sent"],
     "description": "UNISA WhatsApp Hub produksi"
   }'
 ```

@@ -4,7 +4,7 @@ Daftar hal yang harus disediakan atasan/UNISA, dan apa yang dilakukan tim setela
 Centang saat sudah diterima atau dipasang. **Nilai rahasia (API key, secret, password) tidak ditulis di
 file ini, tidak dikirim lewat chat, dan tidak di-commit ke Git.**
 
-Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8, Fase 9).
+Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8, Fase 9–10).
 
 ## A. Yang diminta ke atasan
 
@@ -48,7 +48,7 @@ Panduan lengkap: [`docs/setup-kirimdev.md`](setup-kirimdev.md).
 |---|---|---|
 | Setelah terima API key Kirimdev & phone_number_id | Daftarkan phone_number_id ke database (`whatsapp_accounts`) | Claude bisa langsung, cukup kirim phone_number_id |
 | | Buat `JOB_RUNNER_SECRET` (satu perintah di terminal) | Kamu |
-| | Buat langganan webhook Kirimdev; simpan `initial_secret` (hanya tampil sekali) | Kamu (perintah PowerShell sudah disiapkan) |
+| | Buat langganan webhook Kirimdev dengan event `message.received`, `message.status`, **dan `message.sent`**; simpan `initial_secret` (hanya tampil sekali) | Kamu (perintah PowerShell sudah disiapkan) |
 | | Isi environment variable di Vercel, lalu Redeploy | Kamu |
 | | Jalankan `supabase/setup/job-runner-cron.sql` di Supabase SQL Editor | Kamu |
 | | Kirim pesan uji ke nomor UNISA, cek Inbox | Kamu + Claude |
@@ -134,7 +134,7 @@ Yang kamu lakukan setelah menerima:
    sampai di HP dan centang berubah jadi Dibaca.
 
 Catatan: sampai Balasan AI Otomatis (Fase 12) aktif, semua pesan masuk yang belum dibalas masuk antrian
-Menunggu staf. "Kampanye yang pernah diterima" di panel profil terisi setelah Fase 9–10.
+Menunggu staf.
 
 ### Fase 9 — Kampanye: Susun & Uji (selesai dibangun)
 
@@ -158,6 +158,36 @@ Dibutuhkan dari atasan:
 Yang kamu lakukan setelah menerima: tidak ada environment variable baru. Setelah Kirimdev aktif, buat draft
 Kampanye lalu Kirim Uji ke nomor tim untuk memeriksa tampilannya.
 
+### Fase 10 — Kampanye: Kirim & Pantau (selesai dibangun, menunggu atasan)
+
+Yang sudah jalan: di draft Kampanye, tombol **Kirim sekarang** dan **Jadwalkan** (tanggal & jam WIB) dengan
+konfirmasi jumlah penerima. Penerima dibekukan saat pengiriman mulai. Pengiriman berjalan bertahap sesuai laju
+(sementara 60 pesan/menit per nomor), tidak pernah mengirim dua kali ke orang yang sama walau server berhenti di
+tengah jalan. Halaman Kampanye menampilkan kemajuan langsung (Terkirim, Diterima, Dibaca, Dibalas, Gagal,
+Dilewati), tombol **Jeda / Lanjutkan / Batalkan / Batalkan jadwal**, **Kirim ulang yang gagal sementara**, daftar
+gagal dengan alasan + saring + **Unduh CSV**. Kampanye dijeda otomatis dengan alasan yang jelas bila API key
+belum dipasang, Template dihentikan Meta, atau batas harian WhatsApp tercapai. Pesan Kampanye muncul di Inbox
+bertanda "Kampanye", dan profil Kontak menampilkan Kampanye yang pernah diterima. Balasan Kontak dalam 7 hari
+dihitung sebagai "Dibalas".
+
+Dibutuhkan dari atasan (selain Fase 6–9):
+- **Verifikasi bisnis Meta** dan **metode pembayaran di Meta Business Suite** (bagian A) sebelum Kampanye
+  ke banyak penerima. Tanpa verifikasi, WhatsApp membatasi 250 penerima unik per 24 jam.
+- Keputusan **laju kirim** (sementara 60 pesan/menit) dan **masa atribusi balasan** (sementara 7 hari). Bisa
+  diubah di pengaturan saat Fase 11.
+
+Yang kamu lakukan setelah menerima:
+1. Saat membuat langganan webhook Kirimdev, sertakan event **`message.sent`** (sudah ada di
+   `docs/setup-kirimdev.md`). Event ini memberi ID WhatsApp pesan agar status Diterima/Dibaca cocok.
+   Bila langganan sudah dibuat tanpa event ini, tambahkan lewat dashboard Kirimdev.
+2. Pastikan skrip `supabase/setup/job-runner-cron.sql` sudah dijalankan. **Tanpa cron, Kampanye berstatus
+   "Sedang dikirim" tetapi tidak ada pesan yang terkirim**, dan Kampanye terjadwal tidak mulai.
+3. Uji pertama: Kampanye ke 2–3 Kontak tim (bukan calon mahasiswa), cek pesan sampai dan angka di halaman
+   Kampanye berubah.
+
+Belum bisa dipastikan tanpa key asli (ADR 0006): apakah respons kirim Kirimdev langsung memuat ID WhatsApp
+(`wamid`). Aplikasi sudah menangani keduanya: dengan atau tanpa `wamid`, status dicocokkan lewat ID Kirimdev.
+
 ## D. Status fase
 
 | Fase | Bisa dikerjakan sekarang? | Butuh dari atasan untuk aktif |
@@ -168,7 +198,7 @@ Kampanye lalu Kirim Uji ke nomor tim untuk memeriksa tampilannya.
 | 7 Inbox Staf CS | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | API key Kirimdev, phone_number_id, Template disetujui, akun Staf CS |
 | 8 Penghapusan Data Kontak | **Ya, penuh** | — |
 | 9 Kampanye: Susun & Uji | **Selesai dibangun & teruji** (Kirim Uji aktif setelah Kirimdev) | Kirimdev, Template, nomor internal untuk Kirim Uji |
-| 10 Kampanye: Kirim & Pantau | Berikutnya | Kirimdev, Template, verifikasi bisnis Meta, pembayaran Meta |
+| 10 Kampanye: Kirim & Pantau | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | Kirimdev (+ event `message.sent`), Template, cron runner, verifikasi bisnis Meta, pembayaran Meta |
 | 11 Knowledge Base & Uji AI | Ya (halaman uji AI butuh key) | OpenRouter, isi Knowledge Base |
 | 12 Balasan AI Otomatis | Dibangun dengan AI palsu | OpenRouter, Kirimdev |
 | 13 Dashboard & Pemantauan | Ya | — |

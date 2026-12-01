@@ -15,8 +15,9 @@ export type OutgoingMessage =
     };
 
 export type SendResult =
-  | { ok: true; wamid: string | null }
-  | { ok: false; code: string; message: string; retryAfterSeconds?: number; retryable: boolean };
+  /** `providerId`: ID Kirimdev (`msg_…`). `wamid`: ID WhatsApp bila respons memuatnya (ADR 0006). */
+  | { ok: true; wamid: string | null; providerId: string | null }
+  | { ok: false; code: string; message: string; status?: number; retryAfterSeconds?: number; retryable: boolean };
 
 export type RemoteTemplate = {
   name: string;

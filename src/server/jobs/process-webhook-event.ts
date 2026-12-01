@@ -1,6 +1,6 @@
 import "server-only";
 import { normalizeIndonesianMobile } from "@/domain/phone";
-import { parseMessageReceived, parseMessageStatuses } from "@/domain/kirim-events";
+import { parseMessageReceived, parseMessageSent, parseMessageStatuses } from "@/domain/kirim-events";
 import type { JobHandler } from "./runner";
 
 type EventStatus = "processed" | "ignored" | "failed";
@@ -39,6 +39,15 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
     return matched > 0 ? finish("processed", null) : finish("ignored", "wamid tidak dikenal.");
   }
 
+  if (event.event_type === "message.sent") {
+    const sent = parseMessageSent(event.payload);
+    if (!sent) return finish("failed", "message.sent tanpa data.message.id atau data.message.provider_id.");
+    const { data: matched, error: linkError } = await db.schema("pesan").rpc("link_provider_message", { p_provider_id: sent.providerId, p_wamid: sent.wamid });
+    if (linkError) throw new Error(`ID pesan gagal dihubungkan: ${linkError.message}`);
+    // Pesan yang dikirim dari luar aplikasi (mis. dashboard Kirimdev) tidak dikenal.
+    return matched ? finish("processed", null) : finish("ignored", "ID pesan Kirimdev tidak dikenal.");
+  }
+
   if (event.event_type !== "message.received") {
     return finish("ignored", `Belum diproses: ${event.event_type}`);
   }
@@ -67,8 +76,14 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
       await db.schema("sistem").from("webhook_events").update({ status: "failed", error: ingestError.message.slice(0, 1000) }).eq("id", event.id);
       throw new Error(`Pesan gagal disimpan: ${ingestError.message}`);
     }
-    if ((data as { status?: string } | null)?.status === "unknown_account") {
+    const ingest = data as { status?: string; conversation_id?: string } | null;
+    if (ingest?.status === "unknown_account") {
       return finish("ignored", `phone_number_id ${message.phoneNumberId} belum terdaftar di whatsapp_accounts.`);
+    }
+    // Balasan pertama ke Kampanye yang baru diterima Kontak (Atribusi Kampanye).
+    if (ingest?.status === "stored" && ingest.conversation_id) {
+      const { error: attributionError } = await db.schema("pesan").rpc("attribute_reply", { p_conversation_id: ingest.conversation_id, p_at: message.timestamp });
+      if (attributionError) throw new Error(`Atribusi Kampanye gagal: ${attributionError.message}`);
     }
     // Kata Kunci Berhenti: dicek juga saat pesan duplikat, agar job yang diulang tetap menyelesaikannya.
     if (message.type === "text") {

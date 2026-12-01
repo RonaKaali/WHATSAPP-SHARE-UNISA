@@ -226,7 +226,7 @@ Admin menghapus permanen sebuah Kontak beserta Percakapan, pesan, dan data terka
 - [x] Tombol hapus hanya untuk Admin, dengan dialog konfirmasi yang mewajibkan ketik ulang nomor
 - [x] Menghapus `contacts` beserta `conversations`, `messages`, `contact_labels`, `consent_events`, `campaign_recipients` miliknya _(ditambahkan saat tabelnya dibuat di Fase 10)_, dan payload `webhook_events` yang memuat nomor itu (test: tidak ada sisa baris)
 - [x] `audit_log` mencatat aktor, waktu, aksi, tanpa nomor/nama (test)
-- [ ] Statistik Kampanye yang sudah selesai tidak berubah setelah penghapusan _(diuji di Fase 9–10 saat tabel Kampanye dibuat; fungsi penghapusan sudah disiapkan untuk itu)_
+- [x] Statistik Kampanye yang sudah selesai tidak berubah setelah penghapusan _(test di Fase 10: `send.db.test.ts`)_
 - [x] Pesan masuk berikutnya dari nomor itu membuat Kontak Belum Dikenal baru (test)
 - [x] Staf CS tidak bisa menghapus (ditolak di server & RLS)
 
@@ -267,19 +267,21 @@ Kirim sekarang atau jadwalkan (WIB). Saat mulai, penerima dibekukan dengan `idem
 
 ### Acceptance criteria
 
-- [ ] **Syarat mulai:** bentuk respons `POST /v1/{phone_number_id}/messages` (ada `wamid` atau tidak) dipastikan dari OpenAPI Kirimdev dan dicatat; bila tidak ada `wamid`, strategi pencocokan status diputuskan dulu (ADR baru bila perlu)
-- [ ] Jadwal disimpan UTC, diinput/ditampilkan WIB; Kampanye terjadwal mulai otomatis; Kampanye terjadwal bisa dibatalkan sebelum mulai
-- [ ] Penerima dibekukan saat mulai; Kontak yang Berhenti Berlangganan sebelum gilirannya → `skipped` (test)
-- [ ] Laju tidak melebihi `send_rate_per_minute` walau dua runner berjalan bersamaan (test dengan Clock palsu)
-- [ ] Paling banyak satu kiriman per penerima: kunci dibuat sebelum request, dipakai ulang saat retry; runner terhenti di tengah batch tidak menggandakan kiriman (test)
-- [ ] Penanganan error (test per kasus): 429 → `Retry-After` × 1,0–1,25; `130429` → retry backoff; `quota_exceeded` → gagal sementara; `marketing_opted_out` → gagal + Kontak Berhenti Berlangganan; nomor tidak terdaftar & `template_param_*` → gagal permanen; `template_not_found` → Kampanye dijeda otomatis + alasan
-- [ ] Jeda menghentikan batch berikutnya; lanjut meneruskan dari `pending`; batal → sisa `skipped`
-- [ ] Template, variabel, dan Filter Audiens terkunci setelah mulai (test)
-- [ ] Progres realtime: antre, terkirim, diterima, dibaca, gagal, dibalas
-- [ ] Daftar gagal dengan alasan, filter, dan unduhan
-- [ ] "Kirim ulang yang gagal sementara" hanya mengantrikan `failed` + `retryable`, dengan kunci baru
-- [ ] Kampanye selesai otomatis; statistik akhir disimpan di `campaigns.stats`
-- [ ] Pesan Kampanye tersimpan di Percakapan Kontak sebagai `outbound` / `campaign`
+_Selesai dibangun dan teruji (migrasi 0020–0021, ADR 0006; 14 test unit baru, 14 test database baru, 19 cek uji browser dengan Kirimdev tiruan). Pengiriman sungguhan menunggu API key Kirimdev, event `message.sent` di langganan webhook, dan Supabase Cron yang memanggil `/api/jobs/run` (lihat `docs/kebutuhan-dari-atasan.md`)._
+
+- [x] **Syarat mulai:** bentuk respons `POST /v1/{phone_number_id}/messages` (ada `wamid` atau tidak) dipastikan dari OpenAPI Kirimdev dan dicatat; bila tidak ada `wamid`, strategi pencocokan status diputuskan dulu (ADR baru bila perlu) _(ADR 0006: respons kirim berisi ID Kirimdev `msg_…`; wamid datang lewat `message.sent` atau `message.status`, keduanya dicocokkan)_
+- [x] Jadwal disimpan UTC, diinput/ditampilkan WIB; Kampanye terjadwal mulai otomatis; Kampanye terjadwal bisa dibatalkan sebelum mulai
+- [x] Penerima dibekukan saat mulai; Kontak yang Berhenti Berlangganan sebelum gilirannya → `skipped` (test)
+- [x] Laju tidak melebihi `send_rate_per_minute` walau dua runner berjalan bersamaan (test dengan Clock palsu)
+- [x] Paling banyak satu kiriman per penerima: kunci dibuat sebelum request, dipakai ulang saat retry; runner terhenti di tengah batch tidak menggandakan kiriman (test)
+- [x] Penanganan error (test per kasus): 429 → `Retry-After` × 1,0–1,25; `130429` → retry backoff; `quota_exceeded` → gagal sementara; `marketing_opted_out` → gagal + Kontak Berhenti Berlangganan; nomor tidak terdaftar & `template_param_*` → gagal permanen; `template_not_found` → Kampanye dijeda otomatis + alasan _(semua kode di test unit `classifySendFailure`; alur 131056, nomor tidak terdaftar, opt-out, `quota_exceeded`, `template_paused` juga di test database)_
+- [x] Jeda menghentikan batch berikutnya; lanjut meneruskan dari `pending`; batal → sisa `skipped`
+- [x] Template, variabel, dan Filter Audiens terkunci setelah mulai (test)
+- [x] Progres realtime: antre, terkirim, diterima, dibaca, gagal, dibalas
+- [x] Daftar gagal dengan alasan, filter, dan unduhan
+- [x] "Kirim ulang yang gagal sementara" hanya mengantrikan `failed` + `retryable`, dengan kunci baru
+- [x] Kampanye selesai otomatis; statistik akhir disimpan di `campaigns.stats`
+- [x] Pesan Kampanye tersimpan di Percakapan Kontak sebagai `outbound` / `campaign`
 
 ---
 

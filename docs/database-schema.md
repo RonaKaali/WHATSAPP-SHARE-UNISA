@@ -3,7 +3,7 @@
 Sumber kebenaran skema adalah berkas migrasi di `supabase/migrations/` (diterapkan berurutan).
 Dokumen ini merangkumnya. Istilah mengikuti [GLOSSARY.md](../GLOSSARY.md).
 
-Status: sampai **Fase 9** (migrasi `0001`–`0019`).
+Status: sampai **Fase 10** (migrasi `0001`–`0021`).
 
 ## Schema per bidang
 
@@ -15,8 +15,8 @@ berisi fungsi bawaan Supabase.
 | `pengguna` | `profiles`, fungsi `staff_names` | Ya |
 | `kontak` | `contacts`, `contact_labels`, `labels`, `consent_events`, `study_programs`; fungsi `search_contacts`, `import_contacts`, `delete_contact_permanently` | Ya |
 | `pesan` | `whatsapp_accounts`, `conversations`, `messages`, `templates`; fungsi Inbox, webhook pesan, sinkron Template, Kata Kunci Berhenti | Ya |
-| `kampanye` | `campaigns`, `campaign_recipients`; fungsi `campaign_audience_preview` | Ya |
-| `sistem` | `jobs`, `webhook_events`, `runner_heartbeats`, `audit_log`, `ai_settings`, `_migrations`; fungsi `claim_jobs`, `record_webhook_event` | Ya (hanya `service_role` dan Admin yang punya akses) |
+| `kampanye` | `campaigns`, `campaign_recipients`; fungsi susun, kirim, kontrol, dan pantau Kampanye | Ya |
+| `sistem` | `jobs`, `webhook_events`, `runner_heartbeats`, `audit_log`, `ai_settings`, `rate_buckets`, `_migrations`; fungsi `claim_jobs`, `record_webhook_event`, `take_send_tokens` | Ya (hanya `service_role` dan Admin yang punya akses) |
 | `private` | Fungsi pembantu RLS dan trigger | Tidak |
 
 "Dibuka ke API" berarti schema terdaftar di **Exposed schemas** (Supabase → Data API) agar aplikasi bisa
@@ -184,6 +184,24 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 - `campaign_recipients`: unik per (campaign, contact); ikut terhapus saat Kontak dihapus permanen.
 - Kata Kunci Berhenti: pesan utuh, tanpa beda huruf besar/kecil dan spasi tepi. "stop dulu ya" bukan kata kunci.
 
+**Kirim Kampanye** (Fase 10, ADR 0006)
+- Saat mulai, penerima dibekukan ke `campaign_recipients` (isian variabel sudah jadi, `idempotency_key` sendiri).
+  Kontak yang ditambahkan setelahnya tidak ikut.
+- Alur status penerima: `pending` → `queued` (diambil runner) → `sent` → `delivered` → `read`, atau `failed` /
+  `skipped`. `queued` yang tertinggal lebih dari 5 menit diambil lagi dengan kunci yang sama (tidak terkirim dua kali).
+  Kontak yang Berhenti Berlangganan sebelum gilirannya → `skipped`.
+- Laju per nomor WhatsApp dijaga token bucket `sistem.rate_buckets` (kapasitas = laju/6, isi ulang laju/60 per
+  detik, mulai kosong). Baris dikunci saat diambil, jadi dua runner bersamaan tetap tidak melebihi laju.
+- Pesan Kampanye tersimpan di Percakapan sebagai `outbound` / `sender = campaign`.
+- `messages.provider_message_id` dan `campaign_recipients.provider_message_id`: ID Kirimdev (`msg_…`, unik).
+  Status dicocokkan lewat `wamid` atau ID Kirimdev; event `message.sent` mengisi `wamid` dan memproses ulang
+  status yang sempat diabaikan.
+- Kirim ulang yang gagal sementara: hanya `failed` + `retryable`, dengan `idempotency_key` baru.
+- `campaigns.stats` disimpan saat selesai/dibatalkan (tiap angka tidak pernah turun, termasuk setelah Kontak
+  dihapus permanen); selama berjalan, angka dihitung langsung (`campaign_progress`).
+- Balasan Kontak dalam `attribution_days` setelah pesan Kampanye mengisi `replied_at` dan
+  `conversations.attributed_campaign_id` (Atribusi Kampanye).
+
 **Persetujuan** (`guard_contact_change`, `record_consent_event`)
 - `opted_in` (Setuju) wajib punya `consent_at` dan `consent_source`.
 - `opted_out` (Berhenti Berlangganan) wajib bertanggal; bila kosong, diisi waktu sekarang.
@@ -213,11 +231,18 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 | `pesan.resolve_conversation(id)`, `pesan.return_to_ai(id)` | Fase 7: Selesaikan / Kembalikan ke Mode AI | Pemegang Percakapan atau Admin |
 | `pesan.queue_outbound_message(id, type, body, payload)` | Fase 7: simpan balasan staf `pending` + `idempotency_key` sebelum dikirim; teks ditolak bila Jendela Layanan tertutup; `unanswered_since` dikosongkan | Pemegang Percakapan atau Admin |
 | `pesan.prepare_resend(message_id)` | Fase 7: pesan gagal kembali `pending` dengan kunci baru (Kirim ulang) | Pemegang Percakapan atau Admin |
-| `pesan.apply_message_status(wamid, status, error_code)` | Fase 7: status pesan per `wamid` sebagai state machine (pending < sent < delivered < read; tidak mundur) | Hanya `service_role` |
+| `pesan.apply_message_status(wamid, status, error_code)` | Fase 7: status pesan per `wamid` sebagai state machine (pending < sent < delivered < read; tidak mundur). Fase 10: juga cocok lewat ID Kirimdev, dan memperbarui penerima Kampanye | Hanya `service_role` |
 | `pengguna.staff_names(ids)` | Fase 7: nama tampilan staf untuk "Dipegang …" dan pengirim balasan (Staf CS tidak bisa membaca profil staf lain) | `security definer`, hanya pengguna aktif; tanpa email/peran |
 | `kampanye.campaign_audience_preview(kind, filter, sample_limit)` | Fase 9: jumlah Kontak cocok, penerima, dikecualikan per alasan (Berhenti Berlangganan / Belum ada Persetujuan), dan Kontak contoh. Filter: AND antar kriteria, OR di dalam kriteria | `security invoker`, hanya Admin (`42501`) |
 | `private.audience_contacts(filter)`, `private.campaign_exclusion(kind, consent)` | Fase 9: evaluasi Filter Audiens & aturan Persetujuan (dipakai ulang saat penerima dibekukan di Fase 10) | Skema `private` |
 | `pesan.apply_stop_keyword(wamid)` | Fase 9: Kata Kunci Berhenti → `opted_out` (sumber "Kata Kunci Berhenti", tercatat di `consent_events`) + satu konfirmasi (`sender = system`) diantrikan lewat job `send_message`; aman dipanggil ulang | Hanya `service_role` |
+| `kampanye.start_campaign(id, scheduled_at)` | Fase 10: kirim sekarang (bekukan penerima, job `send_campaign_batch`) atau jadwalkan (> 1 menit, ≤ 90 hari; job `start_campaign`) | `security definer`, hanya Admin (`42501`) |
+| `kampanye.pause_campaign`, `resume_campaign`, `cancel_campaign`, `unschedule_campaign`, `retry_failed_recipients` | Fase 10: kontrol Admin; batal → sisa penerima `skipped`; batalkan jadwal → kembali draft | `security definer`, hanya Admin |
+| `kampanye.campaign_progress(id)` | Fase 10: hitungan penerima terkini | Hanya Admin |
+| `kampanye.contact_campaigns(contact_id)` | Fase 10: Kampanye yang pernah dikirim ke Kontak (profil di Inbox) | `security definer`, pengguna aktif |
+| `kampanye.begin_scheduled_campaign`, `claim_recipients`, `record_recipient_sent`, `record_recipient_failed`, `release_recipients`, `pause_campaign_system`, `finish_campaign_if_done` | Fase 10: langkah runner pengiriman | Hanya `service_role` |
+| `sistem.take_send_tokens(account, wanted, rate, now)` | Fase 10: ambil token laju → `{granted, wait_seconds}` | Hanya `service_role` |
+| `pesan.link_provider_message(provider_id, wamid)`, `pesan.attribute_reply(conversation_id, at)` | Fase 10: event `message.sent`; Atribusi Kampanye | Hanya `service_role` |
 | `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |
 | `private.guard_profile_change()`, `private.audit_profile_change()` | Aturan & audit peran pengguna | Trigger saja |
 | `private.guard_contact_change()`, `private.record_consent_event()` | Aturan & riwayat Persetujuan | Trigger saja |

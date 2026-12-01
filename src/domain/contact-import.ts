@@ -418,11 +418,16 @@ function csvCell(cell: string): string {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
+/** Dokumen CSV untuk Excel: BOM UTF-8, CRLF, sel aman dari rumus. */
+export function csvDocument(lines: string[][]): string {
+  return "\uFEFF" + lines.map((l) => l.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
 export function rejectedRowsCsv(headers: string[], rows: { line: number; cells: string[]; reasons: string[] }[]): string {
   const lines = [["baris", ...headers, "alasan"]];
   for (const row of rows) {
     const cells = headers.map((_, i) => row.cells[i] ?? "");
     lines.push([String(row.line), ...cells, row.reasons.join("; ")]);
   }
-  return "﻿" + lines.map((l) => l.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  return csvDocument(lines);
 }

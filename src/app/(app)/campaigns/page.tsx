@@ -7,10 +7,12 @@ import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { progressPercent } from "@/domain/campaign-send";
 import { CAMPAIGN_KIND_LABEL, CAMPAIGN_STATUS_LABEL, type CampaignStatus } from "@/domain/campaigns";
 
 export const metadata: Metadata = { title: "Kampanye — UNISA WhatsApp Hub" };
 
+const number = new Intl.NumberFormat("id-ID");
 const dateTime = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
 
 const STATUS_STYLE: Record<CampaignStatus, string> = {
@@ -60,6 +62,7 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/campai
                 <TableHead>Jenis</TableHead>
                 <TableHead>Template</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Kemajuan</TableHead>
                 <TableHead className="text-right">Diubah</TableHead>
               </TableRow>
             </TableHeader>
@@ -75,6 +78,21 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/campai
                   <TableCell className="text-unisa-muted">{c.templateName ?? "Belum dipilih"}</TableCell>
                   <TableCell>
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${STATUS_STYLE[c.status]}`}>{CAMPAIGN_STATUS_LABEL[c.status]}</span>
+                  </TableCell>
+                  <TableCell className="min-w-[150px]">
+                    {c.stats ? (
+                      <div className="grid gap-1">
+                        <div className="h-1.5 overflow-hidden rounded-full bg-unisa-canvas" aria-hidden="true">
+                          <div className="h-full rounded-full bg-unisa-green" style={{ width: `${progressPercent(c.stats)}%` }} />
+                        </div>
+                        <span className="text-[12.5px] text-unisa-muted tabular-nums">
+                          {number.format(c.stats.sent)} / {number.format(c.stats.total)} terkirim
+                          {c.stats.failed > 0 ? ` · ${number.format(c.stats.failed)} gagal` : ""}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-[12.5px] text-unisa-muted">–</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right text-[13px] text-unisa-muted tabular-nums">{dateTime.format(new Date(c.updatedAt))}</TableCell>
                 </TableRow>

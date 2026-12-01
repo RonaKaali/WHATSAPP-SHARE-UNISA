@@ -130,3 +130,14 @@ export function parseMessageStatuses(payload: unknown): StatusUpdate[] {
   }
   return updates;
 }
+
+/**
+ * Event Kirimdev `message.sent` (ADR 0006): ID Kirimdev pesan (`data.message.id`, `msg_…`) dan wamid
+ * (`data.message.provider_id`). null bila salah satunya tidak ada.
+ */
+export function parseMessageSent(payload: unknown): { providerId: string; wamid: string } | null {
+  if (!isObj(payload) || !isObj(payload.data) || !isObj(payload.data.message)) return null;
+  const providerId = str(payload.data.message.id);
+  const wamid = str(payload.data.message.provider_id);
+  return providerId && wamid ? { providerId, wamid } : null;
+}

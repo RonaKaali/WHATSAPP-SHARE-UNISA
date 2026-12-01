@@ -4,13 +4,15 @@ import { notFound } from "next/navigation";
 import { AlertCircle, ArrowLeft, Bot, Check, CheckCheck, Clock, Headset } from "lucide-react";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { getConversation, type ConversationMessage } from "@/server/inbox/queries";
+import { contactCampaigns } from "@/server/campaigns/queries";
+import { CAMPAIGN_KIND_LABEL } from "@/domain/campaigns";
 import { systemClock } from "@/server/adapters/clock";
 import { CONSENT_LABEL, CONTACT_TYPE_LABEL, formatPhone, isUuid, asConsentStatus } from "@/domain/contacts";
 import { MESSAGE_TYPE_LABEL } from "@/domain/kirim-events";
 import { messageTime, serviceWindow, windowRemainingText } from "@/domain/inbox";
 import { MESSAGE_STATUS_LABEL, sendErrorText } from "@/domain/message-status";
 import { formatJakartaDate, jakartaDate } from "@/domain/jakarta-date";
-import { RealtimeRefresh } from "../realtime-refresh";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { ConversationActions } from "./conversation-actions";
 import { Composer } from "./composer";
 import { ResendButton } from "./resend-button";
@@ -51,6 +53,7 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
     days.at(-1)!.items.push(m);
   }
   const consent = asConsentStatus(contact.consentStatus);
+  const campaigns = await contactCampaigns(contact.id);
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_260px] max-[1280px]:grid-cols-1">
@@ -121,6 +124,7 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
                         <span className={`mt-0.5 flex items-center justify-end gap-1.5 text-[11px] tabular-nums ${inbound ? "text-unisa-muted" : "text-white/80"}`}>
                           {!inbound && m.sentByName ? <span>{m.sentByName}</span> : null}
                           {!inbound && m.sender === "system" ? <span>Otomatis</span> : null}
+                          {!inbound && m.sender === "campaign" ? <span>Kampanye</span> : null}
                           <time dateTime={m.at}>{messageTime(m.at)}</time>
                           <StatusMark m={m} />
                         </span>
@@ -192,7 +196,24 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
           </div>
           <div>
             <dt className="text-[12px] text-unisa-muted">Kampanye yang pernah diterima</dt>
-            <dd className="text-unisa-muted">Belum ada</dd>
+            {campaigns.length === 0 ? (
+              <dd className="text-unisa-muted">Belum ada</dd>
+            ) : (
+              <dd>
+                <ul className="grid gap-1.5">
+                  {campaigns.map((c, i) => (
+                    <li key={`${c.name}-${i}`}>
+                      <span className="font-semibold">{c.name}</span>
+                      <span className="block text-[12px] text-unisa-muted">
+                        {CAMPAIGN_KIND_LABEL[c.kind]}
+                        {c.sentAt ? ` · ${formatJakartaDate(c.sentAt)}` : ""}
+                        {c.status === "failed" ? " · gagal terkirim" : c.repliedAt ? " · dibalas" : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            )}
           </div>
         </dl>
         <Link href={`/contacts/${contact.id}`} className="text-[13px] font-semibold text-unisa-green-dark hover:underline">

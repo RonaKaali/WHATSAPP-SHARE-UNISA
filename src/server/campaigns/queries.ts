@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { parseCampaignStats, type CampaignStats } from "@/domain/campaign-send";
 import { asCampaignKind, asCampaignStatus, parseAudienceFilter, type AudienceFilter, type CampaignKind, type CampaignStatus } from "@/domain/campaigns";
 
 export type CampaignListItem = {
@@ -9,13 +10,15 @@ export type CampaignListItem = {
   status: CampaignStatus;
   templateName: string | null;
   updatedAt: string;
+  /** Hitungan penerima untuk Kampanye yang sudah mulai; null untuk draft/terjadwal. */
+  stats: CampaignStats | null;
 };
 
 export async function listCampaigns(): Promise<CampaignListItem[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .schema("kampanye").from("campaigns")
-    .select("id, name, kind, status, updated_at, template_id")
+    .select("id, name, kind, status, updated_at, template_id, stats")
     .order("updated_at", { ascending: false })
     .limit(200);
   if (error) throw new Error("Daftar Kampanye gagal dimuat.");
@@ -26,6 +29,16 @@ export async function listCampaigns(): Promise<CampaignListItem[]> {
     const { data: templates } = await supabase.schema("pesan").from("templates").select("id, name").in("id", templateIds);
     for (const t of templates ?? []) names.set(t.id, t.name);
   }
+  // Kampanye yang selesai/dibatalkan memakai statistik tersimpan; yang berjalan/dijeda dihitung langsung.
+  const live = new Map<string, CampaignStats>();
+  await Promise.all(
+    (data ?? [])
+      .filter((c) => c.status === "running" || c.status === "paused")
+      .map(async (c) => {
+        const { data: p } = await supabase.schema("kampanye").rpc("campaign_progress", { p_campaign_id: c.id });
+        live.set(c.id, parseCampaignStats(p));
+      }),
+  );
   return (data ?? []).map((c) => ({
     id: c.id,
     name: c.name,
@@ -33,6 +46,7 @@ export async function listCampaigns(): Promise<CampaignListItem[]> {
     status: asCampaignStatus(c.status),
     templateName: c.template_id ? (names.get(c.template_id) ?? null) : null,
     updatedAt: c.updated_at,
+    stats: live.get(c.id) ?? (c.status === "completed" || c.status === "cancelled" ? parseCampaignStats(c.stats) : null),
   }));
 }
 
@@ -136,4 +150,103 @@ export async function getEditorOptions(draft: CampaignDraft | null): Promise<Edi
     dailyRecipientWarning: settings.data?.daily_recipient_warning ?? 250,
     pickedContacts,
   };
+}
+
+export type CampaignMonitor = {
+  id: string;
+  name: string;
+  kind: CampaignKind;
+  status: CampaignStatus;
+  templateName: string | null;
+  scheduledAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  pausedReason: string | null;
+  stats: CampaignStats;
+};
+
+/** Kampanye yang sudah tidak draft, dengan hitungan penerima terbaru. */
+export async function getCampaignMonitor(id: string): Promise<CampaignMonitor | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("kampanye").from("campaigns")
+    .select("id, name, kind, status, template_id, scheduled_at, started_at, completed_at, paused_reason")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("Kampanye gagal dimuat.");
+  if (!data) return null;
+  const [template, progress] = await Promise.all([
+    data.template_id ? supabase.schema("pesan").from("templates").select("name").eq("id", data.template_id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.schema("kampanye").rpc("campaign_progress", { p_campaign_id: id }),
+  ]);
+  return {
+    id: data.id,
+    name: data.name,
+    kind: asCampaignKind(data.kind),
+    status: asCampaignStatus(data.status),
+    templateName: template.data?.name ?? null,
+    scheduledAt: data.scheduled_at,
+    startedAt: data.started_at,
+    completedAt: data.completed_at,
+    pausedReason: data.paused_reason,
+    stats: parseCampaignStats(progress.data),
+  };
+}
+
+export type FailedRecipient = {
+  contactId: string;
+  name: string;
+  phoneE164: string;
+  errorCode: string | null;
+  errorMessage: string | null;
+  retryable: boolean;
+  failedAt: string | null;
+};
+
+/** Penerima yang gagal (terbaru dulu). `code`: hanya alasan tertentu. */
+export async function listFailedRecipients(id: string, opts: { code?: string | null; limit?: number } = {}): Promise<FailedRecipient[]> {
+  const supabase = await createClient();
+  let query = supabase
+    .schema("kampanye").from("campaign_recipients")
+    .select("contact_id, error_code, error_message, retryable, failed_at")
+    .eq("campaign_id", id)
+    .eq("status", "failed")
+    .order("failed_at", { ascending: false })
+    .limit(opts.limit ?? 200);
+  if (opts.code) query = query.eq("error_code", opts.code);
+  const { data, error } = await query;
+  if (error) throw new Error("Daftar gagal kirim gagal dimuat.");
+  const ids = (data ?? []).map((r) => r.contact_id);
+  const contacts = new Map<string, { name: string; phone_e164: string }>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data: rows } = await supabase.schema("kontak").from("contacts").select("id, name, phone_e164").in("id", ids.slice(i, i + 200));
+    for (const c of rows ?? []) contacts.set(c.id, c);
+  }
+  return (data ?? []).map((r) => ({
+    contactId: r.contact_id,
+    name: contacts.get(r.contact_id)?.name ?? "(Kontak dihapus)",
+    phoneE164: contacts.get(r.contact_id)?.phone_e164 ?? "",
+    errorCode: r.error_code,
+    errorMessage: r.error_message,
+    retryable: r.retryable,
+    failedAt: r.failed_at,
+  }));
+}
+
+/** Jumlah gagal per alasan, untuk filter. */
+export async function failureReasons(id: string): Promise<{ code: string; count: number }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.schema("kampanye").from("campaign_recipients").select("error_code").eq("campaign_id", id).eq("status", "failed").limit(10000);
+  const counts = new Map<string, number>();
+  for (const r of data ?? []) counts.set(r.error_code ?? "", (counts.get(r.error_code ?? "") ?? 0) + 1);
+  return [...counts].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count);
+}
+
+export type ContactCampaign = { name: string; kind: CampaignKind; status: string; sentAt: string | null; repliedAt: string | null };
+
+/** Kampanye yang pernah dikirim ke Kontak (terbaru dulu), untuk profil di Inbox. Semua pengguna aktif. */
+export async function contactCampaigns(contactId: string): Promise<ContactCampaign[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.schema("kampanye").rpc("contact_campaigns", { p_contact_id: contactId });
+  return (data ?? []).map((c) => ({ name: c.name, kind: asCampaignKind(c.kind), status: c.status, sentAt: c.sent_at, repliedAt: c.replied_at }));
 }

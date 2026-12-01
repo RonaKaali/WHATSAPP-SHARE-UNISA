@@ -350,6 +350,7 @@ export type Database = {
       }
       messages: {
         Row: {
+          provider_message_id: string | null
           body: string | null
           conversation_id: string
           created_at: string
@@ -367,6 +368,7 @@ export type Database = {
           outbound_payload: Json | null
         }
         Insert: {
+          provider_message_id?: string | null
           body?: string | null
           conversation_id: string
           created_at?: string
@@ -384,6 +386,7 @@ export type Database = {
           outbound_payload?: Json | null
         }
         Update: {
+          provider_message_id?: string | null
           body?: string | null
           conversation_id?: string
           created_at?: string
@@ -492,6 +495,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      attribute_reply: {
+        Args: { p_at: string; p_conversation_id: string }
+        Returns: string | null
+      }
+      link_provider_message: {
+        Args: { p_provider_id: string; p_wamid: string }
+        Returns: boolean
+      }
       apply_message_status: {
         Args: { p_error_code: string | null; p_status: string; p_wamid: string }
         Returns: boolean
@@ -553,6 +564,8 @@ export type Database = {
     Tables: {
       campaign_recipients: {
         Row: {
+          message_id: string | null
+          provider_message_id: string | null
           campaign_id: string
           contact_id: string
           created_at: string
@@ -572,6 +585,8 @@ export type Database = {
           wamid: string | null
         }
         Insert: {
+          message_id?: string | null
+          provider_message_id?: string | null
           campaign_id: string
           contact_id: string
           created_at?: string
@@ -591,6 +606,8 @@ export type Database = {
           wamid?: string | null
         }
         Update: {
+          message_id?: string | null
+          provider_message_id?: string | null
           campaign_id?: string
           contact_id?: string
           created_at?: string
@@ -684,6 +701,66 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      begin_scheduled_campaign: {
+        Args: { p_campaign_id: string; p_now: string }
+        Returns: string
+      }
+      campaign_progress: {
+        Args: { p_campaign_id: string }
+        Returns: Json
+      }
+      cancel_campaign: {
+        Args: { p_campaign_id: string }
+        Returns: undefined
+      }
+      claim_recipients: {
+        Args: { p_campaign_id: string; p_limit: number; p_now: string }
+        Returns: { contact_id: string; idempotency_key: string; params: Json; phone_e164: string; recipient_id: string }[]
+      }
+      contact_campaigns: {
+        Args: { p_contact_id: string }
+        Returns: { kind: string; name: string; replied_at: string | null; sent_at: string | null; status: string }[]
+      }
+      finish_campaign_if_done: {
+        Args: { p_campaign_id: string; p_now: string }
+        Returns: boolean
+      }
+      pause_campaign: {
+        Args: { p_campaign_id: string }
+        Returns: undefined
+      }
+      pause_campaign_system: {
+        Args: { p_campaign_id: string; p_reason: string }
+        Returns: undefined
+      }
+      record_recipient_failed: {
+        Args: { p_code: string; p_message: string; p_now: string; p_opt_out: boolean; p_recipient_id: string; p_retryable: boolean }
+        Returns: undefined
+      }
+      record_recipient_sent: {
+        Args: { p_body: string; p_now: string; p_provider_id: string | null; p_recipient_id: string; p_wamid: string | null }
+        Returns: undefined
+      }
+      release_recipients: {
+        Args: { p_recipient_ids: string[] }
+        Returns: undefined
+      }
+      resume_campaign: {
+        Args: { p_campaign_id: string }
+        Returns: undefined
+      }
+      retry_failed_recipients: {
+        Args: { p_campaign_id: string }
+        Returns: number
+      }
+      start_campaign: {
+        Args: { p_campaign_id: string; p_scheduled_at?: string | null }
+        Returns: Json
+      }
+      unschedule_campaign: {
+        Args: { p_campaign_id: string }
+        Returns: undefined
+      }
       campaign_audience_preview: {
         Args: { p_filter: Json; p_kind: string; p_sample_limit?: number }
         Returns: Json
@@ -821,6 +898,24 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_buckets: {
+        Row: {
+          refilled_at: string
+          tokens: number
+          whatsapp_account_id: string
+        }
+        Insert: {
+          refilled_at: string
+          tokens?: number
+          whatsapp_account_id: string
+        }
+        Update: {
+          refilled_at?: string
+          tokens?: number
+          whatsapp_account_id?: string
+        }
+        Relationships: []
+      }
       runner_heartbeats: {
         Row: {
           finished_at: string | null
@@ -883,6 +978,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      take_send_tokens: {
+        Args: { p_account_id: string; p_now: string; p_rate_per_minute: number; p_wanted: number }
+        Returns: Json
+      }
       claim_jobs: {
         Args: {
           p_limit: number

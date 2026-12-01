@@ -4,7 +4,7 @@ import { listInbox } from "@/server/inbox/queries";
 import { systemClock } from "@/server/adapters/clock";
 import { PageHeader } from "@/components/page-header";
 import { InboxShell } from "./inbox-shell";
-import { RealtimeRefresh } from "./realtime-refresh";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
 
 export default async function InboxLayout({ children }: LayoutProps<"/inbox">) {
   const user = await getCurrentUser();

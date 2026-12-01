@@ -33,6 +33,7 @@ import {
 } from "@/domain/campaigns";
 import { TEMPLATE_CATEGORY_LABEL, fillTemplate } from "@/domain/templates";
 import type { CampaignDraft, EditorOptions, PickedContact } from "@/server/campaigns/queries";
+import { SendDialog } from "./send-dialog";
 import { deleteCampaignDraft, findContacts, previewAudience, saveCampaignDraft, sendCampaignTest, type ContactOption, type TestSendResult } from "./actions";
 
 const dateTime = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", timeStyle: "short" });
@@ -469,7 +470,22 @@ export function CampaignEditor({ draft, options }: { draft: CampaignDraft | null
               ))}
             </ul>
           )}
-          <p className="text-xs text-unisa-muted">Tombol kirim dan jadwal Kampanye belum dibuka. Simpan sebagai draft dan lakukan Kirim Uji dulu.</p>
+          <SendDialog
+            campaignId={id}
+            campaignName={name.trim() || "Kampanye ini"}
+            recipients={summary?.eligible ?? null}
+            disabledReason={
+              !id
+                ? "Simpan draft dulu."
+                : dirty
+                  ? "Simpan perubahan dulu sebelum mengirim."
+                  : blockers.length > 0
+                    ? "Lengkapi syarat di atas dulu."
+                    : summary && summary.eligible === 0
+                      ? "Belum ada penerima."
+                      : null
+            }
+          />
 
           <div className="flex flex-wrap items-center gap-2 border-t border-unisa-border pt-3">
             <Button type="button" onClick={save} disabled={saving}>

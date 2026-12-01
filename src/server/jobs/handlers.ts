@@ -3,6 +3,7 @@ import { kirimdevFromEnv } from "@/server/adapters/kirimdev-http";
 import type { KirimdevClient } from "@/server/adapters/kirimdev";
 import { deliverOutboundMessage } from "@/server/inbox/send";
 import { syncTemplates } from "@/server/templates/sync";
+import { sendCampaignBatch } from "@/server/campaigns/send";
 import { processWebhookEvent } from "./process-webhook-event";
 import { RetryLater, type JobHandler } from "./runner";
 
@@ -34,8 +35,39 @@ export function sendMessageJob(kirimdevFactory: () => KirimdevClient | null = ki
   };
 }
 
+/** Job `start_campaign`: jadwal Kampanye tiba (dibuat oleh kampanye.start_campaign). */
+export const startCampaignJob: JobHandler = async (job, { db, clock }) => {
+  const campaignId = (job.payload as { campaign_id?: unknown } | null)?.campaign_id;
+  if (typeof campaignId !== "string") throw new Error("Job tanpa campaign_id.");
+  const { error } = await db.schema("kampanye").rpc("begin_scheduled_campaign", { p_campaign_id: campaignId, p_now: clock.now().toISOString() });
+  if (error) throw new Error(`Kampanye terjadwal gagal dimulai: ${error.message}`);
+};
+
+/**
+ * Job `send_campaign_batch` (satu per Kampanye): mengirim per batch dan meminta dijalankan lagi sampai
+ * Kampanye selesai, dijeda, atau dibatalkan. Jumlah pembatasan laju beruntun disimpan di payload.
+ */
+export function sendCampaignBatchJob(kirimdevFactory: () => KirimdevClient | null = kirimdevFromEnv, random: () => number = Math.random): JobHandler {
+  return async (job, { db, clock }) => {
+    const payload = (job.payload ?? {}) as { campaign_id?: unknown; throttles?: unknown };
+    if (typeof payload.campaign_id !== "string") throw new Error("Job tanpa campaign_id.");
+    const outcome = await sendCampaignBatch({
+      db,
+      kirimdev: kirimdevFactory(),
+      clock,
+      random,
+      campaignId: payload.campaign_id,
+      consecutiveThrottles: typeof payload.throttles === "number" ? payload.throttles : 0,
+    });
+    if (outcome.againInSeconds === null) return;
+    return { againInSeconds: outcome.againInSeconds, payload: { campaign_id: payload.campaign_id, throttles: outcome.consecutiveThrottles } };
+  };
+}
+
 export const JOB_HANDLERS: Record<string, JobHandler> = {
   process_webhook_event: processWebhookEvent,
   sync_templates: syncTemplatesJob,
   send_message: sendMessageJob(),
+  start_campaign: startCampaignJob,
+  send_campaign_batch: sendCampaignBatchJob(),
 };

@@ -335,3 +335,87 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
     });
   });
 });
+
+describe.skipIf(!hasTestDb)("Fase 10: message.sent, status Kampanye, dan Atribusi Kampanye", () => {
+  let campaignId: string, recipientId: string, contactId: string, phone: string;
+  const providerId = `msg_uji_${crypto.randomUUID().slice(0, 8)}`;
+  const wamid = `wamid.uji.f10.${crypto.randomUUID()}`;
+  const pnid = `uji-pnid-f10-${crypto.randomUUID().slice(0, 8)}`;
+  let f10AccountId: string;
+
+  beforeAll(async () => {
+    const a = adminClient();
+    f10AccountId = (await a.schema("pesan").from("whatsapp_accounts").insert({ phone_number_id: pnid, name: "Uji Fase 10" }).select("id").single()).data!.id;
+    phone = testPhone();
+    phones.push(phone);
+    const contact = await a.schema("kontak").from("contacts").insert({ phone_e164: phone, name: "Uji Atribusi", contact_type: "calon_mahasiswa", source: "manual" }).select("id").single();
+    contactId = contact.data!.id;
+    const campaign = await a.schema("kampanye").from("campaigns").insert({ name: `Uji atribusi ${providerId}`, kind: "informasi" }).select("id").single();
+    campaignId = campaign.data!.id;
+    await a.schema("kampanye").from("campaigns").update({ status: "completed", started_at: new Date(Date.now() - 7_200_000).toISOString(), completed_at: new Date(Date.now() - 3_000_000).toISOString() }).eq("id", campaignId);
+    const recipient = await a
+      .schema("kampanye").from("campaign_recipients")
+      .insert({ campaign_id: campaignId, contact_id: contactId, status: "sent", sent_at: new Date(Date.now() - 3_600_000).toISOString(), provider_message_id: providerId })
+      .select("id")
+      .single();
+    assert.equal(recipient.error, null, recipient.error?.message);
+    recipientId = recipient.data!.id;
+  });
+
+  afterAll(async () => {
+    const a = adminClient();
+    await a.schema("kampanye").from("campaigns").delete().eq("id", campaignId);
+    await a.schema("kontak").from("contacts").delete().eq("id", contactId);
+    await a.schema("pesan").from("whatsapp_accounts").delete().eq("id", f10AccountId);
+    if (eventIds.length) {
+      await a.schema("sistem").from("jobs").delete().in("payload->>webhook_event_id", eventIds.map(String));
+      await a.schema("sistem").from("webhook_events").delete().in("id", eventIds);
+    }
+    await a.schema("sistem").from("jobs").delete().like("type", "uji_%");
+    await a.schema("sistem").from("runner_heartbeats").delete().gte("started_at", testStart.toISOString());
+  });
+
+  const statusEvent = (s: string) => ({ object: "whatsapp_business_account", entry: [{ id: "W", changes: [{ field: "messages", value: { statuses: [{ id: wamid, status: s, timestamp: String(nowSeconds()), recipient_id: "62811" }] } }] }] });
+  const recipient = async () =>
+    (await adminClient().schema("kampanye").from("campaign_recipients").select("status, wamid, replied_at").eq("id", recipientId).single()).data!;
+
+  it("status datang sebelum wamid dikenal → ignored; message.sent menghubungkan dan memproses ulang status itu", async () => {
+    await deliver(statusEvent("delivered"), { event: "message.status", eventId: wamid });
+    const status = await eventByKey(`message.status:${wamid}:delivered`);
+    await processEvent(status!.id);
+    assert.equal((await eventByKey(`message.status:${wamid}:delivered`))!.status, "ignored");
+
+    const res = await deliver({ event: "message.sent", data: { message: { id: providerId, provider_id: wamid } } }, { event: "message.sent", eventId: providerId });
+    assert.equal(res.res.status, 200);
+    const sent = await eventByKey(`message.sent:${providerId}`);
+    await processEvent(sent!.id);
+    assert.equal((await eventByKey(`message.sent:${providerId}`))!.status, "processed");
+    assert.equal((await recipient()).wamid, wamid);
+
+    assert.equal((await eventByKey(`message.status:${wamid}:delivered`))!.status, "received", "status diantrikan ulang");
+    await processEvent(status!.id);
+    assert.equal((await recipient()).status, "delivered");
+  });
+
+  it("message.sent untuk pesan yang tidak dikenal → ignored", async () => {
+    const unknown = `msg_asing_${crypto.randomUUID().slice(0, 8)}`;
+    await deliver({ event: "message.sent", data: { message: { id: unknown, provider_id: `wamid.asing.${unknown}` } } }, { event: "message.sent", eventId: unknown });
+    const ev = await eventByKey(`message.sent:${unknown}`);
+    await processEvent(ev!.id);
+    assert.equal((await eventByKey(`message.sent:${unknown}`))!.status, "ignored");
+  });
+
+  it("balasan Kontak dalam masa atribusi → replied_at dan Percakapan diatribusikan ke Kampanye", async () => {
+    const reply = `wamid.uji.reply.${crypto.randomUUID()}`;
+    await deliver(textEvent(digits(phone), reply, "Info biayanya berapa?", pnid), { eventId: reply });
+    const ev = await eventByKey(`message.received:${reply}`);
+    const summary = await processEvent(ev!.id);
+    const after = await eventByKey(`message.received:${reply}`);
+    assert.equal(after!.status, "processed", `${JSON.stringify(summary)} ${after!.error}`);
+    assert.ok((await recipient()).replied_at, "replied_at terisi");
+    const { data: conv } = await adminClient().schema("pesan").from("conversations").select("attributed_campaign_id").eq("contact_id", contactId).single();
+    assert.equal(conv!.attributed_campaign_id, campaignId);
+    const { data: c } = await adminClient().schema("kampanye").from("campaigns").select("stats").eq("id", campaignId).single();
+    assert.equal((c!.stats as { replied: number }).replied, 1);
+  });
+});

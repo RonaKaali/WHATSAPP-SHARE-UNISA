@@ -131,6 +131,7 @@ export class HttpKirimdevClient implements KirimdevClient {
         code: result.code,
         message: result.message,
         retryable,
+        ...(result.status ? { status: result.status } : {}),
         ...(result.retryAfterSeconds ? { retryAfterSeconds: result.retryAfterSeconds } : {}),
       };
     }
@@ -145,8 +146,10 @@ export class HttpKirimdevClient implements KirimdevClient {
         retryable: !NON_RETRYABLE_SEND_CODES.has(code) && /rate_limited|upstream_error/.test(code),
       };
     }
-    const wamid = [data.message_id, data.wamid].find((v): v is string => typeof v === "string" && v !== "") ?? null;
-    return { ok: true, wamid };
+    // ADR 0006: `data.id` = ID Kirimdev (msg_…); `message_id` dipakai sebagai wamid hanya bila memang wamid.
+    const wamid = [data.message_id, data.wamid].find((v): v is string => typeof v === "string" && v.startsWith("wamid.")) ?? null;
+    const providerId = typeof data.id === "string" && data.id !== "" ? data.id : null;
+    return { ok: true, wamid, providerId };
   }
 }
 

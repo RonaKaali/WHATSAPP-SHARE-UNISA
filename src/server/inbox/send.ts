@@ -35,7 +35,7 @@ export async function deliverOutboundMessage(deps: {
   if (contactError) throw new Error(`Kontak gagal dimuat: ${contactError.message}`);
   if (!contact) return { status: "skipped" };
 
-  const save = async (fields: { status?: "sent" | "failed"; wamid?: string | null; error_code: string | null }) => {
+  const save = async (fields: { status?: "sent" | "failed"; wamid?: string | null; provider_message_id?: string | null; error_code: string | null }) => {
     const { error: saveError } = await db.schema("pesan").from("messages").update(fields).eq("id", m.id).eq("status", "pending");
     if (saveError) throw new Error(`Hasil kirim gagal disimpan: ${saveError.message}`);
   };
@@ -58,7 +58,7 @@ export async function deliverOutboundMessage(deps: {
 
   const result = await kirimdev.sendMessage(m.conversations.whatsapp_accounts.phone_number_id, outgoing, m.idempotency_key);
   if (result.ok) {
-    await save({ status: "sent", wamid: result.wamid, error_code: null });
+    await save({ status: "sent", wamid: result.wamid, provider_message_id: result.providerId, error_code: null });
     return { status: "sent" };
   }
   if (!result.retryable) return fail(result.code);

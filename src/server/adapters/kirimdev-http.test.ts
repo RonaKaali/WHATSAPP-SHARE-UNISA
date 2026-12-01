@@ -90,16 +90,22 @@ describe("HttpKirimdevClient.listTemplates", () => {
 });
 
 describe("HttpKirimdevClient.sendMessage", () => {
+  it("ADR 0006: message_id yang bukan wamid tidak dipakai sebagai wamid; ID Kirimdev tetap disimpan", async () => {
+    const { fetchFn } = stubFetch([ok({ id: "msg_01XYZ", message_id: "msg_01XYZ", status: "queued" })]);
+    const result = await new HttpKirimdevClient({ apiKey: "k", fetchFn }).sendMessage("P", { type: "text", to: "+628111", body: "x" }, "k0");
+    assert.deepEqual(result, { ok: true, wamid: null, providerId: "msg_01XYZ" });
+  });
+
   const ok = (data: Record<string, unknown>) => json({ data: { id: "msg_1", object: "message", ...data }, request_id: "r" });
 
   it("pesan teks: POST ke /messages dengan Idempotency-Key, nomor tanpa +, wamid dari message_id", async () => {
-    const { calls, fetchFn } = stubFetch([ok({ message_id: "wamid.ABC", status: "sent" })]);
+    const { calls, fetchFn } = stubFetch([ok({ id: "msg_01ABC", message_id: "wamid.ABC", status: "sent" })]);
     const result = await new HttpKirimdevClient({ apiKey: "kdv_live_uji", fetchFn }).sendMessage(
       "PNID",
       { type: "text", to: "+6281234567890", body: "Halo, pendaftaran dibuka." },
       "11111111-1111-4111-8111-111111111111",
     );
-    assert.deepEqual(result, { ok: true, wamid: "wamid.ABC" });
+    assert.deepEqual(result, { ok: true, wamid: "wamid.ABC", providerId: "msg_01ABC" });
     const call = calls[0]!;
     assert.equal(call.url, "https://api.kirimdev.com/v1/PNID/messages");
     assert.equal(call.init.method, "POST");
@@ -143,10 +149,11 @@ describe("HttpKirimdevClient.sendMessage", () => {
   it("429 dan 5xx bisa diulang; 401 tidak", async () => {
     const limited = json({ error: { type: "rate_limit_error", code: "rate_limit_exceeded", message: "slow", request_id: "r" } }, 429, { "retry-after": "5" });
     const a = await new HttpKirimdevClient({ apiKey: "k", fetchFn: stubFetch([limited]).fetchFn }).sendMessage("P", { type: "text", to: "+628111", body: "x" }, "k3");
-    assert.deepEqual(a, { ok: false, code: "rate_limit_exceeded", message: "slow", retryable: true, retryAfterSeconds: 5 });
+    assert.deepEqual(a, { ok: false, code: "rate_limit_exceeded", message: "slow", retryable: true, status: 429, retryAfterSeconds: 5 });
     const down = json({ error: { type: "api_error", code: "service_unavailable", message: "down", request_id: "r" } }, 503);
     const b = await new HttpKirimdevClient({ apiKey: "k", fetchFn: stubFetch([down]).fetchFn }).sendMessage("P", { type: "text", to: "+628111", body: "x" }, "k4");
     assert.equal(!b.ok && b.retryable, true);
+    assert.equal(!b.ok && b.status, 503, "status HTTP ikut dikirim agar 5xx dikenali saat kirim Kampanye");
     const bad = json({ error: { type: "authentication_error", code: "invalid_api_key", message: "bad", request_id: "r" } }, 401);
     const c = await new HttpKirimdevClient({ apiKey: "k", fetchFn: stubFetch([bad]).fetchFn }).sendMessage("P", { type: "text", to: "+628111", body: "x" }, "k5");
     assert.equal(!c.ok && c.retryable, false);
