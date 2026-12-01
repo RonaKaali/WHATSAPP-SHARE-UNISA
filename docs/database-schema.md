@@ -3,7 +3,7 @@
 Sumber kebenaran skema adalah berkas migrasi di `supabase/migrations/` (diterapkan berurutan).
 Dokumen ini merangkumnya. Istilah mengikuti [GLOSSARY.md](../GLOSSARY.md).
 
-Status: sampai **Fase 11** (migrasi `0001`–`0022`).
+Status: sampai **Fase 11** (migrasi `0001`–`0024`).
 
 ## Schema per bidang
 
@@ -14,7 +14,7 @@ berisi fungsi bawaan Supabase.
 |---|---|---|
 | `pengguna` | `profiles`, fungsi `staff_names` | Ya |
 | `kontak` | `contacts`, `contact_labels`, `labels`, `consent_events`, `study_programs`; fungsi `search_contacts`, `import_contacts`, `delete_contact_permanently` | Ya |
-| `pesan` | `whatsapp_accounts`, `conversations`, `messages`, `templates`; fungsi Inbox, webhook pesan, sinkron Template, Kata Kunci Berhenti | Ya |
+| `pesan` | `whatsapp_accounts`, `conversations`, `messages`, `templates`, `template_drafts`; fungsi Inbox, webhook pesan, sinkron Template, Kata Kunci Berhenti | Ya |
 | `kampanye` | `campaigns`, `campaign_recipients`; fungsi susun, kirim, kontrol, dan pantau Kampanye | Ya |
 | `sistem` | `jobs`, `webhook_events`, `runner_heartbeats`, `audit_log`, `ai_settings`, `rate_buckets`, `faqs`, `knowledge_notes`, `ai_runs`, `_migrations`; fungsi `claim_jobs`, `record_webhook_event`, `take_send_tokens` | Ya (hanya `service_role` dan Admin yang punya akses) |
 | `private` | Fungsi pembantu RLS dan trigger | Tidak |
@@ -210,6 +210,15 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
   keyakinan, hasil `replied`/`handover`/`opt_out`/`error`, alasan Pengalihan, `is_playground`). Tanpa isi pesan
   atau data Kontak. Ditulis hanya oleh sistem; Admin membaca.
 - `ai_settings.registration_url` wajib `https://`; `model` berformat ID OpenRouter (mis. `openai/gpt-4o-mini`).
+
+**Draf Template** (`pesan.template_drafts`, migrasi 0023–0024)
+- Draf Template yang disimpan di aplikasi. Saat sinkron Template, draf `draft`/`failed` diajukan ke Kirimdev
+  (`POST /{phone_number_id}/templates`) untuk nomor pertama: berhasil atau 409 `template_already_exists` →
+  `submitted` + nomor WhatsApp-nya; ditolak → `failed` + `submit_error` (dicoba lagi sinkron berikutnya);
+  melanggar aturan Meta (variabel di awal/akhir, berdampingan, tidak berurutan, contoh kurang) → `failed`
+  tanpa dikirim. Template yang diajukan masuk ke `pesan.templates` lewat sinkron biasa, jadi draf tidak pernah
+  bisa dipakai Kampanye sebelum disetujui Meta.
+- Hanya Admin yang membaca; ditulis oleh sistem. Draf yang sudah diajukan tidak bisa dihapus.
 
 **Persetujuan** (`guard_contact_change`, `record_consent_event`)
 - `opted_in` (Setuju) wajib punya `consent_at` dan `consent_source`.

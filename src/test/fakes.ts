@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import type { Clock } from "@/server/adapters/clock";
-import type { KirimdevClient, KirimdevFailure, ListTemplatesResult, OutgoingMessage, RemoteTemplate, SendResult } from "@/server/adapters/kirimdev";
+import type { CreateTemplateResult, KirimdevClient, KirimdevFailure, ListTemplatesResult, NewTemplate, OutgoingMessage, RemoteTemplate, SendResult } from "@/server/adapters/kirimdev";
 import type { ChatMessage, CompletionResult, OpenRouterClient } from "@/server/adapters/openrouter";
 
 /** Jam palsu: waktu hanya bergerak bila test memajukannya. */
@@ -47,6 +47,21 @@ export class FakeKirimdev implements KirimdevClient {
   async listTemplates(phoneNumberId: string): Promise<ListTemplatesResult> {
     this.listCalls.push(phoneNumberId);
     return this.templatesFailure ?? { ok: true, templates: this.templates };
+  }
+
+  /** Template yang diajukan. Seperti Kirimdev: langsung muncul di listTemplates dengan status pending. */
+  readonly created: { phoneNumberId: string; template: NewTemplate }[] = [];
+  /** Hasil createTemplate per nama Template (mis. gagal validasi); default sukses. */
+  createResults: Record<string, CreateTemplateResult> = {};
+
+  async createTemplate(phoneNumberId: string, template: NewTemplate): Promise<CreateTemplateResult> {
+    this.created.push({ phoneNumberId, template });
+    const scripted = this.createResults[template.name];
+    if (scripted && !scripted.ok) return scripted;
+    if (!this.templates.some((t) => t.name === template.name && t.language === template.language)) {
+      this.templates.push({ name: template.name, language: template.language, category: template.category, status: "pending", components: template.components });
+    }
+    return scripted ?? { ok: true, status: "pending", alreadyExists: false };
   }
 }
 

@@ -1,6 +1,6 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import assert from "node:assert/strict";
-import { countTemplateVariables, diffTemplates, templateBodyText, type StoredTemplate } from "./templates";
+import { countTemplateVariables, diffTemplates, templateBodyText, templateDraftComponents, templateDraftProblems, type StoredTemplate } from "./templates";
 import type { RemoteTemplate } from "@/server/adapters/kirimdev";
 
 describe("countTemplateVariables", () => {
@@ -89,5 +89,25 @@ describe("fillTemplate & templateParamsError", () => {
     assert.match(templateParamsError(2, ["Siti"])!, /butuh 2 isian/);
     assert.match(templateParamsError(1, ["  "])!, /\{\{1\}\} masih kosong/);
     assert.match(templateParamsError(1, ["a\nb"])!, /baris baru/);
+  });
+});
+
+describe("draf Template", () => {
+  const draft = { name: "pmb_info", language: "id", category: "MARKETING" as const, bodyText: "Halo Kak {{1}}, pendaftaran {{2}} dibuka.", footerText: "Balas STOP bila tidak ingin menerima promosi lagi.", bodyExamples: ["Ayu", "Gelombang 1"] };
+  it("draf valid → komponen BODY dengan contoh + FOOTER", () => {
+    expect(templateDraftProblems(draft)).toEqual([]);
+    expect(templateDraftComponents(draft)).toEqual([
+      { type: "BODY", text: draft.bodyText, example: { body_text: [["Ayu", "Gelombang 1"]] } },
+      { type: "FOOTER", text: draft.footerText },
+    ]);
+    expect(templateDraftComponents({ ...draft, bodyText: "Tanpa variabel.", bodyExamples: [], footerText: null })).toEqual([{ type: "BODY", text: "Tanpa variabel." }]);
+  });
+  it("melanggar aturan Meta → masalah tercantum", () => {
+    expect(templateDraftProblems({ ...draft, name: "PMB Info" })).toHaveLength(1);
+    expect(templateDraftProblems({ ...draft, bodyText: "{{1}}, pendaftaran {{2}} dibuka." })).toContain("Isi tidak boleh diawali atau diakhiri variabel.");
+    expect(templateDraftProblems({ ...draft, bodyText: "Halo {{1}} {{2}} ya." })).toContain("Dua variabel tidak boleh berdampingan.");
+    expect(templateDraftProblems({ ...draft, bodyText: "Halo {{1}}, info {{3}} ya." })).toContain("Variabel harus berurutan mulai {{1}}.");
+    expect(templateDraftProblems({ ...draft, bodyExamples: ["Ayu"] })).toContain("Isi contoh untuk 2 variabel.");
+    expect(templateDraftProblems({ ...draft, footerText: "x".repeat(61) })).toHaveLength(1);
   });
 });

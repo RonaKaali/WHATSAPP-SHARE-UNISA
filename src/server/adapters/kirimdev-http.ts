@@ -1,4 +1,4 @@
-import type { KirimdevClient, KirimdevFailure, ListTemplatesResult, OutgoingMessage, RemoteTemplate, SendResult } from "./kirimdev";
+import type { CreateTemplateResult, KirimdevClient, KirimdevFailure, ListTemplatesResult, NewTemplate, OutgoingMessage, RemoteTemplate, SendResult } from "./kirimdev";
 import { NON_RETRYABLE_SEND_CODES } from "@/domain/message-status";
 
 export const KIRIMDEV_BASE_URL = "https://api.kirimdev.com/v1";
@@ -96,6 +96,17 @@ export class HttpKirimdevClient implements KirimdevClient {
       cursor = next;
     }
     return { ok: false, code: "pagination_error", message: `Lebih dari ${MAX_PAGES} halaman Template.` };
+  }
+
+  /** Ajukan Template ke Meta. 409 `template_already_exists` → sudah pernah diajukan, bukan kegagalan. */
+  async createTemplate(phoneNumberId: string, template: NewTemplate): Promise<CreateTemplateResult> {
+    const result = await this.request(`/${encodeURIComponent(phoneNumberId)}/templates`, { method: "POST", body: template });
+    if (!result.ok) {
+      if (result.status === 409 && result.code === "template_already_exists") return { ok: true, status: "pending", alreadyExists: true };
+      return result;
+    }
+    const data = isObj(result.body.data) ? result.body.data : result.body;
+    return { ok: true, status: typeof data.status === "string" ? data.status : "pending", alreadyExists: false };
   }
 
   /**

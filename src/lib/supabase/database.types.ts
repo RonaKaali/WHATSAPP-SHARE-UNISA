@@ -413,6 +413,57 @@ export type Database = {
           },
         ]
       }
+      template_drafts: {
+        Row: {
+          body_examples: string[]
+          body_text: string
+          category: string
+          created_at: string
+          footer_text: string | null
+          id: string
+          language: string
+          name: string
+          note: string
+          status: string
+          submit_error: string | null
+          submitted_at: string | null
+          updated_at: string
+          whatsapp_account_id: string | null
+        }
+        Insert: {
+          body_examples?: string[]
+          body_text: string
+          category: string
+          created_at?: string
+          footer_text?: string | null
+          id?: string
+          language?: string
+          name: string
+          note?: string
+          status?: string
+          submit_error?: string | null
+          submitted_at?: string | null
+          updated_at?: string
+          whatsapp_account_id?: string | null
+        }
+        Update: {
+          body_examples?: string[]
+          body_text?: string
+          category?: string
+          created_at?: string
+          footer_text?: string | null
+          id?: string
+          language?: string
+          name?: string
+          note?: string
+          status?: string
+          submit_error?: string | null
+          submitted_at?: string | null
+          updated_at?: string
+          whatsapp_account_id?: string | null
+        }
+        Relationships: []
+      }
       templates: {
         Row: {
           available: boolean

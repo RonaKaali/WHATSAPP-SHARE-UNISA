@@ -1,8 +1,16 @@
 # Draf Template WhatsApp UNISA Bandung
 
-Template WhatsApp tidak dibuat di aplikasi. Template diajukan di **dashboard Kirimdev**, disetujui Meta, lalu
-masuk ke aplikasi lewat menu **Template → Sinkron sekarang**. Draf di bawah siap diajukan; sesuaikan isinya
-dengan atasan dulu.
+**Ketujuh draf di bawah sudah dimasukkan ke aplikasi** (menu Template → bagian "Draf Template"). Begitu API key
+Kirimdev dan phone_number_id terpasang, tekan **Sinkron sekarang**: aplikasi mengajukan draf ke Meta lewat
+Kirimdev (`POST /{phone_number_id}/templates`), lalu mengambil statusnya. Template berstatus "Menunggu
+persetujuan" sampai Meta menyetujui (biasanya beberapa menit sampai 24 jam); sinkron otomatis tiap jam
+memperbarui statusnya. Draf yang ditolak saat diajukan tampil dengan alasannya dan dicoba lagi pada sinkron
+berikutnya.
+
+Pada Template Marketing, kalimat "Balas STOP bila tidak ingin menerima promosi lagi." dijadikan **footer**
+(baris kecil di bawah pesan), sesuai format Meta.
+
+Bila isi draf perlu diubah sebelum diajukan, kabari Claude (draf belum bisa diedit dari aplikasi).
 
 Disusun 1 Desember 2026 dari informasi resmi UNISA Bandung (situs PMB dan universitas).
 

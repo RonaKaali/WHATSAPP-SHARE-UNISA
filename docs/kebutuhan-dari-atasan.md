@@ -229,7 +229,9 @@ PMB, situs fakultas) dan TikTok resmi @unisa_bandung:
 - **34 FAQ**: PMB (15), Biaya (7), Beasiswa (3), Daftar ulang (2), Orientasi (2), Umum (5).
 - **5 Catatan**: status PMB, profil & sejarah, kampus & kontak, kanal resmi, jadwal PMB 2026/2027 (nonaktif, arsip).
 - **Pengaturan AI**: Link Pendaftaran `https://unisa-bandung.siakadcloud.com/spmbfront/` dan draf Gaya Bahasa AI.
-- **Draf Template WhatsApp**: `docs/draf-template-whatsapp.md` (7 draf, siap diajukan di Kirimdev).
+- **Draf Template WhatsApp**: 7 draf sudah ada di menu Template (`docs/draf-template-whatsapp.md`). Setelah
+  API key Kirimdev dan phone_number_id terpasang, cukup tekan **Sinkron sekarang**: draf otomatis diajukan
+  ke Meta. Mohon atasan cek isi draf dulu; bila ada perubahan, ubah sebelum sinkron pertama.
 
 Perlu dikonfirmasi atasan:
 - **Biaya & jadwal**: yang tersedia di situs resmi masih Tahun Akademik 2026/2027; PMB 2027/2028 belum

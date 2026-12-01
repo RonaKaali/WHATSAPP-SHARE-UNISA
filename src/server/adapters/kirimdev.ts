@@ -39,8 +39,15 @@ export type KirimdevFailure = {
 
 export type ListTemplatesResult = { ok: true; templates: RemoteTemplate[] } | KirimdevFailure;
 
+/** Template baru untuk diajukan ke Meta lewat Kirimdev (bentuk `components` mengikuti Meta). */
+export type NewTemplate = { name: string; language: string; category: "MARKETING" | "UTILITY"; components: unknown[] };
+/** `alreadyExists`: nama+bahasa sudah ada di Kirimdev (409), dianggap sudah diajukan. */
+export type CreateTemplateResult = { ok: true; status: string; alreadyExists: boolean } | KirimdevFailure;
+
 export interface KirimdevClient {
   sendMessage(phoneNumberId: string, message: OutgoingMessage, idempotencyKey: string): Promise<SendResult>;
   /** Semua Template (semua status, semua halaman). Gagal → tanpa data sebagian. */
   listTemplates(phoneNumberId: string): Promise<ListTemplatesResult>;
+  /** Ajukan Template baru ke Meta (POST /{phone_number_id}/templates). */
+  createTemplate(phoneNumberId: string, template: NewTemplate): Promise<CreateTemplateResult>;
 }

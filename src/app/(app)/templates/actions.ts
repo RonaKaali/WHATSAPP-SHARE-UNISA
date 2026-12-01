@@ -20,8 +20,12 @@ export async function syncTemplatesNow(): Promise<SyncNowResult> {
   if (!result.ok) return { ok: false, message: result.message };
   revalidatePath("/templates");
   const n = (x: number) => x.toLocaleString("id-ID");
+  const drafts =
+    result.submitted + result.submitFailed > 0
+      ? ` Draf diajukan ke Meta: ${n(result.submitted)}${result.submitFailed ? `, gagal ${n(result.submitFailed)} (lihat alasannya di Draf Template)` : ""}.`
+      : "";
   return {
     ok: true,
-    message: `Sinkron selesai: ${n(result.added)} baru, ${n(result.changed)} berubah, ${n(result.unavailable)} tidak tersedia lagi.`,
+    message: `Sinkron selesai: ${n(result.added)} baru, ${n(result.changed)} berubah, ${n(result.unavailable)} tidak tersedia lagi.${drafts}`,
   };
 }

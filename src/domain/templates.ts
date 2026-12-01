@@ -120,3 +120,31 @@ export function templateParamsError(variableCount: number, params: readonly stri
   }
   return null;
 }
+
+export type TemplateDraft = { name: string; language: string; category: "MARKETING" | "UTILITY"; bodyText: string; footerText: string | null; bodyExamples: readonly string[] };
+
+/**
+ * Masalah draf yang akan membuat Meta menolak pengajuan. Kosong = siap diajukan.
+ * Aturan Meta: variabel {{1}}…{{n}} berurutan, tidak di awal/akhir isi, tidak berdampingan, ada contoh tiap variabel.
+ */
+export function templateDraftProblems(d: TemplateDraft): string[] {
+  const problems: string[] = [];
+  if (!/^[a-z0-9_]{1,512}$/.test(d.name)) problems.push("Nama hanya boleh huruf kecil, angka, dan garis bawah.");
+  const body = d.bodyText.trim();
+  if (body.length === 0 || body.length > 1024) problems.push("Isi harus 1–1.024 karakter.");
+  const numbers = [...body.matchAll(/\{\{\s*(\d{1,3})\s*\}\}/g)].map((m) => Number(m[1]));
+  const distinct = [...new Set(numbers)].sort((a, b) => a - b);
+  if (distinct.some((n, i) => n !== i + 1)) problems.push("Variabel harus berurutan mulai {{1}}.");
+  if (/^\{\{\s*\d+\s*\}\}/.test(body) || /\{\{\s*\d+\s*\}\}[.!?]?$/.test(body)) problems.push("Isi tidak boleh diawali atau diakhiri variabel.");
+  if (/\}\}\s*\{\{/.test(body)) problems.push("Dua variabel tidak boleh berdampingan.");
+  if (d.bodyExamples.length !== distinct.length || d.bodyExamples.some((e) => e.trim() === "")) problems.push(`Isi contoh untuk ${distinct.length} variabel.`);
+  if (d.footerText !== null && (d.footerText.length > 60 || /\{\{/.test(d.footerText))) problems.push("Footer paling panjang 60 karakter dan tanpa variabel.");
+  return problems;
+}
+
+/** Komponen Template dalam bentuk Meta untuk POST /{phone_number_id}/templates. */
+export function templateDraftComponents(d: TemplateDraft): unknown[] {
+  const body: Record<string, unknown> = { type: "BODY", text: d.bodyText.trim() };
+  if (d.bodyExamples.length > 0) body.example = { body_text: [d.bodyExamples.map((e) => e.trim())] };
+  return d.footerText ? [body, { type: "FOOTER", text: d.footerText }] : [body];
+}

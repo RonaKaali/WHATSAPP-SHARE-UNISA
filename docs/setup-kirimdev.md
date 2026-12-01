@@ -63,7 +63,7 @@ lalu jalankan isinya di Supabase → SQL Editor.
 
 ## 6. Uji
 
-**Template:** buka menu **Template** → **Sinkron sekarang**. Template yang sudah disetujui Meta tampil dengan status "Bisa dipakai". Setelah itu sinkron berjalan otomatis tiap jam (menit ke-7).
+**Template:** buka menu **Template** → **Sinkron sekarang**. Draf Template di aplikasi diajukan ke Meta lebih dulu, lalu semua Template diambil dari Kirimdev. Template yang sudah disetujui Meta tampil dengan status "Bisa dipakai"; yang baru diajukan berstatus "Menunggu persetujuan". Setelah itu sinkron berjalan otomatis tiap jam (menit ke-7) dan ikut mengajukan draf baru.
 
 **Pesan masuk:**
 
