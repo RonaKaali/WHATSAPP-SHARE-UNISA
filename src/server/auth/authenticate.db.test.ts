@@ -74,7 +74,9 @@ describe.skipIf(!hasTestDb)("RLS profil", () => {
 
   it("pengunjung tanpa login tidak bisa membaca profil apa pun", async () => {
     await createTestUser({ label: "tersembunyi" });
-    const { data } = await anonClient().from("profiles").select("id");
-    assert.deepEqual(data, []);
+    const { data, error } = await anonClient().from("profiles").select("id");
+    // Tanpa grant untuk anon (migrasi 0015) permintaan ditolak; dengan grant, RLS mengembalikan daftar kosong.
+    assert.ok(error || (Array.isArray(data) && data.length === 0));
+    assert.ok(!data || data.length === 0);
   });
 });
