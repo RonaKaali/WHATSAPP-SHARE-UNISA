@@ -27,7 +27,7 @@ export function sendMessageJob(kirimdevFactory: () => KirimdevClient | null = ki
     const outcome = await deliverOutboundMessage({ db, kirimdev: kirimdevFactory(), clock, messageId, scheduleRetry: false });
     if (outcome.status !== "retrying") return;
     if (job.attempts >= job.max_attempts) {
-      await db.from("messages").update({ status: "failed" }).eq("id", messageId).eq("status", "pending");
+      await db.schema("pesan").from("messages").update({ status: "failed" }).eq("id", messageId).eq("status", "pending");
       return;
     }
     throw new RetryLater("Kirimdev belum menerima pesan; dicoba lagi.", outcome.retryAfterSeconds ?? 30);

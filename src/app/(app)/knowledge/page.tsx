@@ -12,7 +12,7 @@ export default async function StudyProgramsPage() {
   await requireAdmin();
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("study_programs")
+    .schema("kontak").from("study_programs")
     .select("id, name, level, faculty, is_active, contacts(count)")
     .order("faculty")
     .order("is_active", { ascending: false })

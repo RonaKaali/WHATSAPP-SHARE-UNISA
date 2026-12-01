@@ -16,8 +16,8 @@ export default async function TemplatesPage() {
   await requireAdmin();
   const supabase = await createClient();
   const [{ data: templates, error }, { count: accountCount }] = await Promise.all([
-    supabase.from("templates").select("id, name, language, category, status, body_text, variable_count, available, synced_at").order("available", { ascending: false }).order("name"),
-    supabase.from("whatsapp_accounts").select("id", { count: "exact", head: true }),
+    supabase.schema("pesan").from("templates").select("id, name, language, category, status, body_text, variable_count, available, synced_at").order("available", { ascending: false }).order("name"),
+    supabase.schema("pesan").from("whatsapp_accounts").select("id", { count: "exact", head: true }),
   ]);
   const hasApiKey = Boolean(process.env.KIRIMDEV_API_KEY?.trim());
   const lastSync = (templates ?? []).reduce<string | null>((max, t) => (!max || t.synced_at > max ? t.synced_at : max), null);

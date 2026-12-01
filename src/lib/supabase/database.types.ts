@@ -1,5 +1,6 @@
 // File ini DIHASILKAN dari skema database Supabase — jangan diedit manual.
-// Buat ulang setiap kali ada migrasi baru (lihat README: "Tipe database").
+// Buat ulang setiap kali ada migrasi baru (lihat README: "Tipe database"), untuk semua schema:
+// pengguna, kontak, pesan, kampanye, sistem, public.
 
 export type Json =
   | string
@@ -15,237 +16,54 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1"
   }
-  public: {
+  pengguna: {
     Tables: {
-      ai_settings: {
+      profiles: {
         Row: {
-          attribution_days: number
-          auto_reply_enabled: boolean
-          confidence_threshold: number
-          daily_recipient_warning: number
-          debounce_seconds: number
-          id: boolean
-          model: string
-          registration_url: string | null
-          send_rate_per_minute: number
-          stop_confirmation_text: string
-          stop_keywords: string[]
-          style_instructions: string
-          updated_at: string
-        }
-        Insert: {
-          attribution_days?: number
-          auto_reply_enabled?: boolean
-          confidence_threshold?: number
-          daily_recipient_warning?: number
-          debounce_seconds?: number
-          id?: boolean
-          model?: string
-          registration_url?: string | null
-          send_rate_per_minute?: number
-          stop_confirmation_text?: string
-          stop_keywords?: string[]
-          style_instructions?: string
-          updated_at?: string
-        }
-        Update: {
-          attribution_days?: number
-          auto_reply_enabled?: boolean
-          confidence_threshold?: number
-          daily_recipient_warning?: number
-          debounce_seconds?: number
-          id?: boolean
-          model?: string
-          registration_url?: string | null
-          send_rate_per_minute?: number
-          stop_confirmation_text?: string
-          stop_keywords?: string[]
-          style_instructions?: string
-          updated_at?: string
-        }
-        Relationships: [
-        ]
-      }
-      audit_log: {
-        Row: {
-          action: string
-          actor_id: string | null
           created_at: string
-          entity_id: string | null
-          entity_type: string
-          id: number
-          note: string
+          email: string
+          id: string
+          is_active: boolean
+          name: string
+          role: string
         }
         Insert: {
-          action: string
-          actor_id?: string | null
           created_at?: string
-          entity_id?: string | null
-          entity_type: string
-          id?: never
-          note?: string
+          email?: string
+          id: string
+          is_active?: boolean
+          name?: string
+          role?: string
         }
         Update: {
-          action?: string
-          actor_id?: string | null
           created_at?: string
-          entity_id?: string | null
-          entity_type?: string
-          id?: never
-          note?: string
+          email?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          role?: string
         }
         Relationships: []
       }
-      campaign_recipients: {
-        Row: {
-          campaign_id: string
-          contact_id: string
-          created_at: string
-          delivered_at: string | null
-          error_code: string | null
-          error_message: string | null
-          failed_at: string | null
-          id: string
-          idempotency_key: string
-          queued_at: string | null
-          read_at: string | null
-          replied_at: string | null
-          resolved_params: Json
-          retryable: boolean
-          sent_at: string | null
-          status: string
-          wamid: string | null
-        }
-        Insert: {
-          campaign_id: string
-          contact_id: string
-          created_at?: string
-          delivered_at?: string | null
-          error_code?: string | null
-          error_message?: string | null
-          failed_at?: string | null
-          id?: string
-          idempotency_key?: string
-          queued_at?: string | null
-          read_at?: string | null
-          replied_at?: string | null
-          resolved_params?: Json
-          retryable?: boolean
-          sent_at?: string | null
-          status?: string
-          wamid?: string | null
-        }
-        Update: {
-          campaign_id?: string
-          contact_id?: string
-          created_at?: string
-          delivered_at?: string | null
-          error_code?: string | null
-          error_message?: string | null
-          failed_at?: string | null
-          id?: string
-          idempotency_key?: string
-          queued_at?: string | null
-          read_at?: string | null
-          replied_at?: string | null
-          resolved_params?: Json
-          retryable?: boolean
-          sent_at?: string | null
-          status?: string
-          wamid?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "campaign_recipients_campaign_id_fkey"
-            columns: ["campaign_id"]
-            isOneToOne: false
-            referencedRelation: "campaigns"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "campaign_recipients_contact_id_fkey"
-            columns: ["contact_id"]
-            isOneToOne: false
-            referencedRelation: "contacts"
-            referencedColumns: ["id"]
-          },
-        ]
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      staff_names: {
+        Args: { p_ids: string[] }
+        Returns: { id: string; name: string }[]
       }
-      campaigns: {
-        Row: {
-          ai_brief: string
-          audience_filter: Json
-          completed_at: string | null
-          created_at: string
-          created_by: string | null
-          id: string
-          kind: string
-          name: string
-          paused_reason: string | null
-          scheduled_at: string | null
-          started_at: string | null
-          stats: Json | null
-          status: string
-          template_id: string | null
-          test_numbers: string[]
-          updated_at: string
-          variable_mapping: Json
-        }
-        Insert: {
-          ai_brief?: string
-          audience_filter?: Json
-          completed_at?: string | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          kind: string
-          name: string
-          paused_reason?: string | null
-          scheduled_at?: string | null
-          started_at?: string | null
-          stats?: Json | null
-          status?: string
-          template_id?: string | null
-          test_numbers?: string[]
-          updated_at?: string
-          variable_mapping?: Json
-        }
-        Update: {
-          ai_brief?: string
-          audience_filter?: Json
-          completed_at?: string | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          kind?: string
-          name?: string
-          paused_reason?: string | null
-          scheduled_at?: string | null
-          started_at?: string | null
-          stats?: Json | null
-          status?: string
-          template_id?: string | null
-          test_numbers?: string[]
-          updated_at?: string
-          variable_mapping?: Json
-        }
-        Relationships: [
-          {
-            foreignKeyName: "campaigns_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "campaigns_template_id_fkey"
-            columns: ["template_id"]
-            isOneToOne: false
-            referencedRelation: "templates"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  kontak: {
+    Tables: {
       consent_events: {
         Row: {
           consent_at: string | null
@@ -286,13 +104,6 @@ export type Database = {
             columns: ["contact_id"]
             isOneToOne: false
             referencedRelation: "contacts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "consent_events_recorded_by_fkey"
-            columns: ["recorded_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -404,33 +215,6 @@ export type Database = {
         }
         Relationships: []
       }
-      profiles: {
-        Row: {
-          created_at: string
-          email: string
-          id: string
-          is_active: boolean
-          name: string
-          role: string
-        }
-        Insert: {
-          created_at?: string
-          email?: string
-          id: string
-          is_active?: boolean
-          name?: string
-          role?: string
-        }
-        Update: {
-          created_at?: string
-          email?: string
-          id?: string
-          is_active?: boolean
-          name?: string
-          role?: string
-        }
-        Relationships: []
-      }
       study_programs: {
         Row: {
           ai_description: string
@@ -464,6 +248,56 @@ export type Database = {
         }
         Relationships: []
       }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      delete_contact_permanently: {
+        Args: { p_confirm_phone: string; p_contact_id: string }
+        Returns: undefined
+      }
+      import_contacts: {
+        Args: { p_rows: Json; p_update_existing?: boolean }
+        Returns: Json
+      }
+      search_contacts: {
+        Args: {
+          p_cohort_year?: number
+          p_consent_status?: string
+          p_contact_type?: string
+          p_label_id?: string
+          p_limit?: number
+          p_offset?: number
+          p_query?: string
+          p_study_program_id?: string
+        }
+        Returns: {
+          cohort_year: number
+          consent_at: string
+          consent_status: string
+          contact_type: string
+          created_at: string
+          id: string
+          label_ids: string[]
+          name: string
+          phone_e164: string
+          study_program_id: string
+          study_program_level: string
+          study_program_name: string
+          total_count: number
+        }[]
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  pesan: {
+    Tables: {
       conversations: {
         Row: {
           assigned_to: string | null
@@ -506,20 +340,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "conversations_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "conversations_contact_id_fkey"
-            columns: ["contact_id"]
-            isOneToOne: false
-            referencedRelation: "contacts"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "conversations_whatsapp_account_id_fkey"
             columns: ["whatsapp_account_id"]
             isOneToOne: false
@@ -527,51 +347,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      jobs: {
-        Row: {
-          attempts: number
-          created_at: string
-          dedupe_key: string | null
-          id: number
-          last_error: string | null
-          locked_until: string | null
-          max_attempts: number
-          payload: Json
-          run_at: string
-          status: string
-          type: string
-          updated_at: string
-        }
-        Insert: {
-          attempts?: number
-          created_at?: string
-          dedupe_key?: string | null
-          id?: never
-          last_error?: string | null
-          locked_until?: string | null
-          max_attempts?: number
-          payload?: Json
-          run_at?: string
-          status?: string
-          type: string
-          updated_at?: string
-        }
-        Update: {
-          attempts?: number
-          created_at?: string
-          dedupe_key?: string | null
-          id?: never
-          last_error?: string | null
-          locked_until?: string | null
-          max_attempts?: number
-          payload?: Json
-          run_at?: string
-          status?: string
-          type?: string
-          updated_at?: string
-        }
-        Relationships: []
       }
       messages: {
         Row: {
@@ -633,35 +408,7 @@ export type Database = {
             referencedRelation: "conversations"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "messages_sent_by_user_id_fkey"
-            columns: ["sent_by_user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
-      }
-      runner_heartbeats: {
-        Row: {
-          finished_at: string | null
-          id: number
-          jobs_done: number
-          started_at: string
-        }
-        Insert: {
-          finished_at?: string | null
-          id?: never
-          jobs_done?: number
-          started_at?: string
-        }
-        Update: {
-          finished_at?: string | null
-          id?: never
-          jobs_done?: number
-          started_at?: string
-        }
-        Relationships: []
       }
       templates: {
         Row: {
@@ -716,42 +463,6 @@ export type Database = {
           },
         ]
       }
-      webhook_events: {
-        Row: {
-          error: string | null
-          event_id: string
-          event_type: string
-          id: number
-          payload: Json
-          processed_at: string | null
-          received_at: string
-          source: string
-          status: string
-        }
-        Insert: {
-          error?: string | null
-          event_id: string
-          event_type: string
-          id?: never
-          payload: Json
-          processed_at?: string | null
-          received_at?: string
-          source: string
-          status?: string
-        }
-        Update: {
-          error?: string | null
-          event_id?: string
-          event_type?: string
-          id?: never
-          payload?: Json
-          processed_at?: string | null
-          received_at?: string
-          source?: string
-          status?: string
-        }
-        Relationships: []
-      }
       whatsapp_accounts: {
         Row: {
           created_at: string
@@ -793,14 +504,385 @@ export type Database = {
         Args: { p_account_id: string; p_synced_at: string; p_templates: Json }
         Returns: undefined
       }
-      campaign_audience_preview: {
-        Args: { p_filter: Json; p_kind: string; p_sample_limit?: number }
-        Returns: Json
-      }
       claim_conversation: {
         Args: { p_conversation_id: string }
         Returns: undefined
       }
+      handover_to_staff: {
+        Args: { p_conversation_id: string; p_reason: string }
+        Returns: undefined
+      }
+      ingest_inbound_message: {
+        Args: {
+          p_body: string | null
+          p_phone_e164: string
+          p_phone_number_id: string
+          p_profile_name: string | null
+          p_provider_timestamp: string
+          p_raw: Json
+          p_type: string
+          p_wamid: string
+        }
+        Returns: Json
+      }
+      prepare_resend: {
+        Args: { p_message_id: string }
+        Returns: undefined
+      }
+      queue_outbound_message: {
+        Args: { p_body: string; p_conversation_id: string; p_payload: Json; p_type: string }
+        Returns: Json
+      }
+      resolve_conversation: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
+      return_to_ai: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  kampanye: {
+    Tables: {
+      campaign_recipients: {
+        Row: {
+          campaign_id: string
+          contact_id: string
+          created_at: string
+          delivered_at: string | null
+          error_code: string | null
+          error_message: string | null
+          failed_at: string | null
+          id: string
+          idempotency_key: string
+          queued_at: string | null
+          read_at: string | null
+          replied_at: string | null
+          resolved_params: Json
+          retryable: boolean
+          sent_at: string | null
+          status: string
+          wamid: string | null
+        }
+        Insert: {
+          campaign_id: string
+          contact_id: string
+          created_at?: string
+          delivered_at?: string | null
+          error_code?: string | null
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          idempotency_key?: string
+          queued_at?: string | null
+          read_at?: string | null
+          replied_at?: string | null
+          resolved_params?: Json
+          retryable?: boolean
+          sent_at?: string | null
+          status?: string
+          wamid?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          contact_id?: string
+          created_at?: string
+          delivered_at?: string | null
+          error_code?: string | null
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          idempotency_key?: string
+          queued_at?: string | null
+          read_at?: string | null
+          replied_at?: string | null
+          resolved_params?: Json
+          retryable?: boolean
+          sent_at?: string | null
+          status?: string
+          wamid?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaigns: {
+        Row: {
+          ai_brief: string
+          audience_filter: Json
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          name: string
+          paused_reason: string | null
+          scheduled_at: string | null
+          started_at: string | null
+          stats: Json | null
+          status: string
+          template_id: string | null
+          test_numbers: string[]
+          updated_at: string
+          variable_mapping: Json
+        }
+        Insert: {
+          ai_brief?: string
+          audience_filter?: Json
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          name: string
+          paused_reason?: string | null
+          scheduled_at?: string | null
+          started_at?: string | null
+          stats?: Json | null
+          status?: string
+          template_id?: string | null
+          test_numbers?: string[]
+          updated_at?: string
+          variable_mapping?: Json
+        }
+        Update: {
+          ai_brief?: string
+          audience_filter?: Json
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          paused_reason?: string | null
+          scheduled_at?: string | null
+          started_at?: string | null
+          stats?: Json | null
+          status?: string
+          template_id?: string | null
+          test_numbers?: string[]
+          updated_at?: string
+          variable_mapping?: Json
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      campaign_audience_preview: {
+        Args: { p_filter: Json; p_kind: string; p_sample_limit?: number }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  sistem: {
+    Tables: {
+      ai_settings: {
+        Row: {
+          attribution_days: number
+          auto_reply_enabled: boolean
+          confidence_threshold: number
+          daily_recipient_warning: number
+          debounce_seconds: number
+          id: boolean
+          model: string
+          registration_url: string | null
+          send_rate_per_minute: number
+          stop_confirmation_text: string
+          stop_keywords: string[]
+          style_instructions: string
+          updated_at: string
+        }
+        Insert: {
+          attribution_days?: number
+          auto_reply_enabled?: boolean
+          confidence_threshold?: number
+          daily_recipient_warning?: number
+          debounce_seconds?: number
+          id?: boolean
+          model?: string
+          registration_url?: string | null
+          send_rate_per_minute?: number
+          stop_confirmation_text?: string
+          stop_keywords?: string[]
+          style_instructions?: string
+          updated_at?: string
+        }
+        Update: {
+          attribution_days?: number
+          auto_reply_enabled?: boolean
+          confidence_threshold?: number
+          daily_recipient_warning?: number
+          debounce_seconds?: number
+          id?: boolean
+          model?: string
+          registration_url?: string | null
+          send_rate_per_minute?: number
+          stop_confirmation_text?: string
+          stop_keywords?: string[]
+          style_instructions?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: number
+          note: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: never
+          note?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: never
+          note?: string
+        }
+        Relationships: []
+      }
+      jobs: {
+        Row: {
+          attempts: number
+          created_at: string
+          dedupe_key: string | null
+          id: number
+          last_error: string | null
+          locked_until: string | null
+          max_attempts: number
+          payload: Json
+          run_at: string
+          status: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string | null
+          id?: never
+          last_error?: string | null
+          locked_until?: string | null
+          max_attempts?: number
+          payload?: Json
+          run_at?: string
+          status?: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string | null
+          id?: never
+          last_error?: string | null
+          locked_until?: string | null
+          max_attempts?: number
+          payload?: Json
+          run_at?: string
+          status?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      runner_heartbeats: {
+        Row: {
+          finished_at: string | null
+          id: number
+          jobs_done: number
+          started_at: string
+        }
+        Insert: {
+          finished_at?: string | null
+          id?: never
+          jobs_done?: number
+          started_at?: string
+        }
+        Update: {
+          finished_at?: string | null
+          id?: never
+          jobs_done?: number
+          started_at?: string
+        }
+        Relationships: []
+      }
+      webhook_events: {
+        Row: {
+          error: string | null
+          event_id: string
+          event_type: string
+          id: number
+          payload: Json
+          processed_at: string | null
+          received_at: string
+          source: string
+          status: string
+        }
+        Insert: {
+          error?: string | null
+          event_id: string
+          event_type: string
+          id?: never
+          payload: Json
+          processed_at?: string | null
+          received_at?: string
+          source: string
+          status?: string
+        }
+        Update: {
+          error?: string | null
+          event_id?: string
+          event_type?: string
+          id?: never
+          payload?: Json
+          processed_at?: string | null
+          received_at?: string
+          source?: string
+          status?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
       claim_jobs: {
         Args: {
           p_limit: number
@@ -829,39 +911,6 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      delete_contact_permanently: {
-        Args: { p_confirm_phone: string; p_contact_id: string }
-        Returns: undefined
-      }
-      handover_to_staff: {
-        Args: { p_conversation_id: string; p_reason: string }
-        Returns: undefined
-      }
-      import_contacts: {
-        Args: { p_rows: Json; p_update_existing?: boolean }
-        Returns: Json
-      }
-      ingest_inbound_message: {
-        Args: {
-          p_body: string | null
-          p_phone_e164: string
-          p_phone_number_id: string
-          p_profile_name: string | null
-          p_provider_timestamp: string
-          p_raw: Json
-          p_type: string
-          p_wamid: string
-        }
-        Returns: Json
-      }
-      prepare_resend: {
-        Args: { p_message_id: string }
-        Returns: undefined
-      }
-      queue_outbound_message: {
-        Args: { p_body: string; p_conversation_id: string; p_payload: Json; p_type: string }
-        Returns: Json
-      }
       record_webhook_event: {
         Args: {
           p_event_id: string
@@ -871,45 +920,23 @@ export type Database = {
         }
         Returns: boolean
       }
-      resolve_conversation: {
-        Args: { p_conversation_id: string }
-        Returns: undefined
-      }
-      staff_names: {
-        Args: { p_ids: string[] }
-        Returns: { id: string; name: string }[]
-      }
-      return_to_ai: {
-        Args: { p_conversation_id: string }
-        Returns: undefined
-      }
-      search_contacts: {
-        Args: {
-          p_cohort_year?: number
-          p_consent_status?: string
-          p_contact_type?: string
-          p_label_id?: string
-          p_limit?: number
-          p_offset?: number
-          p_query?: string
-          p_study_program_id?: string
-        }
-        Returns: {
-          cohort_year: number
-          consent_at: string
-          consent_status: string
-          contact_type: string
-          created_at: string
-          id: string
-          label_ids: string[]
-          name: string
-          phone_e164: string
-          study_program_id: string
-          study_program_level: string
-          study_program_name: string
-          total_count: number
-        }[]
-      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
     }
     Enums: {
       [_ in never]: never
@@ -1038,6 +1065,21 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  pengguna: {
+    Enums: {},
+  },
+  kontak: {
+    Enums: {},
+  },
+  pesan: {
+    Enums: {},
+  },
+  kampanye: {
+    Enums: {},
+  },
+  sistem: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

@@ -26,26 +26,26 @@ let inactiveProgramId: string;
 const labelPrefix = `uji-impor-${crypto.randomUUID().slice(0, 6)}`;
 
 function importContacts(db: SupabaseClient, input: RpcRow[], updateExisting = false) {
-  return db.rpc("import_contacts", { p_rows: input, p_update_existing: updateExisting });
+  return db.schema("kontak").rpc("import_contacts", { p_rows: input, p_update_existing: updateExisting });
 }
 
 async function contactsByPhone(phones: string[]) {
   const { data } = await adminClient()
-    .from("contacts")
+    .schema("kontak").from("contacts")
     .select("id, phone_e164, name, contact_type, study_program_id, cohort_year, source, consent_status, consent_source, contact_labels(labels(name))")
     .in("phone_e164", phones);
-  for (const c of data ?? []) rows.track("contacts", c.id);
+  for (const c of data ?? []) rows.track("kontak.contacts", c.id);
   return data ?? [];
 }
 
 async function createProgram(isActive: boolean) {
   const { data, error } = await adminClient()
-    .from("study_programs")
+    .schema("kontak").from("study_programs")
     .insert({ name: `uji-impor-prodi-${crypto.randomUUID().slice(0, 8)}`, level: "S1", is_active: isActive })
     .select("id")
     .single();
   assert.equal(error, null);
-  return rows.track("study_programs", data!.id);
+  return rows.track("kontak.study_programs", data!.id);
 }
 
 describe.skipIf(!hasTestDb)("Impor Kontak (import_contacts)", () => {
@@ -59,8 +59,8 @@ describe.skipIf(!hasTestDb)("Impor Kontak (import_contacts)", () => {
   });
 
   afterAll(async () => {
-    await rows.cleanup(["contacts", "study_programs"]);
-    await adminClient().from("labels").delete().ilike("name", `${labelPrefix}%`);
+    await rows.cleanup(["kontak.contacts", "kontak.study_programs"]);
+    await adminClient().schema("kontak").from("labels").delete().ilike("name", `${labelPrefix}%`);
     await deleteTestUsers();
   });
 
@@ -103,14 +103,14 @@ describe.skipIf(!hasTestDb)("Impor Kontak (import_contacts)", () => {
     // Label yang sama (beda huruf besar/kecil) dipakai ulang, bukan dibuat dua kali.
     for (const c of saved) assert.equal(c.contact_labels.length, 1);
 
-    const { data: events } = await adminClient().from("consent_events").select("status, source, recorded_by, recorded_by_name").eq("contact_id", siti.id);
+    const { data: events } = await adminClient().schema("kontak").from("consent_events").select("status, source, recorded_by, recorded_by_name").eq("contact_id", siti.id);
     assert.deepEqual(events, [{ status: "opted_in", source: "Pameran pendidikan", recorded_by: admin.id, recorded_by_name: "Admin Impor" }]);
   });
 
   it("nomor yang sudah ada dilewati, atau diperbarui tanpa mengosongkan data lama", async () => {
     const phone = testPhone();
     const { error: insertError } = await adminDb
-      .from("contacts")
+      .schema("kontak").from("contacts")
       .insert({ phone_e164: phone, name: "Nama Lama", contact_type: "mahasiswa_baru", cohort_year: 2026 });
     assert.equal(insertError, null);
 
@@ -139,7 +139,7 @@ describe.skipIf(!hasTestDb)("Impor Kontak (import_contacts)", () => {
     ]);
     assert.equal(error?.code, "P0001");
     assert.equal((await contactsByPhone([a, b])).length, 0);
-    const { data: labels } = await adminClient().from("labels").select("id").eq("name", label);
+    const { data: labels } = await adminClient().schema("kontak").from("labels").select("id").eq("name", label);
     assert.deepEqual(labels, []);
   });
 

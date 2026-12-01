@@ -21,7 +21,7 @@ Simpan hasilnya sebagai `JOB_RUNNER_SECRET`. Jangan kirim ke chat atau commit ke
 Ambil `phone_number_id` nomor UNISA dari dashboard Kirimdev, lalu di Supabase → SQL Editor:
 
 ```sql
-insert into public.whatsapp_accounts (phone_number_id, display_number, name)
+insert into pesan.whatsapp_accounts (phone_number_id, display_number, name)
 values ('PHONE_NUMBER_ID_DARI_KIRIMDEV', '+62 …', 'WhatsApp PMB UNISA');
 ```
 
@@ -72,8 +72,8 @@ Kirim pesan WhatsApp ke nomor UNISA dari HP lain. Dalam ±10 detik pesan muncul 
 Bila tidak muncul, periksa di SQL Editor:
 
 ```sql
-select event_type, status, error, received_at from public.webhook_events order by received_at desc limit 10;
-select type, status, attempts, last_error from public.jobs order by id desc limit 10;
+select event_type, status, error, received_at from sistem.webhook_events order by received_at desc limit 10;
+select type, status, attempts, last_error from sistem.jobs order by id desc limit 10;
 select * from cron.job_run_details order by start_time desc limit 5;
 ```
 

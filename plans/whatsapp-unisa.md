@@ -9,7 +9,7 @@ Keputusan durable yang berlaku di semua fase:
 - **Routes (UI):** `/login` · `/reset-password` · `/dashboard` · `/inbox` · `/inbox/[conversationId]` · `/contacts` · `/contacts/[id]` · `/contacts/import` · `/campaigns` · `/campaigns/new` · `/campaigns/[id]` · `/templates` · `/knowledge` (Program Studi, FAQ, catatan) · `/settings/ai` · `/settings/ai/playground` · `/settings/integrations` · `/admin/users`
 - **Routes (API, runtime Node):** `POST /api/webhooks/kirimdev` · `POST /api/jobs/run` (diproteksi header secret) · `GET /api/health`
 - **Akses per peran:** Admin → semua. Staf CS → `/inbox*`, `/contacts`, `/contacts/[id]` (tanpa impor & hapus), `/dashboard` ringkas; route lain → redirect `/inbox`. Ditegakkan di server dan RLS.
-- **Schema (Supabase Postgres):**
+- **Schema (Supabase Postgres):** tabel dikelompokkan per bidang sejak 1 Desember 2026: `pengguna` (profiles), `kontak` (contacts, contact_labels, labels, consent_events, study_programs), `pesan` (whatsapp_accounts, conversations, messages, templates), `kampanye` (campaigns, campaign_recipients), `sistem` (jobs, webhook_events, runner_heartbeats, audit_log, ai_settings, rate_buckets), `private` (fungsi RLS). Kode tidak menggabung tabel lintas schema dalam satu query. Lihat `docs/database-schema.md`.
   - `profiles` — id (= auth.users.id), name, role (admin|cs), is_active, created_at
   - `whatsapp_accounts` — id, phone_number_id, display_number, name
   - `study_programs` — id, name, level, faculty, ai_description, is_active

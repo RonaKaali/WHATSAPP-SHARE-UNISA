@@ -3,8 +3,33 @@
 Sumber kebenaran skema adalah berkas migrasi di `supabase/migrations/` (diterapkan berurutan).
 Dokumen ini merangkumnya. Istilah mengikuti [GLOSSARY.md](../GLOSSARY.md).
 
-Status: sampai **Fase 3** (migrasi `0001`–`0007`). Tabel fase berikutnya (percakapan, pesan, template,
-kampanye, antrean job) ditambahkan di fasenya masing-masing.
+Status: sampai **Fase 9** (migrasi `0001`–`0017`).
+
+## Schema per bidang
+
+Sejak migrasi `0016`–`0017` (1 Desember 2026), tabel dan fungsi dikelompokkan per bidang. `public` hanya
+berisi fungsi bawaan Supabase.
+
+| Schema | Isi | Dibuka ke API |
+|---|---|---|
+| `pengguna` | `profiles`, fungsi `staff_names` | Ya |
+| `kontak` | `contacts`, `contact_labels`, `labels`, `consent_events`, `study_programs`; fungsi `search_contacts`, `import_contacts`, `delete_contact_permanently` | Ya |
+| `pesan` | `whatsapp_accounts`, `conversations`, `messages`, `templates`; fungsi Inbox, webhook pesan, sinkron Template, Kata Kunci Berhenti | Ya |
+| `kampanye` | `campaigns`, `campaign_recipients`; fungsi `campaign_audience_preview` | Ya |
+| `sistem` | `jobs`, `webhook_events`, `runner_heartbeats`, `audit_log`, `ai_settings`, `_migrations`; fungsi `claim_jobs`, `record_webhook_event` | Ya (hanya `service_role` dan Admin yang punya akses) |
+| `private` | Fungsi pembantu RLS dan trigger | Tidak |
+
+"Dibuka ke API" berarti schema terdaftar di **Exposed schemas** (Supabase → Data API) agar aplikasi bisa
+memakainya. Siapa boleh membaca atau mengubah baris tetap ditentukan grant dan RLS; pengunjung tanpa login
+(`anon`) tidak punya akses ke schema mana pun di atas.
+
+Aturan untuk kode aplikasi:
+- Selalu sebut schema: `supabase.schema("kontak").from("contacts")`, `supabase.schema("pesan").rpc("claim_conversation", …)`.
+- **Jangan menggabung (embed) tabel dari schema berbeda dalam satu `select`.** Baca terpisah lalu gabung di
+  kode (contoh: daftar Inbox membaca `pesan.conversations` lalu `kontak.contacts`). Embed di dalam satu schema
+  tetap boleh (mis. `kontak.contacts` → `study_programs`).
+- Tabel baru: tulis grant untuk `authenticated` dan policy RLS secara eksplisit; `service_role` mendapat akses
+  otomatis lewat default privileges di `0016`.
 
 ## Relasi
 
@@ -176,23 +201,23 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 
 | Fungsi | Untuk | Keamanan |
 |---|---|---|
-| `public.search_contacts(...)` | Cari (nama/nomor) + filter (jenis, Program Studi, Angkatan, label, Persetujuan) + paginasi; mengembalikan `total_count` | `security invoker` (RLS berlaku), hanya `authenticated` |
-| `public.import_contacts(p_rows, p_update_existing)` | Impor Kontak (Fase 4): semua baris dalam satu transaksi; nomor yang sudah ada dilewati atau diperbarui; label baru dibuat; sumber `import`; Persetujuan tercatat lewat trigger | `security definer` (agar bisa mengisi `source`), tetapi menolak selain Admin aktif (`42501`); maks. 5000 baris |
-| `public.record_webhook_event(...)` | Simpan event webhook sekali (kunci `event_id`) dan buat job `process_webhook_event` | Hanya `service_role` |
-| `public.claim_jobs(p_limit, p_lock_seconds, p_types, p_now)` | Ambil & kunci job siap (`FOR UPDATE SKIP LOCKED`, `locked_until`); job `running` yang kuncinya kedaluwarsa diambil lagi | Hanya `service_role` |
-| `public.ingest_inbound_message(...)` | Pesan masuk: Kontak (Belum Dikenal bila baru, sumber `inbound`), Percakapan, pesan (`wamid` unik), `last_inbound_at` tidak mundur | Hanya `service_role` |
-| `public.apply_template_sync(p_account_id, p_templates, p_synced_at)` | Fase 6: simpan hasil sinkron satu nomor dalam satu transaksi; Template yang hilang ditandai `available = false` (tidak dihapus) | Hanya `service_role` |
-| `public.delete_contact_permanently(p_contact_id, p_confirm_phone)` | Fase 8: hapus permanen Kontak (+ Percakapan, pesan, label, riwayat Persetujuan lewat cascade) dan event webhook yang memuat nomornya; `audit_log` `contact_deleted` tanpa nomor/nama | `security definer`, menolak selain Admin (`42501`); nomor konfirmasi wajib sama (`22023`) |
-| `public.claim_conversation(id)` | Fase 7: Ambil Percakapan secara atomik (hanya bila belum dipegang); mode jadi `human` | Pengguna aktif; gagal `P0001` "sudah diambil" |
-| `public.handover_to_staff(id, reason)` | Fase 7: Admin mengalihkan Percakapan ke antrian staf dengan alasan | Hanya Admin (`42501`) |
-| `public.resolve_conversation(id)`, `public.return_to_ai(id)` | Fase 7: Selesaikan / Kembalikan ke Mode AI | Pemegang Percakapan atau Admin |
-| `public.queue_outbound_message(id, type, body, payload)` | Fase 7: simpan balasan staf `pending` + `idempotency_key` sebelum dikirim; teks ditolak bila Jendela Layanan tertutup; `unanswered_since` dikosongkan | Pemegang Percakapan atau Admin |
-| `public.prepare_resend(message_id)` | Fase 7: pesan gagal kembali `pending` dengan kunci baru (Kirim ulang) | Pemegang Percakapan atau Admin |
-| `public.apply_message_status(wamid, status, error_code)` | Fase 7: status pesan per `wamid` sebagai state machine (pending < sent < delivered < read; tidak mundur) | Hanya `service_role` |
-| `public.staff_names(ids)` | Fase 7: nama tampilan staf untuk "Dipegang …" dan pengirim balasan (Staf CS tidak bisa membaca profil staf lain) | `security definer`, hanya pengguna aktif; tanpa email/peran |
-| `public.campaign_audience_preview(kind, filter, sample_limit)` | Fase 9: jumlah Kontak cocok, penerima, dikecualikan per alasan (Berhenti Berlangganan / Belum ada Persetujuan), dan Kontak contoh. Filter: AND antar kriteria, OR di dalam kriteria | `security invoker`, hanya Admin (`42501`) |
+| `kontak.search_contacts(...)` | Cari (nama/nomor) + filter (jenis, Program Studi, Angkatan, label, Persetujuan) + paginasi; mengembalikan `total_count` | `security invoker` (RLS berlaku), hanya `authenticated` |
+| `kontak.import_contacts(p_rows, p_update_existing)` | Impor Kontak (Fase 4): semua baris dalam satu transaksi; nomor yang sudah ada dilewati atau diperbarui; label baru dibuat; sumber `import`; Persetujuan tercatat lewat trigger | `security definer` (agar bisa mengisi `source`), tetapi menolak selain Admin aktif (`42501`); maks. 5000 baris |
+| `sistem.record_webhook_event(...)` | Simpan event webhook sekali (kunci `event_id`) dan buat job `process_webhook_event` | Hanya `service_role` |
+| `sistem.claim_jobs(p_limit, p_lock_seconds, p_types, p_now)` | Ambil & kunci job siap (`FOR UPDATE SKIP LOCKED`, `locked_until`); job `running` yang kuncinya kedaluwarsa diambil lagi | Hanya `service_role` |
+| `pesan.ingest_inbound_message(...)` | Pesan masuk: Kontak (Belum Dikenal bila baru, sumber `inbound`), Percakapan, pesan (`wamid` unik), `last_inbound_at` tidak mundur | Hanya `service_role` |
+| `pesan.apply_template_sync(p_account_id, p_templates, p_synced_at)` | Fase 6: simpan hasil sinkron satu nomor dalam satu transaksi; Template yang hilang ditandai `available = false` (tidak dihapus) | Hanya `service_role` |
+| `kontak.delete_contact_permanently(p_contact_id, p_confirm_phone)` | Fase 8: hapus permanen Kontak (+ Percakapan, pesan, label, riwayat Persetujuan lewat cascade) dan event webhook yang memuat nomornya; `audit_log` `contact_deleted` tanpa nomor/nama | `security definer`, menolak selain Admin (`42501`); nomor konfirmasi wajib sama (`22023`) |
+| `pesan.claim_conversation(id)` | Fase 7: Ambil Percakapan secara atomik (hanya bila belum dipegang); mode jadi `human` | Pengguna aktif; gagal `P0001` "sudah diambil" |
+| `pesan.handover_to_staff(id, reason)` | Fase 7: Admin mengalihkan Percakapan ke antrian staf dengan alasan | Hanya Admin (`42501`) |
+| `pesan.resolve_conversation(id)`, `pesan.return_to_ai(id)` | Fase 7: Selesaikan / Kembalikan ke Mode AI | Pemegang Percakapan atau Admin |
+| `pesan.queue_outbound_message(id, type, body, payload)` | Fase 7: simpan balasan staf `pending` + `idempotency_key` sebelum dikirim; teks ditolak bila Jendela Layanan tertutup; `unanswered_since` dikosongkan | Pemegang Percakapan atau Admin |
+| `pesan.prepare_resend(message_id)` | Fase 7: pesan gagal kembali `pending` dengan kunci baru (Kirim ulang) | Pemegang Percakapan atau Admin |
+| `pesan.apply_message_status(wamid, status, error_code)` | Fase 7: status pesan per `wamid` sebagai state machine (pending < sent < delivered < read; tidak mundur) | Hanya `service_role` |
+| `pengguna.staff_names(ids)` | Fase 7: nama tampilan staf untuk "Dipegang …" dan pengirim balasan (Staf CS tidak bisa membaca profil staf lain) | `security definer`, hanya pengguna aktif; tanpa email/peran |
+| `kampanye.campaign_audience_preview(kind, filter, sample_limit)` | Fase 9: jumlah Kontak cocok, penerima, dikecualikan per alasan (Berhenti Berlangganan / Belum ada Persetujuan), dan Kontak contoh. Filter: AND antar kriteria, OR di dalam kriteria | `security invoker`, hanya Admin (`42501`) |
 | `private.audience_contacts(filter)`, `private.campaign_exclusion(kind, consent)` | Fase 9: evaluasi Filter Audiens & aturan Persetujuan (dipakai ulang saat penerima dibekukan di Fase 10) | Skema `private` |
-| `public.apply_stop_keyword(wamid)` | Fase 9: Kata Kunci Berhenti → `opted_out` (sumber "Kata Kunci Berhenti", tercatat di `consent_events`) + satu konfirmasi (`sender = system`) diantrikan lewat job `send_message`; aman dipanggil ulang | Hanya `service_role` |
+| `pesan.apply_stop_keyword(wamid)` | Fase 9: Kata Kunci Berhenti → `opted_out` (sumber "Kata Kunci Berhenti", tercatat di `consent_events`) + satu konfirmasi (`sender = system`) diantrikan lewat job `send_message`; aman dipanggil ulang | Hanya `service_role` |
 | `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |
 | `private.guard_profile_change()`, `private.audit_profile_change()` | Aturan & audit peran pengguna | Trigger saja |
 | `private.guard_contact_change()`, `private.record_consent_event()` | Aturan & riwayat Persetujuan | Trigger saja |

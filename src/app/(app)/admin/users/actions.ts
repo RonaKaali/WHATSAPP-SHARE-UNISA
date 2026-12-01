@@ -33,7 +33,7 @@ export async function inviteUser(_prev: InviteState, formData: FormData): Promis
   if (role === "admin") {
     // Lewat klien Admin yang login, agar aturan database & audit log mencatat pelakunya.
     const supabase = await createClient();
-    const { error: roleError } = await supabase.from("profiles").update({ role: "admin" }).eq("id", data.user.id);
+    const { error: roleError } = await supabase.schema("pengguna").from("profiles").update({ role: "admin" }).eq("id", data.user.id);
     if (roleError) {
       revalidatePath("/admin/users");
       return { result: { ok: false, error: `Undangan terkirim, tetapi peran Admin gagal diberikan: ${profileUpdateErrorMessage(roleError.message)}` } };
@@ -47,7 +47,7 @@ export async function inviteUser(_prev: InviteState, formData: FormData): Promis
 async function updateProfile(userId: string, changes: { role?: Role; is_active?: boolean }): Promise<ActionResult> {
   await requireAdmin();
   const supabase = await createClient();
-  const { data, error } = await supabase.from("profiles").update(changes).eq("id", userId).select("id");
+  const { data, error } = await supabase.schema("pengguna").from("profiles").update(changes).eq("id", userId).select("id");
   if (error) return { ok: false, error: profileUpdateErrorMessage(error.message) };
   if (!data || data.length === 0) return { ok: false, error: "Pengguna tidak ditemukan." };
   revalidatePath("/admin/users");

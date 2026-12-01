@@ -22,8 +22,7 @@ export type InboxLists = { menunggu: ConversationSummary[]; saya: ConversationSu
 
 export const INBOX_PAGE_SIZE = 50;
 
-const SUMMARY_COLUMNS =
-  "id, mode, status, last_message_at, unanswered_since, handover_reason, assigned_to, contacts!inner(id, name, phone_e164, contact_type)" as const;
+const SUMMARY_COLUMNS = "id, mode, status, last_message_at, unanswered_since, handover_reason, assigned_to, contact_id" as const;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -31,9 +30,17 @@ async function withPreviews(supabase: Supabase, rows: Awaited<ReturnType<typeof 
   const list = rows ?? [];
   const previews = new Map<string, ConversationSummary["preview"]>();
   const ids = list.map((c) => c.id);
+  // Kontak ada di schema `kontak`, Percakapan di `pesan`: dibaca terpisah lalu digabung.
+  const contacts = new Map<string, ConversationSummary["contact"]>();
+  const contactIds = [...new Set(list.map((c) => c.contact_id))];
+  if (contactIds.length > 0) {
+    const { data, error } = await supabase.schema("kontak").from("contacts").select("id, name, phone_e164, contact_type").in("id", contactIds);
+    if (error) throw new Error("Daftar Percakapan gagal dimuat.");
+    for (const ct of data ?? []) contacts.set(ct.id, { id: ct.id, name: ct.name, phoneE164: ct.phone_e164, contactType: asContactType(ct.contact_type) });
+  }
   if (ids.length > 0) {
     const { data: messages } = await supabase
-      .from("messages")
+      .schema("pesan").from("messages")
       .select("conversation_id, type, body, direction, provider_timestamp, created_at")
       .in("conversation_id", ids)
       .order("created_at", { ascending: false })
@@ -44,7 +51,10 @@ async function withPreviews(supabase: Supabase, rows: Awaited<ReturnType<typeof 
       }
     }
   }
-  return list.map((c) => ({
+  return list.flatMap((c) => {
+    const contact = contacts.get(c.contact_id);
+    if (!contact) return [];
+    return [{
     id: c.id,
     mode: c.mode === "human" ? "human" : "ai",
     status: c.status === "resolved" ? "resolved" : "open",
@@ -52,13 +62,14 @@ async function withPreviews(supabase: Supabase, rows: Awaited<ReturnType<typeof 
     unansweredSince: c.unanswered_since,
     handoverReason: c.handover_reason,
     assignedTo: c.assigned_to,
-    contact: { id: c.contacts.id, name: c.contacts.name, phoneE164: c.contacts.phone_e164, contactType: asContactType(c.contacts.contact_type) },
+    contact,
     preview: previews.get(c.id) ?? null,
-  }));
+    }];
+  });
 }
 
 function baseQuery(supabase: Supabase) {
-  return supabase.from("conversations").select(SUMMARY_COLUMNS).limit(INBOX_PAGE_SIZE);
+  return supabase.schema("pesan").from("conversations").select(SUMMARY_COLUMNS).limit(INBOX_PAGE_SIZE);
 }
 
 /**
@@ -122,17 +133,26 @@ const THREAD_LIMIT = 200;
 export async function getConversation(id: string): Promise<ConversationDetail | null> {
   const supabase = await createClient();
   const { data: c, error } = await supabase
-    .from("conversations")
+    .schema("pesan").from("conversations")
     .select(
-      "id, mode, status, handover_reason, whatsapp_account_id, assigned_to, " +
-        "contacts!inner(id, name, phone_e164, contact_type, last_inbound_at, consent_status, consent_at, consent_source, cohort_year, " +
-        "study_programs(name, level), contact_labels(labels(name))), whatsapp_accounts!inner(name, display_number)",
+      "id, mode, status, handover_reason, whatsapp_account_id, assigned_to, contact_id, whatsapp_accounts!inner(name, display_number)",
     )
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error("Percakapan gagal dimuat.");
   if (!c) return null;
-  const conv = c as unknown as {
+  // Kontak ada di schema `kontak`: dibaca terpisah.
+  const { data: contactRow, error: contactError } = await supabase
+    .schema("kontak")
+    .from("contacts")
+    .select(
+      "id, name, phone_e164, contact_type, last_inbound_at, consent_status, consent_at, consent_source, cohort_year, study_programs(name, level), contact_labels(labels(name))",
+    )
+    .eq("id", c.contact_id)
+    .maybeSingle();
+  if (contactError) throw new Error("Percakapan gagal dimuat.");
+  if (!contactRow) return null;
+  const conv = { ...c, contacts: contactRow } as unknown as {
     id: string;
     mode: string;
     status: string;
@@ -157,13 +177,13 @@ export async function getConversation(id: string): Promise<ConversationDetail | 
 
   const [{ data: rows, error: messagesError }, { data: templates }] = await Promise.all([
     supabase
-      .from("messages")
+      .schema("pesan").from("messages")
       .select("id, direction, sender, type, body, status, error_code, provider_timestamp, created_at, sent_by_user_id")
       .eq("conversation_id", id)
       .order("created_at", { ascending: false })
       .limit(THREAD_LIMIT),
     supabase
-      .from("templates")
+      .schema("pesan").from("templates")
       .select("id, name, language, category, body_text, variable_count")
       .eq("whatsapp_account_id", conv.whatsapp_account_id)
       .eq("available", true)
@@ -175,7 +195,7 @@ export async function getConversation(id: string): Promise<ConversationDetail | 
   const staffIds = [...new Set([conv.assigned_to, ...(rows ?? []).map((m) => m.sent_by_user_id)].filter((v): v is string => Boolean(v)))];
   const names = new Map<string, string>();
   if (staffIds.length > 0) {
-    const { data: staff } = await supabase.rpc("staff_names", { p_ids: staffIds });
+    const { data: staff } = await supabase.schema("pengguna").rpc("staff_names", { p_ids: staffIds });
     for (const s of staff ?? []) names.set(s.id, s.name);
   }
 

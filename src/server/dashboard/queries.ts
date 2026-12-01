@@ -22,7 +22,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     return r.count ?? 0;
   });
   function base() {
-    return supabase.from("contacts").select("id", { count: "exact", head: true });
+    return supabase.schema("kontak").from("contacts").select("id", { count: "exact", head: true });
   }
 
   const [total, calon, maba, optedIn, optedOut, promotable, withoutProgram, programsResult, recentResult, labelsResult] = await Promise.all([
@@ -33,13 +33,13 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     count((q) => q.eq("consent_status", "opted_out")),
     count((q) => q.eq("contact_type", "calon_mahasiswa").eq("consent_status", "opted_in")),
     count((q) => q.is("study_program_id", null)),
-    supabase.from("study_programs").select("id, name, level, is_active, contacts(count)"),
+    supabase.schema("kontak").from("study_programs").select("id, name, level, is_active, contacts(count)"),
     supabase
-      .from("contacts")
+      .schema("kontak").from("contacts")
       .select("id, name, phone_e164, contact_type, consent_status, created_at, study_programs(name, level)")
       .order("created_at", { ascending: false })
       .limit(5),
-    supabase.from("labels").select("id", { count: "exact", head: true }),
+    supabase.schema("kontak").from("labels").select("id", { count: "exact", head: true }),
   ]);
   if (programsResult.error || recentResult.error || labelsResult.error) throw new Error("Ringkasan gagal dimuat.");
 

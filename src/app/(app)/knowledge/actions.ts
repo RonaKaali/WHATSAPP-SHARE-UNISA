@@ -24,10 +24,10 @@ export async function saveStudyProgram(_prev: StudyProgramFormState, formData: F
   const supabase = await createClient();
   const { name, level, faculty } = parsed.value;
   if (id === "") {
-    const { error } = await supabase.from("study_programs").insert({ name, level, faculty });
+    const { error } = await supabase.schema("kontak").from("study_programs").insert({ name, level, faculty });
     if (error) return { result: { ok: false, error: studyProgramSaveErrorMessage(error) } };
   } else {
-    const { data, error } = await supabase.from("study_programs").update({ name, level, faculty }).eq("id", id).select("id");
+    const { data, error } = await supabase.schema("kontak").from("study_programs").update({ name, level, faculty }).eq("id", id).select("id");
     if (error) return { result: { ok: false, error: studyProgramSaveErrorMessage(error) } };
     if (data.length === 0) return { result: { ok: false, error: "Program Studi tidak ditemukan." } };
   }
@@ -40,7 +40,7 @@ export async function setStudyProgramActive(id: string, isActive: boolean): Prom
   await requireAdmin();
   if (!isUuid(id)) return { ok: false, error: "Program Studi tidak ditemukan." };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("study_programs").update({ is_active: isActive }).eq("id", id).select("id");
+  const { data, error } = await supabase.schema("kontak").from("study_programs").update({ is_active: isActive }).eq("id", id).select("id");
   if (error) return { ok: false, error: "Perubahan gagal disimpan. Coba lagi." };
   if (data.length === 0) return { ok: false, error: "Program Studi tidak ditemukan." };
   revalidatePath("/knowledge");

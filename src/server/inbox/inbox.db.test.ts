@@ -13,7 +13,7 @@ const phones: string[] = [];
 const eventKeys: string[] = [];
 
 function ingest(phone: string, wamid: string, fields: Partial<{ type: string; body: string | null; at: string; name: string | null; pnid: string }> = {}) {
-  return adminClient().rpc("ingest_inbound_message", {
+  return adminClient().schema("pesan").rpc("ingest_inbound_message", {
     p_phone_number_id: fields.pnid ?? PNID,
     p_phone_e164: phone,
     p_profile_name: fields.name ?? null,
@@ -27,7 +27,7 @@ function ingest(phone: string, wamid: string, fields: Partial<{ type: string; bo
 
 describe.skipIf(!hasTestDb)("Inbox: akun WhatsApp, Percakapan, pesan, webhook, dan antrian job", () => {
   beforeAll(async () => {
-    const { data, error } = await adminClient().from("whatsapp_accounts").insert({ phone_number_id: PNID, display_number: "+62 22 000 000", name: "Uji" }).select("id").single();
+    const { data, error } = await adminClient().schema("pesan").from("whatsapp_accounts").insert({ phone_number_id: PNID, display_number: "+62 22 000 000", name: "Uji" }).select("id").single();
     assert.equal(error, null);
     accountId = data!.id;
     cs = await createTestUser({ label: "cs-inbox" });
@@ -36,10 +36,10 @@ describe.skipIf(!hasTestDb)("Inbox: akun WhatsApp, Percakapan, pesan, webhook, d
 
   afterAll(async () => {
     const admin = adminClient();
-    if (phones.length) await admin.from("contacts").delete().in("phone_e164", phones);
-    await admin.from("whatsapp_accounts").delete().eq("id", accountId);
-    if (eventKeys.length) await admin.from("webhook_events").delete().in("event_id", eventKeys);
-    await admin.from("jobs").delete().like("type", "uji_%");
+    if (phones.length) await admin.schema("kontak").from("contacts").delete().in("phone_e164", phones);
+    await admin.schema("pesan").from("whatsapp_accounts").delete().eq("id", accountId);
+    if (eventKeys.length) await admin.schema("sistem").from("webhook_events").delete().in("event_id", eventKeys);
+    await admin.schema("sistem").from("jobs").delete().like("type", "uji_%");
     await deleteTestUsers();
   });
 
@@ -52,18 +52,18 @@ describe.skipIf(!hasTestDb)("Inbox: akun WhatsApp, Percakapan, pesan, webhook, d
       assert.equal(error, null);
       assert.equal((data as { status: string }).status, "stored");
 
-      const { data: contact } = await adminClient().from("contacts").select("id, name, source, contact_type, consent_status, last_inbound_at").eq("phone_e164", phone).single();
+      const { data: contact } = await adminClient().schema("kontak").from("contacts").select("id, name, source, contact_type, consent_status, last_inbound_at").eq("phone_e164", phone).single();
       assert.equal(contact!.source, "inbound");
       assert.equal(contact!.contact_type, "unknown");
       assert.equal(contact!.consent_status, "unknown");
       assert.equal(contact!.name, "Siti Uji");
       assert.equal(new Date(contact!.last_inbound_at!).toISOString(), at);
 
-      const { data: conv } = await adminClient().from("conversations").select("id, mode, status, last_message_at, whatsapp_account_id").eq("contact_id", contact!.id).single();
+      const { data: conv } = await adminClient().schema("pesan").from("conversations").select("id, mode, status, last_message_at, whatsapp_account_id").eq("contact_id", contact!.id).single();
       assert.equal(conv!.whatsapp_account_id, accountId);
       assert.equal(conv!.mode, "ai");
       assert.equal(conv!.status, "open");
-      const { data: msgs } = await adminClient().from("messages").select("direction, sender, type, body").eq("conversation_id", conv!.id);
+      const { data: msgs } = await adminClient().schema("pesan").from("messages").select("direction, sender, type, body").eq("conversation_id", conv!.id);
       assert.deepEqual(msgs, [{ direction: "inbound", sender: "contact", type: "text", body: "Halo" }]);
     });
 
@@ -76,10 +76,10 @@ describe.skipIf(!hasTestDb)("Inbox: akun WhatsApp, Percakapan, pesan, webhook, d
       assert.equal((dup.data as { status: string }).status, "duplicate");
       await ingest(phone, `wamid.uji.${crypto.randomUUID()}`, { name: "Nama Lain", at: "2026-11-30T02:00:00.000Z", type: "image", body: null });
 
-      const { data: contact } = await adminClient().from("contacts").select("id, name, last_inbound_at").eq("phone_e164", phone).single();
+      const { data: contact } = await adminClient().schema("kontak").from("contacts").select("id, name, last_inbound_at").eq("phone_e164", phone).single();
       assert.equal(contact!.name, "Nama Awal");
       assert.equal(new Date(contact!.last_inbound_at!).toISOString(), "2026-11-30T03:00:00.000Z");
-      const { count } = await adminClient().from("messages").select("id, conversations!inner(contact_id)", { count: "exact", head: true }).eq("conversations.contact_id", contact!.id);
+      const { count } = await adminClient().schema("pesan").from("messages").select("id, conversations!inner(contact_id)", { count: "exact", head: true }).eq("conversations.contact_id", contact!.id);
       assert.equal(count, 2);
     });
 
@@ -87,7 +87,7 @@ describe.skipIf(!hasTestDb)("Inbox: akun WhatsApp, Percakapan, pesan, webhook, d
       const phone = testPhone();
       const { data } = await ingest(phone, `wamid.uji.${crypto.randomUUID()}`, { pnid: "tidak-ada" });
       assert.equal((data as { status: string }).status, "unknown_account");
-      const { data: contact } = await adminClient().from("contacts").select("id").eq("phone_e164", phone);
+      const { data: contact } = await adminClient().schema("kontak").from("contacts").select("id").eq("phone_e164", phone);
       assert.deepEqual(contact, []);
     });
   });
@@ -97,25 +97,25 @@ describe.skipIf(!hasTestDb)("Inbox: akun WhatsApp, Percakapan, pesan, webhook, d
       const key = `message.received:wamid.uji.${crypto.randomUUID()}`;
       eventKeys.push(key);
       const args = { p_event_id: key, p_event_type: "message.received", p_source: "meta", p_payload: { a: 1 } };
-      const first = await adminClient().rpc("record_webhook_event", args);
-      const second = await adminClient().rpc("record_webhook_event", args);
+      const first = await adminClient().schema("sistem").rpc("record_webhook_event", args);
+      const second = await adminClient().schema("sistem").rpc("record_webhook_event", args);
       assert.equal(first.error, null);
       assert.equal(first.data, true);
       assert.equal(second.data, false);
-      const { data: events } = await adminClient().from("webhook_events").select("id, status").eq("event_id", key);
+      const { data: events } = await adminClient().schema("sistem").from("webhook_events").select("id, status").eq("event_id", key);
       assert.equal(events!.length, 1);
       assert.equal(events![0]!.status, "received");
-      const { data: jobs } = await adminClient().from("jobs").select("type, status, payload").eq("type", "process_webhook_event").contains("payload", { webhook_event_id: events![0]!.id });
+      const { data: jobs } = await adminClient().schema("sistem").from("jobs").select("type, status, payload").eq("type", "process_webhook_event").contains("payload", { webhook_event_id: events![0]!.id });
       assert.equal(jobs!.length, 1);
-      await adminClient().from("jobs").delete().contains("payload", { webhook_event_id: events![0]!.id });
+      await adminClient().schema("sistem").from("jobs").delete().contains("payload", { webhook_event_id: events![0]!.id });
     });
   });
 
   describe("claim_jobs", () => {
     it("dua runner bersamaan tidak pernah mengambil job yang sama", async () => {
       const rows = Array.from({ length: 12 }, (_, i) => ({ type: JOB_TYPE, payload: { i } }));
-      assert.equal((await adminClient().from("jobs").insert(rows)).error, null);
-      const claim = () => adminClient().rpc("claim_jobs", { p_limit: 5, p_lock_seconds: 60, p_types: [JOB_TYPE] });
+      assert.equal((await adminClient().schema("sistem").from("jobs").insert(rows)).error, null);
+      const claim = () => adminClient().schema("sistem").rpc("claim_jobs", { p_limit: 5, p_lock_seconds: 60, p_types: [JOB_TYPE] });
       const results = await Promise.all([claim(), claim(), claim()]);
       const ids = results.flatMap((r) => {
         assert.equal(r.error, null);
@@ -132,13 +132,13 @@ describe.skipIf(!hasTestDb)("Inbox: akun WhatsApp, Percakapan, pesan, webhook, d
       const future = new Date(Date.now() + 3_600_000).toISOString();
       const now = new Date().toISOString();
       const { error } = await adminClient()
-        .from("jobs")
+        .schema("sistem").from("jobs")
         .insert([
           { type, status: "pending", run_at: future, locked_until: null, attempts: 0 },
           { type, status: "running", run_at: now, locked_until: new Date(Date.now() - 1000).toISOString(), attempts: 1 },
         ]);
       assert.equal(error, null);
-      const { data } = await adminClient().rpc("claim_jobs", { p_limit: 10, p_lock_seconds: 60, p_types: [type] });
+      const { data } = await adminClient().schema("sistem").rpc("claim_jobs", { p_limit: 10, p_lock_seconds: 60, p_types: [type] });
       const claimed = data as { status: string; attempts: number }[];
       assert.equal(claimed.length, 1);
       assert.equal(claimed[0]!.attempts, 2);
@@ -148,19 +148,19 @@ describe.skipIf(!hasTestDb)("Inbox: akun WhatsApp, Percakapan, pesan, webhook, d
 
   describe("hak akses", () => {
     it("Staf CS membaca Percakapan & pesan, tetapi tidak antrian job, event webhook, atau menulis pesan", async () => {
-      assert.ok(((await csDb.from("conversations").select("id")).data ?? []).length > 0);
-      assert.ok(((await csDb.from("messages").select("id")).data ?? []).length > 0);
-      assert.deepEqual((await csDb.from("jobs").select("id").limit(1)).data ?? [], []);
-      assert.deepEqual((await csDb.from("webhook_events").select("id").limit(1)).data ?? [], []);
-      const insert = await csDb.from("messages").insert({ conversation_id: crypto.randomUUID(), direction: "outbound", sender: "staff", type: "text", body: "x" });
+      assert.ok(((await csDb.schema("pesan").from("conversations").select("id")).data ?? []).length > 0);
+      assert.ok(((await csDb.schema("pesan").from("messages").select("id")).data ?? []).length > 0);
+      assert.deepEqual((await csDb.schema("sistem").from("jobs").select("id").limit(1)).data ?? [], []);
+      assert.deepEqual((await csDb.schema("sistem").from("webhook_events").select("id").limit(1)).data ?? [], []);
+      const insert = await csDb.schema("pesan").from("messages").insert({ conversation_id: crypto.randomUUID(), direction: "outbound", sender: "staff", type: "text", body: "x" });
       assert.notEqual(insert.error, null);
-      const rpc = await csDb.rpc("claim_jobs", { p_limit: 1, p_lock_seconds: 60 });
+      const rpc = await csDb.schema("sistem").rpc("claim_jobs", { p_limit: 1, p_lock_seconds: 60 });
       assert.notEqual(rpc.error, null);
     });
 
     it("pengunjung tanpa login tidak membaca apa pun", async () => {
       for (const table of ["whatsapp_accounts", "conversations", "messages"]) {
-        assert.deepEqual((await anonClient().from(table).select("*").limit(1)).data ?? [], [], table);
+        assert.deepEqual((await anonClient().schema("pesan").from(table).select("*").limit(1)).data ?? [], [], table);
       }
     });
   });

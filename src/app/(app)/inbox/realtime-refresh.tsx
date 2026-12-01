@@ -16,7 +16,7 @@ export function RealtimeRefresh({ table, filter }: { table: "conversations" | "m
     const supabase = createClient();
     const channel = supabase
       .channel(`rt-${table}-${filter ?? "all"}`)
-      .on("postgres_changes", { event: "*", schema: "public", table, ...(filter ? { filter } : {}) }, () => {
+      .on("postgres_changes", { event: "*", schema: "pesan", table, ...(filter ? { filter } : {}) }, () => {
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => router.refresh(), 400);
       })

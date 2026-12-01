@@ -11,7 +11,7 @@ export default async function UsersPage() {
   const me = await requireAdmin();
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("profiles")
+    .schema("pengguna").from("profiles")
     .select("id, name, email, role, is_active, created_at")
     .order("is_active", { ascending: false })
     .order("name", { ascending: true });

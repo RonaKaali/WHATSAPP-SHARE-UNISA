@@ -14,13 +14,13 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
   const eventId = (job.payload as { webhook_event_id?: unknown } | null)?.webhook_event_id;
   if (typeof eventId !== "number") throw new Error("Job tanpa webhook_event_id.");
 
-  const { data: event, error } = await db.from("webhook_events").select("id, event_type, payload, status").eq("id", eventId).maybeSingle();
+  const { data: event, error } = await db.schema("sistem").from("webhook_events").select("id, event_type, payload, status").eq("id", eventId).maybeSingle();
   if (error) throw new Error(`Event gagal dimuat: ${error.message}`);
   if (!event || event.status === "processed" || event.status === "ignored") return;
 
   const finish = async (status: EventStatus, message: string | null) => {
     const { error: updateError } = await db
-      .from("webhook_events")
+      .schema("sistem").from("webhook_events")
       .update({ status, error: message, processed_at: clock.now().toISOString() })
       .eq("id", event.id);
     if (updateError) throw new Error(`Status event gagal disimpan: ${updateError.message}`);
@@ -31,7 +31,7 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
     if (updates.length === 0) return finish("failed", "Tidak ada status di dalam event.");
     let matched = 0;
     for (const u of updates) {
-      const { data, error: statusError } = await db.rpc("apply_message_status", { p_wamid: u.wamid, p_status: u.status, p_error_code: u.errorCode });
+      const { data, error: statusError } = await db.schema("pesan").rpc("apply_message_status", { p_wamid: u.wamid, p_status: u.status, p_error_code: u.errorCode });
       if (statusError) throw new Error(`Status pesan gagal disimpan: ${statusError.message}`);
       if (data) matched++;
     }
@@ -53,7 +53,7 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
       skipped.push(`${message.wamid}: nomor ${message.from} bukan nomor seluler Indonesia`);
       continue;
     }
-    const { data, error: ingestError } = await db.rpc("ingest_inbound_message", {
+    const { data, error: ingestError } = await db.schema("pesan").rpc("ingest_inbound_message", {
       p_phone_number_id: message.phoneNumberId,
       p_phone_e164: phone.e164,
       p_profile_name: message.profileName,
@@ -64,7 +64,7 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
       p_provider_timestamp: message.timestamp,
     });
     if (ingestError) {
-      await db.from("webhook_events").update({ status: "failed", error: ingestError.message.slice(0, 1000) }).eq("id", event.id);
+      await db.schema("sistem").from("webhook_events").update({ status: "failed", error: ingestError.message.slice(0, 1000) }).eq("id", event.id);
       throw new Error(`Pesan gagal disimpan: ${ingestError.message}`);
     }
     if ((data as { status?: string } | null)?.status === "unknown_account") {
@@ -72,7 +72,7 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
     }
     // Kata Kunci Berhenti: dicek juga saat pesan duplikat, agar job yang diulang tetap menyelesaikannya.
     if (message.type === "text") {
-      const { error: stopError } = await db.rpc("apply_stop_keyword", { p_wamid: message.wamid });
+      const { error: stopError } = await db.schema("pesan").rpc("apply_stop_keyword", { p_wamid: message.wamid });
       if (stopError) throw new Error(`Kata Kunci Berhenti gagal diproses: ${stopError.message}`);
     }
   }

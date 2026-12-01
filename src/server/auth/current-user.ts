@@ -17,7 +17,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
   if (!claims?.sub) redirect("/login");
 
   const { data: profile } = await supabase
-    .from("profiles")
+    .schema("pengguna").from("profiles")
     .select("name, role, is_active")
     .eq("id", claims.sub)
     .maybeSingle();

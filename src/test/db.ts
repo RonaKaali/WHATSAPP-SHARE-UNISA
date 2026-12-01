@@ -55,7 +55,7 @@ export async function createTestUser(opts: {
   if (opts.role === "admin") changes.role = "admin";
   if (opts.isActive === false) changes.is_active = false;
   if (Object.keys(changes).length > 0) {
-    const { error: updateError } = await admin.from("profiles").update(changes).eq("id", data.user.id);
+    const { error: updateError } = await admin.schema("pengguna").from("profiles").update(changes).eq("id", data.user.id);
     if (updateError) throw new Error(`atur profil user test gagal: ${updateError.message}`);
   }
   return { id: data.user.id, email, password };
@@ -90,7 +90,9 @@ export function rowTracker() {
       const admin = adminClient();
       for (const table of order) {
         const ids = created[table] ?? [];
-        if (ids.length > 0) await admin.from(table).delete().in("id", ids);
+        // Nama ditulis "schema.tabel", mis. "kontak.contacts".
+        const [schema, name] = table.split(".") as [string, string];
+        if (ids.length > 0) await admin.schema(schema).from(name).delete().in("id", ids);
         created[table] = [];
       }
     },

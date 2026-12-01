@@ -36,7 +36,7 @@ export async function handleKirimWebhook(
     return { status: 400, body: { error: "invalid_json" } };
   }
 
-  const { data: isNew, error } = await deps.db.rpc("record_webhook_event", {
+  const { data: isNew, error } = await deps.db.schema("sistem").rpc("record_webhook_event", {
     p_event_id: webhookDedupeKey(eventType, eventId, payload).slice(0, 500),
     p_event_type: eventType.slice(0, 100),
     p_source: source,

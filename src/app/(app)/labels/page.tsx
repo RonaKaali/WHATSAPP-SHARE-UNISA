@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Label — UNISA WhatsApp Hub" };
 export default async function LabelsPage() {
   await requireAdmin();
   const supabase = await createClient();
-  const { data, error } = await supabase.from("labels").select("id, name, contact_labels(count)").order("name");
+  const { data, error } = await supabase.schema("kontak").from("labels").select("id, name, contact_labels(count)").order("name");
 
   const rows: LabelRow[] = (data ?? []).map((l) => ({ id: l.id, name: l.name, contactCount: l.contact_labels[0]?.count ?? 0 }));
 

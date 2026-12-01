@@ -31,7 +31,7 @@ async function rpc(name: "claim_conversation" | "resolve_conversation" | "return
   await getCurrentUser();
   if (!isUuid(conversationId)) return NOT_FOUND;
   const supabase = await createClient();
-  const { error } = await supabase.rpc(name, { p_conversation_id: conversationId });
+  const { error } = await supabase.schema("pesan").rpc(name, { p_conversation_id: conversationId });
   refresh(conversationId);
   return dbError(error, fallback);
 }
@@ -53,7 +53,7 @@ export async function handoverToStaff(conversationId: string, reason: string): P
   if (user.role !== "admin") return { ok: false, message: "Hanya Admin yang bisa mengalihkan Percakapan." };
   if (!isUuid(conversationId)) return NOT_FOUND;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("handover_to_staff", { p_conversation_id: conversationId, p_reason: reason.trim() || "Dialihkan Admin" });
+  const { error } = await supabase.schema("pesan").rpc("handover_to_staff", { p_conversation_id: conversationId, p_reason: reason.trim() || "Dialihkan Admin" });
   refresh(conversationId);
   return dbError(error, "Percakapan gagal dialihkan. Coba lagi.");
 }
@@ -79,7 +79,7 @@ export async function sendReply(conversationId: string, text: string): Promise<I
   if (body === "") return { ok: false, message: "Tulis pesan dulu." };
   if (body.length > 4096) return { ok: false, message: "Pesan maksimal 4.096 karakter." };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("queue_outbound_message", { p_conversation_id: conversationId, p_type: "text", p_body: body, p_payload: { text: body } });
+  const { data, error } = await supabase.schema("pesan").rpc("queue_outbound_message", { p_conversation_id: conversationId, p_type: "text", p_body: body, p_payload: { text: body } });
   if (error) return dbError(error, "Pesan gagal disimpan. Coba lagi.");
   return deliver((data as { message_id: string }).message_id, conversationId);
 }
@@ -89,10 +89,10 @@ export async function sendTemplate(conversationId: string, templateId: string, p
   await getCurrentUser();
   if (!isUuid(conversationId) || !isUuid(templateId)) return NOT_FOUND;
   const supabase = await createClient();
-  const { data: conv } = await supabase.from("conversations").select("whatsapp_account_id").eq("id", conversationId).maybeSingle();
+  const { data: conv } = await supabase.schema("pesan").from("conversations").select("whatsapp_account_id").eq("id", conversationId).maybeSingle();
   if (!conv) return NOT_FOUND;
   const { data: tpl } = await supabase
-    .from("templates")
+    .schema("pesan").from("templates")
     .select("name, language, body_text, variable_count, available, whatsapp_account_id")
     .eq("id", templateId)
     .maybeSingle();
@@ -103,7 +103,7 @@ export async function sendTemplate(conversationId: string, templateId: string, p
   const paramError = templateParamsError(tpl.variable_count, clean);
   if (paramError) return { ok: false, message: paramError };
 
-  const { data, error } = await supabase.rpc("queue_outbound_message", {
+  const { data, error } = await supabase.schema("pesan").rpc("queue_outbound_message", {
     p_conversation_id: conversationId,
     p_type: "template",
     p_body: fillTemplate(tpl.body_text, clean) || tpl.name,
@@ -118,7 +118,7 @@ export async function resendMessage(messageId: string, conversationId: string): 
   await getCurrentUser();
   if (!isUuid(messageId) || !isUuid(conversationId)) return NOT_FOUND;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("prepare_resend", { p_message_id: messageId });
+  const { error } = await supabase.schema("pesan").rpc("prepare_resend", { p_message_id: messageId });
   if (error) return dbError(error, "Pesan gagal dikirim ulang. Coba lagi.");
   return deliver(messageId, conversationId);
 }
@@ -129,7 +129,7 @@ export async function setContactType(contactId: string, conversationId: string, 
   if (!isUuid(contactId) || !isUuid(conversationId)) return NOT_FOUND;
   if (contactType !== "calon_mahasiswa" && contactType !== "mahasiswa_baru") return { ok: false, message: "Pilih Calon Mahasiswa atau Mahasiswa Baru." };
   const supabase = await createClient();
-  const { error } = await supabase.from("contacts").update({ contact_type: contactType }).eq("id", contactId);
+  const { error } = await supabase.schema("kontak").from("contacts").update({ contact_type: contactType }).eq("id", contactId);
   refresh(conversationId);
   revalidatePath("/contacts");
   return error ? { ok: false, message: "Jenis Kontak gagal disimpan. Coba lagi." } : { ok: true };

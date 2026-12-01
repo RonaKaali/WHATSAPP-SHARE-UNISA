@@ -52,7 +52,7 @@ function failed(values: ContactFormRaw, patch: Partial<Omit<ContactFormState, "v
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 async function findContactIdByPhone(supabase: Supabase, phoneE164: string): Promise<string | null> {
-  const { data } = await supabase.from("contacts").select("id").eq("phone_e164", phoneE164).maybeSingle();
+  const { data } = await supabase.schema("kontak").from("contacts").select("id").eq("phone_e164", phoneE164).maybeSingle();
   return data?.id ?? null;
 }
 
@@ -71,11 +71,11 @@ async function syncLabels(supabase: Supabase, contactId: string, current: string
   const toRemove = current.filter((id) => !wanted.includes(id));
   const toAdd = wanted.filter((id) => !current.includes(id));
   if (toRemove.length > 0) {
-    const { error } = await supabase.from("contact_labels").delete().eq("contact_id", contactId).in("label_id", toRemove);
+    const { error } = await supabase.schema("kontak").from("contact_labels").delete().eq("contact_id", contactId).in("label_id", toRemove);
     if (error) return false;
   }
   if (toAdd.length > 0) {
-    const { error } = await supabase.from("contact_labels").insert(toAdd.map((labelId) => ({ contact_id: contactId, label_id: labelId })));
+    const { error } = await supabase.schema("kontak").from("contact_labels").insert(toAdd.map((labelId) => ({ contact_id: contactId, label_id: labelId })));
     if (error) return false;
   }
   return true;
@@ -103,7 +103,7 @@ export async function createContact(_prev: ContactFormState, formData: FormData)
 
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("contacts")
+    .schema("kontak").from("contacts")
     .insert({ ...baseColumns(input), consent_status: input.consentStatus, consent_at: input.consentAt, consent_source: input.consentSource })
     .select("id")
     .single();
@@ -121,7 +121,7 @@ export async function updateContact(contactId: string, _prev: ContactFormState, 
 
   const supabase = await createClient();
   const { data: stored, error: loadError } = await supabase
-    .from("contacts")
+    .schema("kontak").from("contacts")
     .select("consent_status, consent_at, consent_source, contact_labels(label_id)")
     .eq("id", contactId)
     .maybeSingle();
@@ -152,7 +152,7 @@ export async function updateContact(contactId: string, _prev: ContactFormState, 
     : {};
 
   const { data: updated, error } = await supabase
-    .from("contacts")
+    .schema("kontak").from("contacts")
     .update({ ...baseColumns(input), ...consentColumns })
     .eq("id", contactId)
     .select("id");
@@ -179,7 +179,7 @@ export async function deleteContactPermanently(contactId: string, confirmPhone: 
   if (!phone.ok) return { ok: false, error: "Nomor yang diketik tidak sama dengan nomor Kontak ini." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("delete_contact_permanently", { p_contact_id: contactId, p_confirm_phone: phone.e164 });
+  const { error } = await supabase.schema("kontak").rpc("delete_contact_permanently", { p_contact_id: contactId, p_confirm_phone: phone.e164 });
   if (error) {
     if (error.code === "22023") return { ok: false, error: "Nomor yang diketik tidak sama dengan nomor Kontak ini." };
     if (error.code === "P0002") return { ok: false, error: "Kontak sudah tidak ada. Mungkin sudah dihapus pengguna lain." };

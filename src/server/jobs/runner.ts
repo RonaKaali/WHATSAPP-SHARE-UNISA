@@ -4,7 +4,7 @@ import type { SystemDb } from "@/server/system-db";
 import type { Database } from "@/lib/supabase/database.types";
 import { jobBackoffSeconds } from "@/domain/kirim-events";
 
-export type Job = Database["public"]["Tables"]["jobs"]["Row"];
+export type Job = Database["sistem"]["Tables"]["jobs"]["Row"];
 export type JobHandler = (job: Job, ctx: { db: SystemDb; clock: Clock }) => Promise<void>;
 
 /** Dilempar handler agar job diulang setelah jeda tertentu (mis. Retry-After dari Kirimdev). */
@@ -47,7 +47,7 @@ export async function runJobs(deps: {
   const outOfTime = () => clock.now().getTime() - started >= budget;
   const summary: RunSummary = { done: 0, retried: 0, failed: 0, released: 0, stoppedBy: "empty" };
 
-  const { data: beat } = await db.from("runner_heartbeats").insert({ started_at: clock.now().toISOString() }).select("id").single();
+  const { data: beat } = await db.schema("sistem").from("runner_heartbeats").insert({ started_at: clock.now().toISOString() }).select("id").single();
 
   try {
     while (true) {
@@ -55,7 +55,7 @@ export async function runJobs(deps: {
         summary.stoppedBy = "deadline";
         break;
       }
-      const { data: jobs, error } = await db.rpc("claim_jobs", {
+      const { data: jobs, error } = await db.schema("sistem").rpc("claim_jobs", {
         p_limit: BATCH_SIZE,
         p_lock_seconds: LOCK_SECONDS,
         p_now: clock.now().toISOString(),
@@ -67,7 +67,7 @@ export async function runJobs(deps: {
       for (const job of jobs) {
         if (outOfTime()) {
           // Belum dijalankan: kembalikan tanpa menghitung sebagai percobaan.
-          await db.from("jobs").update({ status: "pending", locked_until: null, attempts: job.attempts - 1 }).eq("id", job.id);
+          await db.schema("sistem").from("jobs").update({ status: "pending", locked_until: null, attempts: job.attempts - 1 }).eq("id", job.id);
           summary.released++;
           summary.stoppedBy = "deadline";
           continue;
@@ -76,14 +76,14 @@ export async function runJobs(deps: {
           const handler = handlers[job.type];
           if (!handler) throw new Error(`Tipe job tidak dikenal: ${job.type}`);
           await handler(job, { db, clock });
-          await db.from("jobs").update({ status: "done", locked_until: null, last_error: null }).eq("id", job.id);
+          await db.schema("sistem").from("jobs").update({ status: "done", locked_until: null, last_error: null }).eq("id", job.id);
           summary.done++;
         } catch (e) {
           const exhausted = job.attempts >= job.max_attempts;
           const delaySeconds = e instanceof RetryLater ? Math.max(e.seconds, 1) : jobBackoffSeconds(job.attempts);
           const runAt = new Date(clock.now().getTime() + delaySeconds * 1000).toISOString();
           await db
-            .from("jobs")
+            .schema("sistem").from("jobs")
             .update(exhausted ? { status: "failed", locked_until: null, last_error: errorText(e) } : { status: "pending", locked_until: null, run_at: runAt, last_error: errorText(e) })
             .eq("id", job.id);
           if (exhausted) summary.failed++;
@@ -95,7 +95,7 @@ export async function runJobs(deps: {
   } finally {
     if (beat) {
       await db
-        .from("runner_heartbeats")
+        .schema("sistem").from("runner_heartbeats")
         .update({ finished_at: clock.now().toISOString(), jobs_done: summary.done })
         .eq("id", beat.id);
     }

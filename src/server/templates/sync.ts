@@ -29,7 +29,7 @@ export async function syncTemplates(deps: {
   accountIds?: string[];
 }): Promise<TemplateSyncResult> {
   const { db, kirimdev, clock } = deps;
-  let query = db.from("whatsapp_accounts").select("id, phone_number_id").order("created_at");
+  let query = db.schema("pesan").from("whatsapp_accounts").select("id, phone_number_id").order("created_at");
   if (deps.accountIds) query = query.in("id", deps.accountIds);
   const { data: accounts, error } = await query;
   if (error) return { ok: false, code: "db_error", message: "Daftar nomor WhatsApp gagal dimuat. Coba lagi." };
@@ -44,7 +44,7 @@ export async function syncTemplates(deps: {
       return { ok: false, code: remote.code, message: failureMessage(remote), retryAfterSeconds: remote.retryAfterSeconds };
     }
     const { data: existing, error: loadError } = await db
-      .from("templates")
+      .schema("pesan").from("templates")
       .select("name, language, category, status, body_text, available")
       .eq("whatsapp_account_id", account.id);
     if (loadError) return { ok: false, code: "db_error", message: "Template tersimpan gagal dimuat. Coba lagi." };
@@ -53,7 +53,7 @@ export async function syncTemplates(deps: {
       existing.map((t) => ({ name: t.name, language: t.language, category: t.category, status: t.status, bodyText: t.body_text, available: t.available })),
       remote.templates,
     );
-    const { error: saveError } = await db.rpc("apply_template_sync", {
+    const { error: saveError } = await db.schema("pesan").rpc("apply_template_sync", {
       p_account_id: account.id,
       p_synced_at: clock.now().toISOString(),
       p_templates: rows.map((r) => ({

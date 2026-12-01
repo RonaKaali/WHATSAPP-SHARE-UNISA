@@ -45,7 +45,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 async function existingContacts(supabase: Supabase, phones: string[]): Promise<Map<string, string>> {
   const found = new Map<string, string>();
   for (let i = 0; i < phones.length; i += 300) {
-    const { data, error } = await supabase.from("contacts").select("phone_e164, name").in("phone_e164", phones.slice(i, i + 300));
+    const { data, error } = await supabase.schema("kontak").from("contacts").select("phone_e164, name").in("phone_e164", phones.slice(i, i + 300));
     if (error) throw new Error("Data Kontak gagal diperiksa.");
     for (const c of data) found.set(c.phone_e164, c.name);
   }
@@ -54,7 +54,7 @@ async function existingContacts(supabase: Supabase, phones: string[]): Promise<M
 
 export async function analyzeImport(records: ImportRecord[]): Promise<ImportAnalysis> {
   const supabase = await createClient();
-  const { data: programs, error } = await supabase.from("study_programs").select("id, name, level, is_active");
+  const { data: programs, error } = await supabase.schema("kontak").from("study_programs").select("id, name, level, is_active");
   if (error) throw new Error("Daftar Program Studi gagal dimuat.");
 
   const { accepted, rejected, duplicatesInFile } = validateImportRows(records, {
@@ -99,7 +99,7 @@ export async function saveImport(rows: ImportRow[], updateExisting: boolean): Pr
     consent_at: r.consentAt,
     consent_source: r.consentSource,
   }));
-  const { data, error } = await supabase.rpc("import_contacts", { p_rows: payload, p_update_existing: updateExisting });
+  const { data, error } = await supabase.schema("kontak").rpc("import_contacts", { p_rows: payload, p_update_existing: updateExisting });
   if (error) return { ok: false, message: importErrorMessage(error) };
   const parsed = resultSchema.safeParse(data);
   if (!parsed.success) return { ok: false, message: "Impor selesai, tetapi hasilnya tidak terbaca. Periksa daftar Kontak." };

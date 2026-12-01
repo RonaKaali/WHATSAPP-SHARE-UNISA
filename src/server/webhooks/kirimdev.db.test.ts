@@ -52,16 +52,16 @@ async function deliver(body: unknown, opts: { secret?: string; eventId?: string;
 }
 
 async function eventByKey(key: string) {
-  const { data } = await adminClient().from("webhook_events").select("id, status, error").eq("event_id", key).maybeSingle();
+  const { data } = await adminClient().schema("sistem").from("webhook_events").select("id, status, error").eq("event_id", key).maybeSingle();
   if (data) eventIds.push(data.id);
   return data;
 }
 
 /** Jalankan runner hanya untuk job milik event test ini, agar tidak menyentuh job lain di database bersama. */
 async function processEvent(eventId: number, handlers = JOB_HANDLERS) {
-  const { data: jobs } = await adminClient().from("jobs").select("id").eq("type", "process_webhook_event").contains("payload", { webhook_event_id: eventId });
+  const { data: jobs } = await adminClient().schema("sistem").from("jobs").select("id").eq("type", "process_webhook_event").contains("payload", { webhook_event_id: eventId });
   const type = `uji_pwe_${eventId}`;
-  await adminClient().from("jobs").update({ type }).in("id", (jobs ?? []).map((j) => j.id));
+  await adminClient().schema("sistem").from("jobs").update({ type }).in("id", (jobs ?? []).map((j) => j.id));
   return runJobs({ db: db(), clock, handlers: { [type]: handlers.process_webhook_event! }, types: [type] });
 }
 
@@ -71,22 +71,22 @@ function digits(e164: string) {
 
 describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
   beforeAll(async () => {
-    const { data, error } = await adminClient().from("whatsapp_accounts").insert({ phone_number_id: PNID, name: "Uji Fase 5" }).select("id").single();
+    const { data, error } = await adminClient().schema("pesan").from("whatsapp_accounts").insert({ phone_number_id: PNID, name: "Uji Fase 5" }).select("id").single();
     assert.equal(error, null);
     accountId = data!.id;
   });
 
   afterAll(async () => {
     const admin = adminClient();
-    if (phones.length) await admin.from("contacts").delete().in("phone_e164", phones);
-    await admin.from("whatsapp_accounts").delete().eq("id", accountId);
+    if (phones.length) await admin.schema("kontak").from("contacts").delete().in("phone_e164", phones);
+    await admin.schema("pesan").from("whatsapp_accounts").delete().eq("id", accountId);
     if (eventIds.length) {
       // Termasuk job milik event yang sengaja tidak diproses (kiriman ulang, status).
-      await admin.from("jobs").delete().in("payload->>webhook_event_id", eventIds.map(String));
-      await admin.from("webhook_events").delete().in("id", eventIds);
+      await admin.schema("sistem").from("jobs").delete().in("payload->>webhook_event_id", eventIds.map(String));
+      await admin.schema("sistem").from("webhook_events").delete().in("id", eventIds);
     }
-    await admin.from("jobs").delete().like("type", "uji_%");
-    await admin.from("runner_heartbeats").delete().gte("started_at", testStart.toISOString());
+    await admin.schema("sistem").from("jobs").delete().like("type", "uji_%");
+    await admin.schema("sistem").from("runner_heartbeats").delete().gte("started_at", testStart.toISOString());
   });
 
   it("pesan teks dari nomor baru: 200, lalu runner membuat Kontak Belum Dikenal, Percakapan, dan pesan", async () => {
@@ -98,19 +98,19 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
 
     const event = await eventByKey(`message.received:${wamid}`);
     assert.equal(event!.status, "received", "endpoint tidak memproses langsung; job yang memproses");
-    const { data: before } = await adminClient().from("contacts").select("id").eq("phone_e164", phone);
+    const { data: before } = await adminClient().schema("kontak").from("contacts").select("id").eq("phone_e164", phone);
     assert.deepEqual(before, []);
 
     const summary = await processEvent(event!.id);
     assert.equal(summary.done, 1);
     assert.equal((await eventByKey(`message.received:${wamid}`))!.status, "processed");
 
-    const { data: contact } = await adminClient().from("contacts").select("id, source, contact_type, name, last_inbound_at").eq("phone_e164", phone).single();
+    const { data: contact } = await adminClient().schema("kontak").from("contacts").select("id, source, contact_type, name, last_inbound_at").eq("phone_e164", phone).single();
     assert.equal(contact!.source, "inbound");
     assert.equal(contact!.contact_type, "unknown");
     assert.equal(contact!.name, "Calon Uji");
     assert.equal(new Date(contact!.last_inbound_at!).getTime(), (nowSeconds() - 5) * 1000);
-    const { data: msgs } = await adminClient().from("messages").select("wamid, body, conversations!inner(contact_id, whatsapp_account_id)").eq("wamid", wamid);
+    const { data: msgs } = await adminClient().schema("pesan").from("messages").select("wamid, body, conversations!inner(contact_id, whatsapp_account_id)").eq("wamid", wamid);
     assert.equal(msgs!.length, 1);
     assert.equal(msgs![0]!.body, "Assalamualaikum, mau tanya pendaftaran");
   });
@@ -126,7 +126,7 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
     assert.equal(first.res.status, 200);
     assert.deepEqual(second.res, { status: 200, body: { received: true, duplicate: true } });
     const event = await eventByKey(`message.received:${wamid}`);
-    const { count } = await adminClient().from("jobs").select("id", { count: "exact", head: true }).contains("payload", { webhook_event_id: event!.id });
+    const { count } = await adminClient().schema("sistem").from("jobs").select("id", { count: "exact", head: true }).contains("payload", { webhook_event_id: event!.id });
     assert.equal(count, 1);
   });
 
@@ -168,7 +168,7 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
     msg.image = { id: "MEDIA", mime_type: "image/jpeg" };
     await deliver(body, { eventId: wamid });
     await processEvent((await eventByKey(`message.received:${wamid}`))!.id);
-    const { data: saved } = await adminClient().from("messages").select("type, body").eq("wamid", wamid).single();
+    const { data: saved } = await adminClient().schema("pesan").from("messages").select("type, body").eq("wamid", wamid).single();
     assert.deepEqual(saved, { type: "image", body: null });
 
     const brokenId = `wamid.uji.${crypto.randomUUID()}`;
@@ -193,12 +193,12 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
   describe("job runner", () => {
     it("berhenti mengambil job setelah batas waktu; job yang belum dijalankan dikembalikan ke antrian", async () => {
       const type = `uji_deadline_${crypto.randomUUID().slice(0, 6)}`;
-      await adminClient().from("jobs").insert(Array.from({ length: 4 }, (_, i) => ({ type, payload: { i } })));
+      await adminClient().schema("sistem").from("jobs").insert(Array.from({ length: 4 }, (_, i) => ({ type, payload: { i } })));
       const slow: JobHandler = async () => clock.advanceSeconds(30);
       const summary = await runJobs({ db: db(), clock, handlers: { [type]: slow }, types: [type] });
       assert.equal(summary.done, 2, "30 + 30 detik melewati batas 50 detik");
       assert.equal(summary.stoppedBy, "deadline");
-      const { data } = await adminClient().from("jobs").select("status, attempts").eq("type", type).order("id");
+      const { data } = await adminClient().schema("sistem").from("jobs").select("status, attempts").eq("type", type).order("id");
       assert.deepEqual(
         data!.map((j) => j.status),
         ["done", "done", "pending", "pending"],
@@ -212,27 +212,27 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
 
     it("handler meminta tunggu (Retry-After) → job dijadwalkan ulang setelah jeda itu", async () => {
       const type = `uji_retryafter_${crypto.randomUUID().slice(0, 6)}`;
-      await adminClient().from("jobs").insert({ type });
+      await adminClient().schema("sistem").from("jobs").insert({ type });
       const limited: JobHandler = async () => {
         throw new RetryLater("Kirimdev membatasi permintaan", 42);
       };
       const summary = await runJobs({ db: db(), clock, handlers: { [type]: limited }, types: [type] });
       assert.equal(summary.retried, 1);
-      const { data } = await adminClient().from("jobs").select("status, run_at").eq("type", type).single();
+      const { data } = await adminClient().schema("sistem").from("jobs").select("status, run_at").eq("type", type).single();
       assert.equal(data!.status, "pending");
       assert.equal(new Date(data!.run_at).getTime(), clock.now().getTime() + 42_000);
     });
 
     it("job gagal diulang dengan jeda bertahap sampai max_attempts, lalu failed dengan error tersimpan", async () => {
       const type = `uji_retry_${crypto.randomUUID().slice(0, 6)}`;
-      await adminClient().from("jobs").insert({ type, max_attempts: 3 });
+      await adminClient().schema("sistem").from("jobs").insert({ type, max_attempts: 3 });
       const failing: JobHandler = async () => {
         throw new Error("Kirimdev sedang gangguan");
       };
       const run = () => runJobs({ db: db(), clock, handlers: { [type]: failing }, types: [type] });
 
       assert.equal((await run()).retried, 1);
-      const { data: afterFirst } = await adminClient().from("jobs").select("status, run_at, attempts").eq("type", type).single();
+      const { data: afterFirst } = await adminClient().schema("sistem").from("jobs").select("status, run_at, attempts").eq("type", type).single();
       assert.equal(afterFirst!.status, "pending");
       assert.equal(new Date(afterFirst!.run_at).getTime(), clock.now().getTime() + 10_000);
 
@@ -241,7 +241,7 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
       assert.equal((await run()).retried, 1);
       clock.advanceSeconds(30);
       assert.equal((await run()).failed, 1);
-      const { data: final } = await adminClient().from("jobs").select("status, attempts, last_error").eq("type", type).single();
+      const { data: final } = await adminClient().schema("sistem").from("jobs").select("status, attempts, last_error").eq("type", type).single();
       assert.deepEqual(final, { status: "failed", attempts: 3, last_error: "Kirimdev sedang gangguan" });
     });
   });
@@ -249,7 +249,7 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
   describe("Kata Kunci Berhenti", () => {
     const replyIds: string[] = [];
     afterAll(async () => {
-      if (replyIds.length) await adminClient().from("jobs").delete().in("payload->>message_id", replyIds);
+      if (replyIds.length) await adminClient().schema("sistem").from("jobs").delete().in("payload->>message_id", replyIds);
     });
 
     /** Kirim pesan teks dari nomor baru lewat webhook, proses event-nya, dan kembalikan Kontak + Percakapan. */
@@ -257,7 +257,7 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
       const phone = testPhone();
       phones.push(phone);
       if (opts.consent) {
-        await adminClient().from("contacts").insert({
+        await adminClient().schema("kontak").from("contacts").insert({
           phone_e164: phone,
           name: "Kontak Setuju",
           source: "manual",
@@ -270,15 +270,15 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
       await deliver(textEvent(digits(phone), wamid, body), { eventId: wamid });
       const event = await eventByKey(`message.received:${wamid}`);
       await processEvent(event!.id);
-      const { data: contact } = await adminClient().from("contacts").select("id, consent_status, consent_source").eq("phone_e164", phone).single();
-      const { data: conv } = await adminClient().from("conversations").select("id, unanswered_since").eq("contact_id", contact!.id).single();
+      const { data: contact } = await adminClient().schema("kontak").from("contacts").select("id, consent_status, consent_source").eq("phone_e164", phone).single();
+      const { data: conv } = await adminClient().schema("pesan").from("conversations").select("id, unanswered_since").eq("contact_id", contact!.id).single();
       const { data: replies } = await adminClient()
-        .from("messages")
+        .schema("pesan").from("messages")
         .select("id, sender, status, body, idempotency_key")
         .eq("conversation_id", conv!.id)
         .eq("direction", "outbound");
       replyIds.push(...(replies ?? []).map((r) => r.id));
-      const { data: events } = await adminClient().from("consent_events").select("status, source").eq("contact_id", contact!.id);
+      const { data: events } = await adminClient().schema("kontak").from("consent_events").select("status, source").eq("contact_id", contact!.id);
       return { phone, wamid, contact: contact!, conv: conv!, replies: replies ?? [], events: events ?? [] };
     }
 
@@ -292,7 +292,7 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
       assert.equal(r.replies[0]!.status, "pending");
       assert.ok(r.replies[0]!.idempotency_key, "kunci idempotensi disimpan sebelum dikirim");
       assert.equal(r.conv.unanswered_since, null);
-      const { data: jobs } = await adminClient().from("jobs").select("status").eq("type", "send_message").eq("payload->>message_id", r.replies[0]!.id);
+      const { data: jobs } = await adminClient().schema("sistem").from("jobs").select("status").eq("type", "send_message").eq("payload->>message_id", r.replies[0]!.id);
       assert.deepEqual(jobs, [{ status: "pending" }]);
     });
 
@@ -311,17 +311,17 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
 
     it("diproses ulang (job diulang) → tetap satu konfirmasi dan satu riwayat Persetujuan", async () => {
       const r = await inbound("Stop");
-      const again = await adminClient().rpc("apply_stop_keyword", { p_wamid: r.wamid });
+      const again = await adminClient().schema("pesan").rpc("apply_stop_keyword", { p_wamid: r.wamid });
       assert.equal(again.error, null);
       assert.equal((again.data as { changed: boolean }).changed, false);
       const { count: replies } = await adminClient()
-        .from("messages")
+        .schema("pesan").from("messages")
         .select("id", { count: "exact", head: true })
         .eq("conversation_id", r.conv.id)
         .eq("direction", "outbound");
       assert.equal(replies, 1);
       const { count: events } = await adminClient()
-        .from("consent_events")
+        .schema("kontak").from("consent_events")
         .select("id", { count: "exact", head: true })
         .eq("contact_id", r.contact.id)
         .eq("status", "opted_out");
@@ -330,7 +330,7 @@ describe.skipIf(!hasTestDb)("Webhook Kirimdev → job runner → Inbox", () => {
 
     it("hanya service role yang boleh memanggil apply_stop_keyword", async () => {
       const { anonClient } = await import("@/test/db");
-      const { error } = await anonClient().rpc("apply_stop_keyword", { p_wamid: "wamid.apa.saja" });
+      const { error } = await anonClient().schema("pesan").rpc("apply_stop_keyword", { p_wamid: "wamid.apa.saja" });
       assert.ok(error);
     });
   });

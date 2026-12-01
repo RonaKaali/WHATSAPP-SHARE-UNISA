@@ -24,15 +24,19 @@ export async function deliverOutboundMessage(deps: {
 }): Promise<DeliveryOutcome> {
   const { db, kirimdev, clock, messageId } = deps;
   const { data: m, error } = await db
-    .from("messages")
-    .select("id, status, type, body, outbound_payload, idempotency_key, conversations!inner(contacts!inner(phone_e164), whatsapp_accounts!inner(phone_number_id))")
+    .schema("pesan").from("messages")
+    .select("id, status, type, body, outbound_payload, idempotency_key, conversations!inner(contact_id, whatsapp_accounts!inner(phone_number_id))")
     .eq("id", messageId)
     .maybeSingle();
   if (error) throw new Error(`Pesan gagal dimuat: ${error.message}`);
   if (!m || m.status !== "pending" || !m.idempotency_key) return { status: "skipped" };
+  // Nomor Kontak ada di schema `kontak`.
+  const { data: contact, error: contactError } = await db.schema("kontak").from("contacts").select("phone_e164").eq("id", m.conversations.contact_id).maybeSingle();
+  if (contactError) throw new Error(`Kontak gagal dimuat: ${contactError.message}`);
+  if (!contact) return { status: "skipped" };
 
   const save = async (fields: { status?: "sent" | "failed"; wamid?: string | null; error_code: string | null }) => {
-    const { error: saveError } = await db.from("messages").update(fields).eq("id", m.id).eq("status", "pending");
+    const { error: saveError } = await db.schema("pesan").from("messages").update(fields).eq("id", m.id).eq("status", "pending");
     if (saveError) throw new Error(`Hasil kirim gagal disimpan: ${saveError.message}`);
   };
   const fail = async (code: string): Promise<DeliveryOutcome> => {
@@ -41,7 +45,7 @@ export async function deliverOutboundMessage(deps: {
   };
   if (!kirimdev) return fail("not_configured");
 
-  const to = m.conversations.contacts.phone_e164;
+  const to = contact.phone_e164;
   const payload = (m.outbound_payload ?? {}) as Payload;
   let outgoing: OutgoingMessage;
   if (m.type === "template") {
@@ -63,7 +67,7 @@ export async function deliverOutboundMessage(deps: {
   if (deps.scheduleRetry !== false) {
     const runAt = new Date(clock.now().getTime() + (result.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS) * 1000).toISOString();
     // dedupe_key: satu job aktif per pesan; bila sudah ada, insert ini diabaikan.
-    await db.from("jobs").insert({ type: "send_message", payload: { message_id: m.id }, run_at: runAt, dedupe_key: `send_message:${m.id}` });
+    await db.schema("sistem").from("jobs").insert({ type: "send_message", payload: { message_id: m.id }, run_at: runAt, dedupe_key: `send_message:${m.id}` });
   }
   return { status: "retrying", retryAfterSeconds: result.retryAfterSeconds };
 }

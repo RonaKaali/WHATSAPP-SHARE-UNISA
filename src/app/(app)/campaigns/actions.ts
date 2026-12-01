@@ -53,7 +53,7 @@ export async function saveCampaignDraft(input: CampaignDraftInput): Promise<Save
   const supabase = await createClient();
   let variableCount = 0;
   if (d.templateId) {
-    const { data: t } = await supabase.from("templates").select("id, variable_count").eq("id", d.templateId).maybeSingle();
+    const { data: t } = await supabase.schema("pesan").from("templates").select("id, variable_count").eq("id", d.templateId).maybeSingle();
     if (!t) return { ok: false, message: "Template tidak ditemukan. Sinkronkan Template lalu pilih lagi." };
     variableCount = t.variable_count;
   }
@@ -68,8 +68,8 @@ export async function saveCampaignDraft(input: CampaignDraftInput): Promise<Save
 
   const user = await getCurrentUser();
   const query = d.id
-    ? supabase.from("campaigns").update(fields).eq("id", d.id).eq("status", "draft").select("id, updated_at").maybeSingle()
-    : supabase.from("campaigns").insert({ ...fields, created_by: user.id }).select("id, updated_at").single();
+    ? supabase.schema("kampanye").from("campaigns").update(fields).eq("id", d.id).eq("status", "draft").select("id, updated_at").maybeSingle()
+    : supabase.schema("kampanye").from("campaigns").insert({ ...fields, created_by: user.id }).select("id, updated_at").single();
   const { data, error } = await query;
   if (error) return { ok: false, message: error.code === "P0001" ? error.message : "Draft gagal disimpan. Coba lagi." };
   if (!data) return { ok: false, message: "Kampanye ini sudah tidak berstatus draft, jadi tidak bisa diubah lagi." };
@@ -86,7 +86,7 @@ export async function previewAudience(kind: string, filter: unknown): Promise<Pr
   const k = z.enum(CAMPAIGN_KINDS).safeParse(kind);
   if (!k.success) return { ok: false, message: "Jenis Kampanye tidak valid." };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("campaign_audience_preview", { p_kind: k.data, p_filter: parseAudienceFilter(filter), p_sample_limit: 5 });
+  const { data, error } = await supabase.schema("kampanye").rpc("campaign_audience_preview", { p_kind: k.data, p_filter: parseAudienceFilter(filter), p_sample_limit: 5 });
   if (error || !data) return { ok: false, message: "Jumlah penerima gagal dihitung. Coba lagi." };
   return { ok: true, summary: data as AudienceSummary };
 }
@@ -99,7 +99,7 @@ export async function findContacts(query: string): Promise<ContactOption[]> {
   const q = query.trim().slice(0, 80);
   if (q.length < 2) return [];
   const supabase = await createClient();
-  const { data } = await supabase.rpc("search_contacts", { p_query: q, p_limit: 8, p_offset: 0 });
+  const { data } = await supabase.schema("kontak").rpc("search_contacts", { p_query: q, p_limit: 8, p_offset: 0 });
   return (data ?? []).map((c) => ({ id: c.id, name: c.name, phone: formatPhone(c.phone_e164) }));
 }
 
@@ -108,7 +108,7 @@ export async function deleteCampaignDraft(id: string): Promise<{ ok: boolean; me
   if (denied) return { ok: false, message: denied };
   if (!isUuid(id)) return { ok: false, message: "Kampanye tidak ditemukan." };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("campaigns").delete().eq("id", id).eq("status", "draft").select("id");
+  const { data, error } = await supabase.schema("kampanye").from("campaigns").delete().eq("id", id).eq("status", "draft").select("id");
   if (error || !data?.length) return { ok: false, message: "Hanya Kampanye berstatus draft yang bisa dihapus." };
   revalidatePath("/campaigns");
   return { ok: true };
@@ -132,12 +132,20 @@ export async function sendCampaignTest(id: string, numbersText: string, sampleCo
 
   const supabase = await createClient();
   const { data: c } = await supabase
-    .from("campaigns")
-    .select("id, template_id, variable_mapping, templates(name, language, variable_count, available, whatsapp_accounts(phone_number_id))")
+    .schema("kampanye").from("campaigns")
+    .select("id, template_id, variable_mapping")
     .eq("id", id)
     .maybeSingle();
   if (!c) return { ok: false, message: "Kampanye tidak ditemukan." };
-  const t = c.templates as { name: string; language: string; variable_count: number; available: boolean; whatsapp_accounts: { phone_number_id: string } | null } | null;
+  // Template ada di schema `pesan`.
+  const { data: t } = c.template_id
+    ? await supabase
+        .schema("pesan")
+        .from("templates")
+        .select("name, language, variable_count, available, whatsapp_accounts(phone_number_id)")
+        .eq("id", c.template_id)
+        .maybeSingle()
+    : { data: null };
   if (!t) return { ok: false, message: "Pilih Template dan simpan draft dulu sebelum Kirim Uji." };
   if (!t.available) return { ok: false, message: "Template ini tidak lagi disetujui atau sudah dihapus di Kirimdev. Pilih Template lain." };
   const mapping = parseVariableMapping(c.variable_mapping, t.variable_count);
@@ -145,7 +153,7 @@ export async function sendCampaignTest(id: string, numbersText: string, sampleCo
 
   let sample = { name: "", studyProgram: null as string | null, cohortYear: null as number | null };
   if (sampleContactId && isUuid(sampleContactId)) {
-    const { data: s } = await supabase.from("contacts").select("name, cohort_year, study_programs(name, level)").eq("id", sampleContactId).maybeSingle();
+    const { data: s } = await supabase.schema("kontak").from("contacts").select("name, cohort_year, study_programs(name, level)").eq("id", sampleContactId).maybeSingle();
     if (s) {
       const sp = s.study_programs as { name: string; level: string } | null;
       sample = { name: s.name, studyProgram: sp ? `${sp.level} ${sp.name}` : null, cohortYear: s.cohort_year };
@@ -153,7 +161,7 @@ export async function sendCampaignTest(id: string, numbersText: string, sampleCo
   }
   const params = resolveParams(mapping, sample);
 
-  await supabase.from("campaigns").update({ test_numbers: numbers.numbers }).eq("id", id);
+  await supabase.schema("kampanye").from("campaigns").update({ test_numbers: numbers.numbers }).eq("id", id);
 
   const kirimdev = kirimdevFromEnv();
   const results: { phone: string; ok: boolean; message: string }[] = [];

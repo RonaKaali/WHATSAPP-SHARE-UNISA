@@ -25,7 +25,7 @@ const tpl = (name: string, status = "approved", body = "Halo {{1}}, pendaftaran 
 
 async function stored() {
   const { data } = await adminClient()
-    .from("templates")
+    .schema("pesan").from("templates")
     .select("name, status, category, variable_count, available, body_text, synced_at")
     .eq("whatsapp_account_id", accountId)
     .order("name");
@@ -38,15 +38,15 @@ function sync(kirimdev: FakeKirimdev) {
 
 describe.skipIf(!hasTestDb)("Sinkron Template", () => {
   beforeAll(async () => {
-    const { data } = await adminClient().from("whatsapp_accounts").insert({ phone_number_id: PNID, name: "Uji Template" }).select("id").single();
+    const { data } = await adminClient().schema("pesan").from("whatsapp_accounts").insert({ phone_number_id: PNID, name: "Uji Template" }).select("id").single();
     accountId = data!.id;
     cs = await createTestUser({ label: "cs-template" });
     csDb = await signedInClient(cs);
   });
 
   afterAll(async () => {
-    await adminClient().from("templates").delete().eq("whatsapp_account_id", accountId);
-    await adminClient().from("whatsapp_accounts").delete().eq("id", accountId);
+    await adminClient().schema("pesan").from("templates").delete().eq("whatsapp_account_id", accountId);
+    await adminClient().schema("pesan").from("whatsapp_accounts").delete().eq("id", accountId);
     await deleteTestUsers();
   });
 
@@ -100,12 +100,12 @@ describe.skipIf(!hasTestDb)("Sinkron Template", () => {
   });
 
   it("Staf CS dan pengguna aktif bisa membaca Template, tetapi tidak mengubahnya; tanpa login tidak bisa membaca", async () => {
-    const { data } = await csDb.from("templates").select("name").eq("whatsapp_account_id", accountId);
+    const { data } = await csDb.schema("pesan").from("templates").select("name").eq("whatsapp_account_id", accountId);
     assert.equal(data!.length, 3);
-    await csDb.from("templates").update({ available: true }).eq("whatsapp_account_id", accountId);
+    await csDb.schema("pesan").from("templates").update({ available: true }).eq("whatsapp_account_id", accountId);
     assert.equal((await stored()).find((r) => r.name === "info_daftar_ulang")!.available, false);
-    const rpc = await csDb.rpc("apply_template_sync", { p_account_id: accountId, p_templates: [], p_synced_at: new Date().toISOString() });
+    const rpc = await csDb.schema("pesan").rpc("apply_template_sync", { p_account_id: accountId, p_templates: [], p_synced_at: new Date().toISOString() });
     assert.notEqual(rpc.error, null);
-    assert.deepEqual((await anonClient().from("templates").select("id").limit(1)).data ?? [], []);
+    assert.deepEqual((await anonClient().schema("pesan").from("templates").select("id").limit(1)).data ?? [], []);
   });
 });

@@ -33,7 +33,7 @@ select cron.schedule(
   'sync-templates',
   '7 * * * *',
   $$
-  insert into public.jobs (type, dedupe_key) values ('sync_templates', 'sync_templates')
+  insert into sistem.jobs (type, dedupe_key) values ('sync_templates', 'sync_templates')
   on conflict (dedupe_key) where status in ('pending', 'running') do nothing;
   $$
 );

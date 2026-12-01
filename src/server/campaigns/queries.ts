@@ -14,17 +14,24 @@ export type CampaignListItem = {
 export async function listCampaigns(): Promise<CampaignListItem[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("campaigns")
-    .select("id, name, kind, status, updated_at, templates(name)")
+    .schema("kampanye").from("campaigns")
+    .select("id, name, kind, status, updated_at, template_id")
     .order("updated_at", { ascending: false })
     .limit(200);
   if (error) throw new Error("Daftar Kampanye gagal dimuat.");
+  // Template ada di schema `pesan`.
+  const templateIds = [...new Set((data ?? []).map((c) => c.template_id).filter((v): v is string => Boolean(v)))];
+  const names = new Map<string, string>();
+  if (templateIds.length > 0) {
+    const { data: templates } = await supabase.schema("pesan").from("templates").select("id, name").in("id", templateIds);
+    for (const t of templates ?? []) names.set(t.id, t.name);
+  }
   return (data ?? []).map((c) => ({
     id: c.id,
     name: c.name,
     kind: asCampaignKind(c.kind),
     status: asCampaignStatus(c.status),
-    templateName: (c.templates as { name: string } | null)?.name ?? null,
+    templateName: c.template_id ? (names.get(c.template_id) ?? null) : null,
     updatedAt: c.updated_at,
   }));
 }
@@ -67,7 +74,7 @@ export type PickedContact = { id: string; name: string; phoneE164: string };
 export async function getCampaign(id: string): Promise<CampaignDraft | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("campaigns")
+    .schema("kampanye").from("campaigns")
     .select("id, name, kind, status, template_id, variable_mapping, ai_brief, audience_filter, test_numbers, updated_at")
     .eq("id", id)
     .maybeSingle();
@@ -90,18 +97,18 @@ export async function getCampaign(id: string): Promise<CampaignDraft | null> {
 export async function getEditorOptions(draft: CampaignDraft | null): Promise<EditorOptions> {
   const supabase = await createClient();
   const [templates, programs, labels, years, settings] = await Promise.all([
-    supabase.from("templates").select("id, name, language, category, body_text, variable_count, available").order("name"),
-    supabase.from("study_programs").select("id, name, level, is_active").order("level").order("name"),
-    supabase.from("labels").select("id, name").order("name"),
-    supabase.from("contacts").select("cohort_year").not("cohort_year", "is", null).order("cohort_year", { ascending: false }).limit(5000),
-    supabase.from("ai_settings").select("daily_recipient_warning").maybeSingle(),
+    supabase.schema("pesan").from("templates").select("id, name, language, category, body_text, variable_count, available").order("name"),
+    supabase.schema("kontak").from("study_programs").select("id, name, level, is_active").order("level").order("name"),
+    supabase.schema("kontak").from("labels").select("id, name").order("name"),
+    supabase.schema("kontak").from("contacts").select("cohort_year").not("cohort_year", "is", null).order("cohort_year", { ascending: false }).limit(5000),
+    supabase.schema("sistem").from("ai_settings").select("daily_recipient_warning").maybeSingle(),
   ]);
   if (templates.error || programs.error || labels.error) throw new Error("Data penyusun Kampanye gagal dimuat.");
 
   const picked = draft?.filter.contact_ids ?? [];
   let pickedContacts: PickedContact[] = [];
   if (picked.length > 0) {
-    const { data } = await supabase.from("contacts").select("id, name, phone_e164").in("id", picked);
+    const { data } = await supabase.schema("kontak").from("contacts").select("id, name, phone_e164").in("id", picked);
     pickedContacts = (data ?? []).map((c) => ({ id: c.id, name: c.name, phoneE164: c.phone_e164 }));
   }
 

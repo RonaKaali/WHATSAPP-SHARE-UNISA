@@ -15,7 +15,7 @@ export function studyProgramLabel(p: { name: string; level: string }): string {
 export async function listStudyPrograms(): Promise<StudyProgramOption[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("study_programs")
+    .schema("kontak").from("study_programs")
     .select("id, name, level, faculty, is_active")
     .order("name")
     .order("level");
@@ -25,7 +25,7 @@ export async function listStudyPrograms(): Promise<StudyProgramOption[]> {
 
 export async function listLabels(): Promise<LabelOption[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("labels").select("id, name").order("name");
+  const { data, error } = await supabase.schema("kontak").from("labels").select("id, name").order("name");
   if (error) throw new Error("Daftar label gagal dimuat.");
   return data;
 }
@@ -43,7 +43,7 @@ export type ContactListRow = {
 
 export async function searchContacts(filters: ContactFilters): Promise<{ rows: ContactListRow[]; total: number }> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("search_contacts", {
+  const { data, error } = await supabase.schema("kontak").rpc("search_contacts", {
     p_query: filters.q,
     p_contact_type: filters.contactType ?? undefined,
     p_study_program_id: filters.studyProgramId ?? undefined,
@@ -88,7 +88,7 @@ export type ContactDetail = {
 export async function getContact(id: string): Promise<ContactDetail | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("contacts")
+    .schema("kontak").from("contacts")
     .select("id, name, phone_e164, contact_type, study_program_id, cohort_year, source, consent_status, consent_at, consent_source, last_inbound_at, created_at, updated_at, contact_labels(label_id)")
     .eq("id", id)
     .maybeSingle();
@@ -125,7 +125,7 @@ export type ConsentEventRow = {
 export async function getConsentHistory(contactId: string): Promise<ConsentEventRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("consent_events")
+    .schema("kontak").from("consent_events")
     .select("id, status, previous_status, consent_at, source, recorded_by_name, created_at")
     .eq("contact_id", contactId)
     .order("id", { ascending: false });

@@ -28,23 +28,23 @@ function unique(label: string): string {
 
 async function createProgram(fields: { name?: string; level?: string; is_active?: boolean } = {}) {
   const { data, error } = await adminClient()
-    .from("study_programs")
+    .schema("kontak").from("study_programs")
     .insert({ name: fields.name ?? unique("prodi"), level: fields.level ?? "S1", faculty: "Fakultas Uji", is_active: fields.is_active ?? true })
     .select("id")
     .single();
   assert.equal(error, null);
-  return rows.track("study_programs", data!.id);
+  return rows.track("kontak.study_programs", data!.id);
 }
 
 async function createContact(db: SupabaseClient, fields: Record<string, unknown> = {}) {
-  const result = await db.from("contacts").insert({ phone_e164: testPhone(), name: unique("kontak"), ...fields }).select("*").single();
-  if (result.data) rows.track("contacts", result.data.id);
+  const result = await db.schema("kontak").from("contacts").insert({ phone_e164: testPhone(), name: unique("kontak"), ...fields }).select("*").single();
+  if (result.data) rows.track("kontak.contacts", result.data.id);
   return result;
 }
 
 async function consentEvents(contactId: string) {
   const { data } = await adminClient()
-    .from("consent_events")
+    .schema("kontak").from("consent_events")
     .select("status, previous_status, source, recorded_by")
     .eq("contact_id", contactId)
     .order("id");
@@ -69,41 +69,41 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
     it("pengunjung yang belum login tidak bisa membaca apa pun", async () => {
       const anon = anonClient();
       for (const table of ["study_programs", "contacts", "labels", "contact_labels", "consent_events"]) {
-        const { data } = await anon.from(table).select("*").limit(1);
+        const { data } = await anon.schema("kontak").from(table).select("*").limit(1);
         assert.deepEqual(data ?? [], [], `anon bisa membaca ${table}`);
       }
     });
 
     it("Admin bisa menambah dan mengubah Program Studi", async () => {
-      const { data, error } = await adminDb.from("study_programs").insert({ name: unique("prodi-admin"), level: "D3" }).select("id").single();
+      const { data, error } = await adminDb.schema("kontak").from("study_programs").insert({ name: unique("prodi-admin"), level: "D3" }).select("id").single();
       assert.equal(error, null);
-      rows.track("study_programs", data!.id);
-      const update = await adminDb.from("study_programs").update({ faculty: "Fakultas Kesehatan", is_active: false }).eq("id", data!.id).select("id");
+      rows.track("kontak.study_programs", data!.id);
+      const update = await adminDb.schema("kontak").from("study_programs").update({ faculty: "Fakultas Kesehatan", is_active: false }).eq("id", data!.id).select("id");
       assert.equal(update.error, null);
       assert.equal(update.data?.length, 1);
     });
 
     it("Staf CS bisa membaca Program Studi tetapi tidak bisa menambah atau mengubahnya", async () => {
-      const read = await csDb.from("study_programs").select("id").eq("id", activeProgramId);
+      const read = await csDb.schema("kontak").from("study_programs").select("id").eq("id", activeProgramId);
       assert.equal(read.data?.length, 1);
-      const insert = await csDb.from("study_programs").insert({ name: unique("prodi-cs"), level: "S1" });
+      const insert = await csDb.schema("kontak").from("study_programs").insert({ name: unique("prodi-cs"), level: "S1" });
       assert.notEqual(insert.error, null);
-      const update = await csDb.from("study_programs").update({ name: "diubah CS" }).eq("id", activeProgramId).select("id");
+      const update = await csDb.schema("kontak").from("study_programs").update({ name: "diubah CS" }).eq("id", activeProgramId).select("id");
       assert.deepEqual(update.data ?? [], []);
     });
 
     it("nama Program Studi tidak boleh kembar pada jenjang yang sama (tanpa peka huruf besar/kecil)", async () => {
       const name = unique("prodi-kembar");
       await createProgram({ name, level: "S1" });
-      const twin = await adminDb.from("study_programs").insert({ name: name.toUpperCase(), level: "S1" });
+      const twin = await adminDb.schema("kontak").from("study_programs").insert({ name: name.toUpperCase(), level: "S1" });
       assert.equal(twin.error?.code, "23505");
-      const otherLevel = await adminDb.from("study_programs").insert({ name, level: "D3" }).select("id").single();
+      const otherLevel = await adminDb.schema("kontak").from("study_programs").insert({ name, level: "D3" }).select("id").single();
       assert.equal(otherLevel.error, null);
-      rows.track("study_programs", otherLevel.data!.id);
+      rows.track("kontak.study_programs", otherLevel.data!.id);
     });
 
     it("jenjang di luar daftar ditolak", async () => {
-      const { error } = await adminDb.from("study_programs").insert({ name: unique("prodi-jenjang"), level: "SMA" });
+      const { error } = await adminDb.schema("kontak").from("study_programs").insert({ name: unique("prodi-jenjang"), level: "SMA" });
       assert.equal(error?.code, "23514");
     });
   });
@@ -114,23 +114,23 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
       assert.equal(created.error, null);
       assert.equal(created.data.source, "manual");
       assert.equal(created.data.consent_status, "unknown");
-      const update = await csDb.from("contacts").update({ name: "Nama Baru" }).eq("id", created.data.id).select("name").single();
+      const update = await csDb.schema("kontak").from("contacts").update({ name: "Nama Baru" }).eq("id", created.data.id).select("name").single();
       assert.equal(update.data?.name, "Nama Baru");
     });
 
     it("Staf CS tidak bisa menghapus Kontak", async () => {
       const created = await createContact(adminDb);
-      const del = await csDb.from("contacts").delete().eq("id", created.data.id).select("id");
+      const del = await csDb.schema("kontak").from("contacts").delete().eq("id", created.data.id).select("id");
       assert.deepEqual(del.data ?? [], []);
-      const still = await adminClient().from("contacts").select("id").eq("id", created.data.id);
+      const still = await adminClient().schema("kontak").from("contacts").select("id").eq("id", created.data.id);
       assert.equal(still.data?.length, 1);
     });
 
     it("kolom milik sistem (sumber, pesan masuk terakhir) tidak bisa diisi lewat aplikasi", async () => {
       const created = await createContact(adminDb);
-      const source = await adminDb.from("contacts").update({ source: "import" }).eq("id", created.data.id);
+      const source = await adminDb.schema("kontak").from("contacts").update({ source: "import" }).eq("id", created.data.id);
       assert.notEqual(source.error, null);
-      const inbound = await csDb.from("contacts").update({ last_inbound_at: new Date().toISOString() }).eq("id", created.data.id);
+      const inbound = await csDb.schema("kontak").from("contacts").update({ last_inbound_at: new Date().toISOString() }).eq("id", created.data.id);
       assert.notEqual(inbound.error, null);
     });
 
@@ -157,15 +157,15 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
       const programId = await createProgram();
       const old = await createContact(adminDb, { study_program_id: programId });
       assert.equal(old.error, null);
-      await adminClient().from("study_programs").update({ is_active: false }).eq("id", programId);
+      await adminClient().schema("kontak").from("study_programs").update({ is_active: false }).eq("id", programId);
 
       const fresh = await createContact(csDb, { study_program_id: programId });
       assert.match(fresh.error?.message ?? "", /Program Studi itu sudah nonaktif/);
 
-      const moved = await csDb.from("contacts").update({ study_program_id: programId }).eq("id", (await createContact(adminDb)).data.id);
+      const moved = await csDb.schema("kontak").from("contacts").update({ study_program_id: programId }).eq("id", (await createContact(adminDb)).data.id);
       assert.match(moved.error?.message ?? "", /Program Studi itu sudah nonaktif/);
 
-      const keepEditing = await csDb.from("contacts").update({ name: "Masih bisa diubah" }).eq("id", old.data.id).select("study_program_id").single();
+      const keepEditing = await csDb.schema("kontak").from("contacts").update({ name: "Masih bisa diubah" }).eq("id", old.data.id).select("study_program_id").single();
       assert.equal(keepEditing.error, null);
       assert.equal(keepEditing.data?.study_program_id, programId);
     });
@@ -173,8 +173,8 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
     it("Kontak yang dinonaktifkan penggunanya tidak bisa dibaca lagi oleh akun itu", async () => {
       const inactive = await createTestUser({ label: "cs-nonaktif-kontak" });
       const db = await signedInClient(inactive);
-      await adminClient().from("profiles").update({ is_active: false }).eq("id", inactive.id);
-      const { data } = await db.from("contacts").select("id").limit(1);
+      await adminClient().schema("pengguna").from("profiles").update({ is_active: false }).eq("id", inactive.id);
+      const { data } = await db.schema("kontak").from("contacts").select("id").limit(1);
       assert.deepEqual(data ?? [], []);
     });
   });
@@ -190,7 +190,7 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
       assert.match(insert.error?.message ?? "", /Hanya Admin/);
       const created = await createContact(csDb);
       const update = await csDb
-        .from("contacts")
+        .schema("kontak").from("contacts")
         .update({ consent_status: "opted_in", consent_at: "2026-11-01T00:00:00+07:00", consent_source: "Formulir PMB" })
         .eq("id", created.data.id);
       assert.match(update.error?.message ?? "", /Hanya Admin/);
@@ -222,7 +222,7 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
     it("Staf CS bisa mencatat Berhenti Berlangganan; tanggalnya diisi otomatis bila kosong", async () => {
       const created = await createContact(adminDb, { consent_status: "opted_in", consent_at: "2026-11-01T00:00:00+07:00", consent_source: "Formulir PMB" });
       const update = await csDb
-        .from("contacts")
+        .schema("kontak").from("contacts")
         .update({ consent_status: "opted_out", consent_at: null, consent_source: "Diminta lewat telepon" })
         .eq("id", created.data.id)
         .select("consent_status, consent_at")
@@ -237,10 +237,10 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
     it("dari Berhenti Berlangganan, Staf CS tidak bisa mengubah ke status apa pun", async () => {
       const created = await createContact(csDb, { consent_status: "opted_out" });
       assert.equal(created.error, null);
-      const toUnknown = await csDb.from("contacts").update({ consent_status: "unknown", consent_at: null, consent_source: null }).eq("id", created.data.id);
+      const toUnknown = await csDb.schema("kontak").from("contacts").update({ consent_status: "unknown", consent_at: null, consent_source: null }).eq("id", created.data.id);
       assert.match(toUnknown.error?.message ?? "", /Hanya Admin/);
       const toIn = await csDb
-        .from("contacts")
+        .schema("kontak").from("contacts")
         .update({ consent_status: "opted_in", consent_at: "2026-11-01T00:00:00+07:00", consent_source: "Formulir PMB" })
         .eq("id", created.data.id);
       assert.match(toIn.error?.message ?? "", /Hanya Admin/);
@@ -248,12 +248,12 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
 
     it("dari Berhenti Berlangganan, Admin hanya bisa ke Setuju dengan tanggal + sumber", async () => {
       const created = await createContact(adminDb, { consent_status: "opted_out" });
-      const toUnknown = await adminDb.from("contacts").update({ consent_status: "unknown", consent_at: null, consent_source: null }).eq("id", created.data.id);
+      const toUnknown = await adminDb.schema("kontak").from("contacts").update({ consent_status: "unknown", consent_at: null, consent_source: null }).eq("id", created.data.id);
       assert.match(toUnknown.error?.message ?? "", /Berhenti Berlangganan hanya bisa diubah menjadi Setuju/);
-      const missing = await adminDb.from("contacts").update({ consent_status: "opted_in", consent_at: null, consent_source: null }).eq("id", created.data.id);
+      const missing = await adminDb.schema("kontak").from("contacts").update({ consent_status: "opted_in", consent_at: null, consent_source: null }).eq("id", created.data.id);
       assert.equal(missing.error?.code, "23514");
       const ok = await adminDb
-        .from("contacts")
+        .schema("kontak").from("contacts")
         .update({ consent_status: "opted_in", consent_at: "2026-11-20T00:00:00+07:00", consent_source: "Formulir persetujuan ulang" })
         .eq("id", created.data.id)
         .select("consent_status")
@@ -265,27 +265,27 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
 
     it("riwayat menyimpan nama pencatat, terbaca juga oleh Staf CS, dan 'Sistem' bila dicatat sistem", async () => {
       const byAdmin = await createContact(adminDb, { consent_status: "opted_out" });
-      const csRead = await csDb.from("consent_events").select("recorded_by_name").eq("contact_id", byAdmin.data.id).single();
+      const csRead = await csDb.schema("kontak").from("consent_events").select("recorded_by_name").eq("contact_id", byAdmin.data.id).single();
       assert.equal(csRead.data?.recorded_by_name, "admin-kontak");
 
       const bySystem = await createContact(adminClient(), { consent_status: "opted_out" });
-      const systemRead = await csDb.from("consent_events").select("recorded_by, recorded_by_name").eq("contact_id", bySystem.data.id).single();
+      const systemRead = await csDb.schema("kontak").from("consent_events").select("recorded_by, recorded_by_name").eq("contact_id", bySystem.data.id).single();
       assert.deepEqual(systemRead.data, { recorded_by: null, recorded_by_name: "Sistem" });
     });
 
     it("mengubah kolom lain tidak menambah riwayat Persetujuan", async () => {
       const created = await createContact(adminDb, { consent_status: "opted_out" });
-      await csDb.from("contacts").update({ name: "Ganti nama saja" }).eq("id", created.data.id);
+      await csDb.schema("kontak").from("contacts").update({ name: "Ganti nama saja" }).eq("id", created.data.id);
       assert.equal((await consentEvents(created.data.id)).length, 1);
     });
 
     it("riwayat Persetujuan hanya ditulis sistem, tidak bisa diubah pengguna", async () => {
       const created = await createContact(adminDb, { consent_status: "opted_out" });
-      const insert = await adminDb.from("consent_events").insert({ contact_id: created.data.id, status: "opted_in", source: "palsu" });
+      const insert = await adminDb.schema("kontak").from("consent_events").insert({ contact_id: created.data.id, status: "opted_in", source: "palsu" });
       assert.notEqual(insert.error, null);
-      const read = await csDb.from("consent_events").select("status").eq("contact_id", created.data.id);
+      const read = await csDb.schema("kontak").from("consent_events").select("status").eq("contact_id", created.data.id);
       assert.equal(read.data?.length, 1);
-      const del = await adminDb.from("consent_events").delete().eq("contact_id", created.data.id).select("id");
+      const del = await adminDb.schema("kontak").from("consent_events").delete().eq("contact_id", created.data.id).select("id");
       assert.deepEqual(del.data ?? [], []);
     });
   });
@@ -293,24 +293,24 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
   describe("Label", () => {
     it("Admin mengelola label; Staf CS hanya membaca dan menempelkannya ke Kontak", async () => {
       const name = unique("label");
-      const label = await adminDb.from("labels").insert({ name }).select("id").single();
+      const label = await adminDb.schema("kontak").from("labels").insert({ name }).select("id").single();
       assert.equal(label.error, null);
-      rows.track("labels", label.data!.id);
+      rows.track("kontak.labels", label.data!.id);
 
-      assert.notEqual((await csDb.from("labels").insert({ name: unique("label-cs") })).error, null);
-      assert.equal((await csDb.from("labels").select("id").eq("id", label.data!.id)).data?.length, 1);
+      assert.notEqual((await csDb.schema("kontak").from("labels").insert({ name: unique("label-cs") })).error, null);
+      assert.equal((await csDb.schema("kontak").from("labels").select("id").eq("id", label.data!.id)).data?.length, 1);
 
       const contact = await createContact(csDb);
-      assert.equal((await csDb.from("contact_labels").insert({ contact_id: contact.data.id, label_id: label.data!.id })).error, null);
-      const removed = await csDb.from("contact_labels").delete().eq("contact_id", contact.data.id).select("label_id");
+      assert.equal((await csDb.schema("kontak").from("contact_labels").insert({ contact_id: contact.data.id, label_id: label.data!.id })).error, null);
+      const removed = await csDb.schema("kontak").from("contact_labels").delete().eq("contact_id", contact.data.id).select("label_id");
       assert.equal(removed.data?.length, 1);
     });
 
     it("nama label tidak boleh kembar (tanpa peka huruf besar/kecil)", async () => {
       const name = unique("label-kembar");
-      const first = await adminDb.from("labels").insert({ name }).select("id").single();
-      rows.track("labels", first.data!.id);
-      assert.equal((await adminDb.from("labels").insert({ name: name.toUpperCase() })).error?.code, "23505");
+      const first = await adminDb.schema("kontak").from("labels").insert({ name }).select("id").single();
+      rows.track("kontak.labels", first.data!.id);
+      assert.equal((await adminDb.schema("kontak").from("labels").insert({ name: name.toUpperCase() })).error?.code, "23505");
     });
   });
 
@@ -323,17 +323,17 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
     beforeAll(async () => {
       programId = await createProgram();
       marker = unique("cari");
-      const label = await adminDb.from("labels").insert({ name: unique("label-cari") }).select("id").single();
-      labelId = rows.track("labels", label.data!.id);
+      const label = await adminDb.schema("kontak").from("labels").insert({ name: unique("label-cari") }).select("id").single();
+      labelId = rows.track("kontak.labels", label.data!.id);
       const a = await createContact(adminDb, { name: `${marker} Ani`, contact_type: "calon_mahasiswa", study_program_id: programId, cohort_year: 2027 });
       const b = await createContact(adminDb, { name: `${marker} Budi`, contact_type: "mahasiswa_baru", study_program_id: programId, cohort_year: 2026, consent_status: "opted_out" });
       const c = await createContact(adminDb, { name: `${marker} Citra`, contact_type: "mahasiswa_baru", cohort_year: 2026 });
       ids = { a: a.data.id, b: b.data.id, c: c.data.id };
-      await adminDb.from("contact_labels").insert([{ contact_id: ids.a, label_id: labelId }, { contact_id: ids.c, label_id: labelId }]);
+      await adminDb.schema("kontak").from("contact_labels").insert([{ contact_id: ids.a, label_id: labelId }, { contact_id: ids.c, label_id: labelId }]);
     });
 
     async function search(params: Record<string, unknown>) {
-      const { data, error } = await csDb.rpc("search_contacts", { p_query: marker, ...params });
+      const { data, error } = await csDb.schema("kontak").rpc("search_contacts", { p_query: marker, ...params });
       assert.equal(error, null);
       return { ids: (data ?? []).map((r: { id: string }) => r.id).sort(), total: data?.[0]?.total_count ?? 0 };
     }
@@ -363,20 +363,20 @@ describe.skipIf(!hasTestDb)("Program Studi, Kontak, Label, dan Persetujuan", () 
     });
 
     it("mencari berdasarkan potongan nomor", async () => {
-      const { data } = await adminClient().from("contacts").select("phone_e164").eq("id", ids.b).single();
-      const { data: found, error } = await csDb.rpc("search_contacts", { p_query: data!.phone_e164.slice(-7) });
+      const { data } = await adminClient().schema("kontak").from("contacts").select("phone_e164").eq("id", ids.b).single();
+      const { data: found, error } = await csDb.schema("kontak").rpc("search_contacts", { p_query: data!.phone_e164.slice(-7) });
       assert.equal(error, null);
       assert.ok(found?.some((r: { id: string }) => r.id === ids.b));
     });
 
     it("tanda % dan _ di kata pencarian diperlakukan sebagai huruf biasa", async () => {
-      const result = await csDb.rpc("search_contacts", { p_query: "%" });
+      const result = await csDb.schema("kontak").rpc("search_contacts", { p_query: "%" });
       assert.equal(result.error, null);
       assert.ok(!(result.data ?? []).some((r: { id: string }) => r.id === ids.a));
     });
 
     it("pengunjung yang belum login tidak bisa memakai pencarian", async () => {
-      const { data, error } = await anonClient().rpc("search_contacts", { p_query: marker });
+      const { data, error } = await anonClient().schema("kontak").rpc("search_contacts", { p_query: marker });
       assert.ok(error !== null || (data ?? []).length === 0);
     });
   });

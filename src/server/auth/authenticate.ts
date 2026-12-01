@@ -17,7 +17,7 @@ export async function authenticate(
   if (error || !data.user) return { ok: false, reason: "invalid_credentials" };
 
   const { data: profile } = await supabase
-    .from("profiles")
+    .schema("pengguna").from("profiles")
     .select("is_active")
     .eq("id", data.user.id)
     .maybeSingle();
