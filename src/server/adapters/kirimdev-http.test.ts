@@ -159,3 +159,22 @@ describe("HttpKirimdevClient.sendMessage", () => {
     assert.equal(!c.ok && c.retryable, false);
   });
 });
+
+describe("HttpKirimdevClient.createTemplate", () => {
+  const tpl = { name: "pmb_info", language: "id", category: "MARKETING" as const, components: [{ type: "BODY", text: "Halo {{1}}.", example: { body_text: [["Ayu"]] } }] };
+  it("POST ke /{phone_number_id}/templates dengan nama, bahasa, kategori, komponen", async () => {
+    const stub = stubFetch([json({ data: { name: "pmb_info", status: "pending" }, request_id: "r" })]);
+    const r = await new HttpKirimdevClient({ apiKey: "k", fetchFn: stub.fetchFn }).createTemplate("123", tpl);
+    assert.deepEqual(r, { ok: true, status: "pending", alreadyExists: false });
+    assert.equal(stub.calls[0]!.url, "https://api.kirimdev.com/v1/123/templates");
+    assert.equal(stub.calls[0]!.init.method, "POST");
+    assert.deepEqual(JSON.parse(String(stub.calls[0]!.init.body)), tpl);
+  });
+  it("409 template_already_exists dianggap sudah diajukan; 400 diteruskan sebagai kegagalan", async () => {
+    const exists = json({ error: { type: "conflict_error", code: "template_already_exists", message: "exists", request_id: "r" } }, 409);
+    assert.deepEqual(await new HttpKirimdevClient({ apiKey: "k", fetchFn: stubFetch([exists]).fetchFn }).createTemplate("123", tpl), { ok: true, status: "pending", alreadyExists: true });
+    const bad = json({ error: { type: "invalid_request_error", code: "invalid_field_value", message: "Body too long", request_id: "r" } }, 400);
+    const r = await new HttpKirimdevClient({ apiKey: "k", fetchFn: stubFetch([bad]).fetchFn }).createTemplate("123", tpl);
+    assert.deepEqual(r, { ok: false, code: "invalid_field_value", message: "Body too long", status: 400 });
+  });
+});
