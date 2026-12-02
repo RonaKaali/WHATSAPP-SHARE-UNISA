@@ -12,12 +12,12 @@ export const metadata: Metadata = {
   description: "Promosi kampus dan informasi Mahasiswa Baru Universitas 'Aisyiyah Bandung via WhatsApp",
 };
 
-/** Tema (terang/gelap) dan sidebar ciut dipasang sebelum halaman tergambar, agar tidak berkedip. */
-const PREFERENCE_SCRIPT = `(function(){try{var d=document.documentElement;if(localStorage.getItem("unisa-tema")==="gelap")d.classList.add("dark");if(localStorage.getItem("unisa-sidebar")==="ciut")d.setAttribute("data-sidebar","ciut")}catch(e){}})()`;
+/** Mode gelap adalah bawaan; mode terang dan sidebar ciut dipasang sebelum halaman tergambar, agar tidak berkedip. */
+const PREFERENCE_SCRIPT = `(function(){try{var d=document.documentElement;if(localStorage.getItem("unisa-tema")==="terang")d.classList.remove("dark");if(localStorage.getItem("unisa-sidebar")==="ciut")d.setAttribute("data-sidebar","ciut")}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" suppressHydrationWarning className={cn("h-full antialiased font-sans", inter.variable, nunito.variable, jetbrains.variable)}>
+    <html lang="id" suppressHydrationWarning className={cn("dark h-full antialiased font-sans", inter.variable, nunito.variable, jetbrains.variable)}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFERENCE_SCRIPT }} />
       </head>

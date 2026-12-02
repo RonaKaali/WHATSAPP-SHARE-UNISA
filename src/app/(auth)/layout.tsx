@@ -1,4 +1,4 @@
-import { Brand } from "@/components/brand";
+import { Brand, UnisaEmblem } from "@/components/brand";
 import { ThemeToggle } from "@/components/preference-toggles";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
@@ -6,9 +6,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
     <main className="grid min-h-screen grid-cols-[minmax(0,5fr)_minmax(0,6fr)] max-[900px]:grid-cols-1">
       <section className="unisa-batik flex flex-col justify-between px-12 py-12 text-white max-[900px]:hidden">
         <div className="flex items-center gap-2.5">
-          <span className="unisa-avatar grid size-9 place-items-center rounded-xl text-xs font-bold" aria-hidden="true">
-            UB
-          </span>
+          <UnisaEmblem size={40} className="size-10 shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]" />
           <div>
             <div className="font-heading text-[15px] font-extrabold">UNISA Bandung</div>
             <div className="text-xs text-unisa-sage">WhatsApp Hub</div>

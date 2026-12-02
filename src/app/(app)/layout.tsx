@@ -6,6 +6,7 @@ import { SidebarToggle, ThemeToggle } from "@/components/preference-toggles";
 import { systemClock } from "@/server/adapters/clock";
 import { formatJakartaDate } from "@/domain/jakarta-date";
 import logo from "../../../public/brand/unisa-logo.png";
+import { UnisaEmblem } from "@/components/brand";
 import { signOut } from "./actions";
 
 const ROLE_LABEL = { admin: "Admin", cs: "Staf CS" } as const;
@@ -49,9 +50,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <aside className="unisa-batik sticky top-0 z-20 max-[860px]:static flex h-screen flex-col gap-5 p-4 text-white sb-ciut:min-[861px]:px-3 max-[860px]:h-auto max-[860px]:gap-2.5 max-[860px]:px-3 max-[860px]:py-3">
         <div className="flex items-center justify-between gap-2 px-2 sb-ciut:min-[861px]:flex-col sb-ciut:min-[861px]:justify-center sb-ciut:min-[861px]:gap-3 sb-ciut:min-[861px]:px-0 max-[860px]:px-1">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="unisa-avatar grid size-9 shrink-0 place-items-center rounded-xl text-xs font-bold" aria-hidden="true">
-              UB
-            </span>
+            <UnisaEmblem size={40} className="size-10 shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]" />
             <div className="min-w-0 sb-ciut:min-[861px]:hidden">
               <div className="truncate font-heading text-[15px] font-extrabold">UNISA Bandung</div>
               <div className="truncate text-xs text-unisa-sage">WhatsApp Hub</div>

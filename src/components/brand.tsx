@@ -1,5 +1,6 @@
 import Image from "next/image";
 import logo from "../../public/brand/unisa-logo.png";
+import emblem from "../../public/brand/unisa-lambang.png";
 
 /**
  * Logo resmi UNISA (warnanya tidak diubah) + nama produk.
@@ -13,4 +14,9 @@ export function Brand({ size = "default" }: { size?: "default" | "large" }) {
       <span className={`font-heading font-extrabold text-unisa-green-dark ${size === "large" ? "text-sm" : "text-[12.5px]"}`}>WhatsApp Hub</span>
     </div>
   );
+}
+
+/** Lambang resmi UNISA (dari "LOGO ASLI UNISA"; hanya latar putihnya dibuang, warnanya tidak diubah). */
+export function UnisaEmblem({ size = 38, className }: { size?: number; className?: string }) {
+  return <Image src={emblem} alt="Lambang Universitas 'Aisyiyah Bandung" width={size} height={size} className={className} priority />;
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/server/auth/current-user";
 import { PageHeader } from "@/components/page-header";
-import { InviteDialog } from "./invite-dialog";
+import { CreateUserDialog } from "./create-user-dialog";
 import { UsersTable, type UserRow } from "./users-table";
 
 export const metadata: Metadata = { title: "Pengguna — UNISA WhatsApp Hub" };
@@ -31,7 +31,7 @@ export default async function UsersPage() {
       <PageHeader
         title="Pengguna"
         description="Admin mengelola semua fitur. Staf CS menangani Kontak dan percakapan yang dialihkan ke staf."
-        actions={<InviteDialog />}
+        actions={<CreateUserDialog />}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-unisa-danger/30 bg-unisa-danger-soft px-4 py-3 text-unisa-danger">

@@ -95,4 +95,51 @@ describe.skipIf(!hasTestDb)("aturan peran & status pengguna", () => {
     const { data: hidden } = await csClient.schema("sistem").from("audit_log").select("id");
     assert.deepEqual(hidden, []);
   });
+
+  it("akun dibuat langsung dengan password (tanpa undangan) bisa langsung masuk", async () => {
+    const service = adminClient();
+    const email = `langsung-${Date.now()}@${TEST_EMAIL_DOMAIN}`;
+    const { data, error } = await service.auth.admin.createUser({ email, password: "rahasia-awal-123", email_confirm: true, user_metadata: { name: "Akun Langsung" } });
+    assert.equal(error, null);
+    assert.equal((await profile(data.user!.id))?.email, email);
+    const login = await signedInClient({ id: data.user!.id, email, password: "rahasia-awal-123" });
+    const { data: me } = await login.auth.getUser();
+    assert.equal(me.user?.email, email);
+  });
+
+  it("akun Staf CS bisa dihapus permanen; profilnya ikut terhapus", async () => {
+    const cs = await createTestUser({ label: "cs-dihapus" });
+    const { error } = await adminClient().auth.admin.deleteUser(cs.id);
+    assert.equal(error, null);
+    assert.equal(await profile(cs.id), null);
+  });
+
+  it("menghapus Admin aktif terakhir ditolak database", async (ctx) => {
+    const service = adminClient();
+    const { data: realAdmins } = await service
+      .schema("pengguna").from("profiles").select("id").eq("role", "admin").eq("is_active", true).not("email", "like", `%@${TEST_EMAIL_DOMAIN}`);
+    if ((realAdmins ?? []).length > 0) {
+      ctx.skip("Ada Admin nyata di database ini; jalankan di project Supabase khusus test.");
+      return;
+    }
+    const lastAdmin = await createTestUser({ label: "admin-terakhir-hapus", role: "admin" });
+    const { data: others } = await service.schema("pengguna").from("profiles").select("id").eq("role", "admin").eq("is_active", true).neq("id", lastAdmin.id);
+    const otherIds = (others ?? []).map((r) => r.id);
+    try {
+      if (otherIds.length > 0) await service.schema("pengguna").from("profiles").update({ is_active: false }).in("id", otherIds);
+      const { error } = await service.schema("pengguna").from("profiles").delete().eq("id", lastAdmin.id);
+      assert.match(error?.message ?? "", /minimal satu Admin aktif/);
+      assert.equal((await profile(lastAdmin.id))?.role, "admin");
+    } finally {
+      if (otherIds.length > 0) await service.schema("pengguna").from("profiles").update({ is_active: true }).in("id", otherIds);
+    }
+  });
+
+  it("Admin aktif boleh dihapus selama masih ada Admin aktif lain", async () => {
+    await createTestUser({ label: "admin-tetap", role: "admin" });
+    const leaving = await createTestUser({ label: "admin-dihapus", role: "admin" });
+    const { error } = await adminClient().auth.admin.deleteUser(leaving.id);
+    assert.equal(error, null);
+    assert.equal(await profile(leaving.id), null);
+  });
 });

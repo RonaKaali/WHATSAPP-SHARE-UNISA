@@ -6,7 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ROLE_LABEL, type Role } from "@/domain/users";
-import { changeRole, setActive, type ActionResult } from "./actions";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/notice";
+import { PASSWORD_MIN } from "@/domain/users";
+import { changeRole, deleteUser, setActive, setPassword, type ActionResult } from "./actions";
+import { PasswordField } from "./password-field";
 
 export type UserRow = {
   id: string;
@@ -30,7 +35,7 @@ export function UsersTable({ rows }: { rows: UserRow[] }) {
   }
 
   if (rows.length === 0) {
-    return <p className="unisa-card p-5 text-unisa-muted">Belum ada pengguna. Undang pengguna pertama.</p>;
+    return <p className="unisa-card p-5 text-unisa-muted">Belum ada pengguna. Tambahkan pengguna pertama.</p>;
   }
 
   return (
@@ -86,19 +91,23 @@ export function UsersTable({ rows }: { rows: UserRow[] }) {
                   <Badge variant={row.isActive ? "secondary" : "outline"}>{row.isActive ? "Aktif" : "Nonaktif"}</Badge>
                 </TableCell>
                 <TableCell>{dateFormat.format(new Date(row.createdAt))}</TableCell>
-                <TableCell className="text-right">
-                  {row.isMe ? (
-                    <span className="text-xs text-unisa-muted">Tidak bisa mengubah akun sendiri</span>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant={row.isActive ? "outline" : "default"}
-                      disabled={pending}
-                      onClick={() => run(() => setActive(row.id, !row.isActive))}
-                    >
-                      {row.isActive ? "Nonaktifkan" : "Aktifkan"}
-                    </Button>
-                  )}
+                <TableCell>
+                  <div className="flex items-center justify-end gap-2">
+                    <PasswordDialog row={row} onDone={setFeedback} />
+                    {row.isMe ? null : (
+                      <>
+                        <Button
+                          size="sm"
+                          variant={row.isActive ? "outline" : "default"}
+                          disabled={pending}
+                          onClick={() => run(() => setActive(row.id, !row.isActive))}
+                        >
+                          {row.isActive ? "Nonaktifkan" : "Aktifkan"}
+                        </Button>
+                        <DeleteDialog row={row} onDone={setFeedback} />
+                      </>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -106,5 +115,105 @@ export function UsersTable({ rows }: { rows: UserRow[] }) {
         </Table>
       </div>
     </section>
+  );
+}
+
+function PasswordDialog({ row, onDone }: { row: UserRow; onDone: (r: ActionResult) => void }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPasswordValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const fieldId = `password-${row.id}`;
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setPasswordValue("");
+        setError(null);
+      }}
+    >
+      <DialogTrigger render={<Button size="sm" variant="outline" />}>Atur password</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Atur password</DialogTitle>
+          <DialogDescription>
+            Password baru untuk {row.name || row.email} ({row.email}). Berikan password ini kepada pemilik akun.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError(null);
+            startTransition(async () => {
+              const result = await setPassword(row.id, password);
+              if (result.ok) {
+                setOpen(false);
+                onDone(result);
+              } else setError(result.error);
+            });
+          }}
+        >
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          <div className="grid gap-1.5">
+            <Label htmlFor={fieldId}>Password baru</Label>
+            <PasswordField id={fieldId} label="password baru" value={password} onChange={setPasswordValue} />
+            <p id={`${fieldId}-hint`} className="text-xs text-unisa-muted">
+              Minimal {PASSWORD_MIN} karakter.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button type="submit" disabled={pending}>
+              {pending ? "Menyimpan…" : "Simpan password"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteDialog({ row, onDone }: { row: UserRow; onDone: (r: ActionResult) => void }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setError(null);
+      }}
+    >
+      <DialogTrigger render={<Button size="sm" variant="destructive" />}>Hapus</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Hapus akun?</DialogTitle>
+          <DialogDescription>
+            Akun {row.name || row.email} ({row.email}) dihapus permanen dan tidak bisa dipulihkan. Pesan, Kontak, dan Kampanye yang pernah ia tangani tetap tersimpan tanpa nama pelakunya.
+          </DialogDescription>
+        </DialogHeader>
+        {error ? <Notice tone="error">{error}</Notice> : null}
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>Batal</DialogClose>
+          <Button
+            variant="destructive"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                const result = await deleteUser(row.id);
+                if (result.ok) {
+                  setOpen(false);
+                  onDone(result);
+                } else setError(result.error);
+              })
+            }
+          >
+            {pending ? "Menghapus…" : "Hapus akun"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -3,18 +3,35 @@ import { z } from "zod";
 export type Role = "admin" | "cs";
 export const ROLE_LABEL: Record<Role, string> = { admin: "Admin", cs: "Staf CS" };
 
-export type InviteInput = { name: string; email: string; role: Role };
+export type NewUserInput = { name: string; email: string; role: Role; password: string };
 
-const inviteSchema = z.object({
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72;
+
+const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN, `Password minimal ${PASSWORD_MIN} karakter.`)
+  .max(PASSWORD_MAX, `Password maksimal ${PASSWORD_MAX} karakter.`)
+  .refine((v) => v.trim() === v, "Password tidak boleh diawali atau diakhiri spasi.");
+
+const newUserSchema = z.object({
   name: z.string().trim().min(1, "Isi nama pengguna.").max(120, "Nama terlalu panjang."),
   email: z.string().trim().toLowerCase().pipe(z.email("Email tidak valid.")),
   role: z.enum(["admin", "cs"], { error: "Pilih peran Admin atau Staf CS." }),
+  password: z.string({ error: "Isi password." }).pipe(passwordSchema),
 });
 
-export function parseInvite(raw: Record<string, unknown>): { ok: true; value: InviteInput } | { ok: false; error: string } {
-  const result = inviteSchema.safeParse(raw);
+/** Akun dibuat langsung oleh Admin dengan password awal; tidak ada email undangan. */
+export function parseNewUser(raw: Record<string, unknown>): { ok: true; value: NewUserInput } | { ok: false; error: string } {
+  const result = newUserSchema.safeParse(raw);
   if (result.success) return { ok: true, value: result.data };
-  return { ok: false, error: result.error.issues[0]?.message ?? "Data undangan tidak valid." };
+  return { ok: false, error: result.error.issues[0]?.message ?? "Data pengguna tidak valid." };
+}
+
+export function parsePassword(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  const result = z.string({ error: "Isi password." }).pipe(passwordSchema).safeParse(raw);
+  if (result.success) return { ok: true, value: result.data };
+  return { ok: false, error: result.error.issues[0]?.message ?? "Password tidak valid." };
 }
 
 /** Pesan aturan dari trigger database ditujukan untuk pengguna; error lain disamarkan. */
@@ -27,20 +44,30 @@ export function profileUpdateErrorMessage(message: string): string {
   return RULE_MESSAGES.includes(message) ? message : "Perubahan gagal disimpan. Coba lagi.";
 }
 
-const SMTP_PROBLEM = "Email undangan gagal dikirim: pengirim email (SMTP) Supabase belum diatur, atau batas kirim email tercapai.";
-
-/** Memetakan kode error Supabase Auth (AuthApiError.code) ke pesan untuk Admin. */
-export function inviteErrorMessage(code: string | undefined): string {
+/** Memetakan kode error Supabase Auth (AuthApiError.code) saat membuat akun ke pesan untuk Admin. */
+export function createUserErrorMessage(code: string | undefined): string {
   switch (code) {
     case "email_exists":
     case "user_already_exists":
       return "Email itu sudah terdaftar.";
     case "email_address_invalid":
       return "Email itu ditolak karena tidak valid. Periksa penulisannya.";
-    case "email_address_not_authorized":
-    case "over_email_send_rate_limit":
-      return SMTP_PROBLEM;
+    case "weak_password":
+      return "Password terlalu lemah. Pakai minimal 8 karakter campuran huruf dan angka.";
     default:
-      return "Undangan gagal dibuat. Coba lagi.";
+      return "Akun gagal dibuat. Coba lagi.";
   }
+}
+
+/** Pesan saat password gagal diubah. */
+export function passwordErrorMessage(code: string | undefined): string {
+  if (code === "weak_password") return "Password terlalu lemah. Pakai minimal 8 karakter campuran huruf dan angka.";
+  if (code === "same_password") return "Password baru sama dengan password lama.";
+  return "Password gagal diubah. Coba lagi.";
+}
+
+/** Pesan saat akun gagal dihapus; aturan Admin aktif terakhir diteruskan apa adanya. */
+export function deleteUserErrorMessage(message: string | undefined): string {
+  if (message && /minimal satu Admin aktif/.test(message)) return "Harus ada minimal satu Admin aktif.";
+  return "Akun gagal dihapus. Coba lagi.";
 }

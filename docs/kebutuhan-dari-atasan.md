@@ -4,13 +4,19 @@ Daftar hal yang harus disediakan atasan/UNISA, dan apa yang dilakukan tim setela
 Centang saat sudah diterima atau dipasang. **Nilai rahasia (API key, secret, password) tidak ditulis di
 file ini, tidak dikirim lewat chat, dan tidak di-commit ke Git.**
 
-Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8, Fase 9–11).
+Terakhir diperbarui: 2 Desember 2026 (akun Kirimdev dibuat; email utama aplikasi; pengguna dibuat tanpa undangan).
+
+**Email utama aplikasi: `universitasbandungaisyiyah@gmail.com`.** Dipakai untuk akun Kirimdev (dibuat atasan,
+2 Desember 2026) dan sebagai akun Admin utama aplikasi. Akun Admin ini sudah dibuat tanpa password; password
+diatur sendiri lewat menu Pengguna → **Atur password** (masuk dulu dengan akun Admin lama), lalu akun Admin lama
+`adminunisa@gmail.com` bisa dihapus dari menu yang sama.
 
 ## A. Yang diminta ke atasan
 
 ### Kirimdev & WhatsApp (dibutuhkan mulai Fase 5–7, 9–10)
 
-- [ ] **Akun Kirimdev** aktif, nomor WhatsApp UNISA sudah terhubung.
+- [x] **Akun Kirimdev** dibuat atasan dengan email `universitasbandungaisyiyah@gmail.com` (2 Desember 2026).
+- [ ] Nomor WhatsApp UNISA **terhubung** di akun Kirimdev itu.
 - [ ] **API key Kirimdev** (format `kdv_live_…`). Rahasia.
 - [ ] **phone_number_id** nomor WhatsApp UNISA (angka dari Meta, terlihat di dashboard Kirimdev). Bukan rahasia.
 - [ ] **Nomor WhatsApp UNISA** yang dipakai (mis. nomor PMB).
@@ -36,8 +42,9 @@ Terakhir diperbarui: 1 Desember 2026 (audit Fase 1–8, Fase 9–11).
 ### Infrastruktur (bisa menyusul)
 
 - [ ] **Paket Vercel** untuk institusi: cek apakah perlu Pro.
-- [ ] **Email pengirim (SMTP)** untuk undangan pengguna dan reset password (saat ini memakai email bawaan
-      Supabase yang dibatasi jumlahnya).
+- [ ] **Email pengirim (SMTP)** untuk reset password lewat "Lupa password" (saat ini memakai email bawaan
+      Supabase yang dibatasi jumlahnya). Tidak lagi dibutuhkan untuk menambah pengguna: sejak 2 Desember 2026
+      Admin membuat akun langsung dengan password awal, tanpa email undangan.
 - [ ] **Akses VPS UNISA** dan **domain** (mis. `wa.unisa.ac.id`) untuk Fase 14, pindah dari Vercel.
 
 ## B. Yang kita lakukan setelah menerima
