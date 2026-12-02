@@ -8,9 +8,11 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { formatPhone } from "@/domain/contacts";
 import { normalizeIndonesianMobile } from "@/domain/phone";
 import { deleteContactPermanently } from "../actions";
+import { useT } from "@/i18n/client";
 
 /** Zona bahaya di halaman Kontak (Admin): hapus permanen dengan mengetik ulang nomor. */
 export function DeleteContact({ contactId, phoneE164, name }: { contactId: string; phoneE164: string; name: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -21,11 +23,9 @@ export function DeleteContact({ contactId, phoneE164, name }: { contactId: strin
   return (
     <section className="grid gap-3 unisa-card border-unisa-danger/30 p-5" aria-labelledby="hapus-kontak">
       <h2 id="hapus-kontak" className="text-[17px] font-extrabold">
-        Hapus data Kontak
-      </h2>
+        {t("Hapus data Kontak")}</h2>
       <p className="text-[13px] text-unisa-muted">
-        Untuk permintaan pemilik data. Kontak, Percakapan, pesan, label, dan riwayat Persetujuannya dihapus permanen.
-      </p>
+        {t("Untuk permintaan pemilik data. Kontak, Percakapan, pesan, label, dan riwayat Persetujuannya dihapus permanen.")}</p>
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -37,15 +37,12 @@ export function DeleteContact({ contactId, phoneE164, name }: { contactId: strin
         }}
       >
         <DialogTrigger render={<Button variant="destructive" className="justify-self-start" />}>
-          <Trash2 aria-hidden="true" /> Hapus permanen
-        </DialogTrigger>
+          <Trash2 aria-hidden="true" /> {t("Hapus permanen")}</DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Hapus {name || formatPhone(phoneE164)} secara permanen?</DialogTitle>
+            <DialogTitle>{t("Hapus {name} secara permanen?", { name: name || formatPhone(phoneE164) })}</DialogTitle>
             <DialogDescription>
-              Semua Percakapan, pesan, label, dan riwayat Persetujuan Kontak ini ikut terhapus dan tidak bisa dikembalikan. Bila nomor ini
-              mengirim pesan lagi, ia tercatat sebagai Kontak Belum Dikenal yang baru.
-            </DialogDescription>
+              {t("Semua Percakapan, pesan, label, dan riwayat Persetujuan Kontak ini ikut terhapus dan tidak bisa dikembalikan. Bila nomor ini mengirim pesan lagi, ia tercatat sebagai Kontak Belum Dikenal yang baru.")}</DialogDescription>
           </DialogHeader>
           <form
             className="grid gap-2"
@@ -60,7 +57,7 @@ export function DeleteContact({ contactId, phoneE164, name }: { contactId: strin
             }}
           >
             <label htmlFor="confirm-phone" className="text-[13px] font-semibold">
-              Ketik ulang nomornya: <span className="tabular-nums">{formatPhone(phoneE164)}</span>
+              {t("Ketik ulang nomornya:")} <span className="tabular-nums">{formatPhone(phoneE164)}</span>
             </label>
             <Input
               id="confirm-phone"
@@ -73,13 +70,13 @@ export function DeleteContact({ contactId, phoneE164, name }: { contactId: strin
             />
             {error ? (
               <p id="confirm-error" role="alert" className="text-[13px] text-unisa-danger">
-                {error}
+                {t(error)}
               </p>
             ) : null}
             <DialogFooter className="mt-2">
-              <DialogClose render={<Button type="button" variant="outline" />}>Batal</DialogClose>
+              <DialogClose render={<Button type="button" variant="outline" />}>{t("Batal")}</DialogClose>
               <Button type="submit" variant="destructive" disabled={!matches || pending} className={matches ? "bg-unisa-danger-solid! text-white! hover:bg-unisa-danger-solid/90!" : undefined}>
-                {pending ? "Menghapus…" : "Hapus permanen"}
+                {pending ? t("Menghapus…") : t("Hapus permanen")}
               </Button>
             </DialogFooter>
           </form>

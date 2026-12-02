@@ -11,8 +11,12 @@ import { DeleteContact } from "./delete-contact";
 import { PageHeader } from "@/components/page-header";
 import { ContactForm } from "../contact-form";
 import { updateContact } from "../actions";
+import { getFormat, getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Kontak — UNISA WhatsApp Hub" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: `${t("Kontak")} — UNISA WhatsApp Hub` };
+}
 
 const SAVED_MESSAGE: Record<string, { tone: "success" | "error"; text: string }> = {
   baru: { tone: "success", text: "Kontak ditambahkan." },
@@ -20,9 +24,11 @@ const SAVED_MESSAGE: Record<string, { tone: "success" | "error"; text: string }>
   "label-gagal": { tone: "error", text: "Kontak tersimpan, tetapi label gagal diperbarui. Periksa label lalu simpan lagi." },
 };
 
-const dateTime = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
 
 export default async function ContactPage({ params, searchParams }: PageProps<"/contacts/[id]">) {
+  const t = await getT();
+  const fmt = await getFormat();
+  const dateTime = { format: (d: Date) => fmt.date(d, "mediumTime") };
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const user = await getCurrentUser();
@@ -41,12 +47,12 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
   const programOptions = programs
     .filter((p) => p.isActive || p.id === contact.studyProgramId)
     .map((p) => ({ id: p.id, label: studyProgramLabel(p), isActive: p.isActive }));
-  const source = CONTACT_SOURCE_LABEL[contact.source as keyof typeof CONTACT_SOURCE_LABEL] ?? contact.source;
+  const source = t(CONTACT_SOURCE_LABEL[contact.source as keyof typeof CONTACT_SOURCE_LABEL] ?? contact.source);
 
   return (
     <>
       <PageHeader
-        back={{ href: "/contacts", label: "Kontak" }}
+        back={{ href: "/contacts", label: t("Kontak") }}
         title={
           <span className="flex items-center gap-4">
             <span className="grid size-12 shrink-0 place-items-center unisa-avatar rounded-full text-[16px] font-bold" aria-hidden="true">
@@ -58,11 +64,11 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
         meta={<ConsentBadge status={contact.consentStatus} />}
         description={
           <span className="tabular-nums">
-            {formatPhone(contact.phoneE164)}, {CONTACT_TYPE_LABEL[contact.contactType]}
+            {formatPhone(contact.phoneE164)}, {t(CONTACT_TYPE_LABEL[contact.contactType])}
           </span>
         }
       />
-      {saved ? <Notice tone={saved.tone}>{saved.text}</Notice> : null}
+      {saved ? <Notice tone={saved.tone}>{t(saved.text)}</Notice> : null}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <ContactForm
@@ -86,45 +92,43 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
           labels={labels}
           today={today}
           maxCohortYear={maxCohortYear(today)}
-          submitLabel="Simpan perubahan"
+          submitLabel={t("Simpan perubahan")}
           cancelHref="/contacts"
         />
 
         <aside className="grid gap-5">
           <section className="grid gap-3 unisa-card p-5" aria-labelledby="info-kontak">
             <h2 id="info-kontak" className="text-[17px] font-extrabold">
-              Info
-            </h2>
+              {t("Info")}</h2>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px]">
-              <dt className="text-unisa-muted">Sumber</dt>
+              <dt className="text-unisa-muted">{t("Sumber")}</dt>
               <dd>{source}</dd>
-              <dt className="text-unisa-muted">Ditambahkan</dt>
+              <dt className="text-unisa-muted">{t("Ditambahkan")}</dt>
               <dd>{dateTime.format(new Date(contact.createdAt))}</dd>
-              <dt className="text-unisa-muted">Diperbarui</dt>
+              <dt className="text-unisa-muted">{t("Diperbarui")}</dt>
               <dd>{dateTime.format(new Date(contact.updatedAt))}</dd>
-              <dt className="text-unisa-muted">Pesan masuk terakhir</dt>
-              <dd>{contact.lastInboundAt ? dateTime.format(new Date(contact.lastInboundAt)) : "Belum ada"}</dd>
+              <dt className="text-unisa-muted">{t("Pesan masuk terakhir")}</dt>
+              <dd>{contact.lastInboundAt ? dateTime.format(new Date(contact.lastInboundAt)) : t("Belum ada")}</dd>
             </dl>
           </section>
 
           <section className="grid gap-3 unisa-card p-5" aria-labelledby="riwayat-persetujuan">
             <h2 id="riwayat-persetujuan" className="text-[17px] font-extrabold">
-              Riwayat Persetujuan
-            </h2>
+              {t("Riwayat Persetujuan")}</h2>
             {history.length === 0 ? (
-              <p className="text-[13px] text-unisa-muted">Belum ada catatan. Riwayat muncul saat status Persetujuan diubah.</p>
+              <p className="text-[13px] text-unisa-muted">{t("Belum ada catatan. Riwayat muncul saat status Persetujuan diubah.")}</p>
             ) : (
               <ol className="grid gap-3">
                 {history.map((event) => (
                   <li key={event.id} className="grid gap-1 border-l-2 border-unisa-border-mint pl-3 text-[13px]">
                     <div className="flex flex-wrap items-center gap-2">
                       <ConsentBadge status={event.status} />
-                      {event.previousStatus ? <span className="text-unisa-muted">dari {CONSENT_LABEL[event.previousStatus]}</span> : null}
+                      {event.previousStatus ? <span className="text-unisa-muted">{t("dari {status}", { status: t(CONSENT_LABEL[event.previousStatus]) })}</span> : null}
                     </div>
-                    {event.consentAt ? <div>Tanggal: {formatJakartaDate(event.consentAt)}</div> : null}
-                    {event.source ? <div>Sumber: {event.source}</div> : null}
+                    {event.consentAt ? <div>{t("Tanggal: {date}", { date: formatJakartaDate(event.consentAt, fmt.locale) })}</div> : null}
+                    {event.source ? <div>{t("Sumber: {source}", { source: event.source })}</div> : null}
                     <div className="text-xs text-unisa-muted">
-                      Dicatat oleh {event.recordedByName || "pengguna"}, {dateTime.format(new Date(event.createdAt))}
+                      {t("Dicatat oleh {who}, {when}", { who: t(event.recordedByName || "pengguna"), when: dateTime.format(new Date(event.createdAt)) })}
                     </div>
                   </li>
                 ))}

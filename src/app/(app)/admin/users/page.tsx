@@ -4,10 +4,15 @@ import { requireAdmin } from "@/server/auth/current-user";
 import { PageHeader } from "@/components/page-header";
 import { CreateUserDialog } from "./create-user-dialog";
 import { UsersTable, type UserRow } from "./users-table";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Pengguna — UNISA WhatsApp Hub" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: `${t("Pengguna")} — UNISA WhatsApp Hub` };
+}
 
 export default async function UsersPage() {
+  const t = await getT();
   const me = await requireAdmin();
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -29,14 +34,13 @@ export default async function UsersPage() {
   return (
     <>
       <PageHeader
-        title="Pengguna"
-        description="Admin mengelola semua fitur. Staf CS menangani Kontak dan percakapan yang dialihkan ke staf."
+        title={t("Pengguna")}
+        description={t("Admin mengelola semua fitur. Staf CS menangani Kontak dan percakapan yang dialihkan ke staf.")}
         actions={<CreateUserDialog />}
       />
       {error ? (
         <p role="alert" className="rounded-lg border border-unisa-danger/30 bg-unisa-danger-soft px-4 py-3 text-unisa-danger">
-          Daftar pengguna gagal dimuat. Muat ulang halaman.
-        </p>
+          {t("Daftar pengguna gagal dimuat. Muat ulang halaman.")}</p>
       ) : (
         <UsersTable rows={rows} />
       )}

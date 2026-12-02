@@ -6,10 +6,15 @@ import { PageHeader } from "@/components/page-header";
 import { StudyProgramDialog } from "./study-program-dialog";
 import { KnowledgeTabs } from "./knowledge-tabs";
 import { StudyProgramsTable, type StudyProgramRow } from "./study-programs-table";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Knowledge Base — UNISA WhatsApp Hub" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: `${t("Knowledge Base")} — UNISA WhatsApp Hub` };
+}
 
 export default async function StudyProgramsPage() {
+  const t = await getT();
   await requireAdmin();
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -33,15 +38,14 @@ export default async function StudyProgramsPage() {
   return (
     <>
       <PageHeader
-        title="Knowledge Base"
-        description="Sumber jawaban AI. AI hanya menyebut fakta dari Program Studi aktif, FAQ aktif, dan Catatan aktif di sini."
+        title={t("Knowledge Base")}
+        description={t("Sumber jawaban AI. AI hanya menyebut fakta dari Program Studi aktif, FAQ aktif, dan Catatan aktif di sini.")}
         actions={<StudyProgramDialog />}
       />
       <KnowledgeTabs active="programs" />
       <p className="text-[13px] text-unisa-muted">
-        Program Studi juga dipakai untuk mengelompokkan Kontak dan menargetkan Kampanye. Yang dinonaktifkan tidak bisa dipilih untuk Kontak baru dan tidak dipakai AI, tetapi tetap tampil di Kontak lama.
-      </p>
-      {error ? <Notice tone="error">Daftar Program Studi gagal dimuat. Muat ulang halaman.</Notice> : <StudyProgramsTable rows={rows} />}
+        {t("Program Studi juga dipakai untuk mengelompokkan Kontak dan menargetkan Kampanye. Yang dinonaktifkan tidak bisa dipilih untuk Kontak baru dan tidak dipakai AI, tetapi tetap tampil di Kontak lama.")}</p>
+      {error ? <Notice tone="error">{t("Daftar Program Studi gagal dimuat. Muat ulang halaman.")}</Notice> : <StudyProgramsTable rows={rows} />}
     </>
   );
 }

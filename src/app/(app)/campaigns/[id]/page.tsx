@@ -7,10 +7,15 @@ import { CAMPAIGN_KIND_LABEL, CAMPAIGN_STATUS_LABEL } from "@/domain/campaigns";
 import { PageHeader } from "@/components/page-header";
 import { CampaignEditor } from "../campaign-editor";
 import { CampaignMonitor } from "./campaign-monitor";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Kampanye — UNISA WhatsApp Hub" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: `${t("Kampanye")} — UNISA WhatsApp Hub` };
+}
 
 export default async function CampaignPage({ params, searchParams }: PageProps<"/campaigns/[id]">) {
+  const t = await getT();
   await requireAdmin();
   const { id } = await params;
   const { alasan } = await searchParams;
@@ -20,7 +25,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps<"
 
   const meta = (
     <span className="rounded-full bg-unisa-canvas px-2.5 py-1 text-[12px] font-semibold text-unisa-muted">
-      {CAMPAIGN_KIND_LABEL[draft.kind]} · {CAMPAIGN_STATUS_LABEL[draft.status]}
+      {t(CAMPAIGN_KIND_LABEL[draft.kind])} · {t(CAMPAIGN_STATUS_LABEL[draft.status])}
     </span>
   );
 
@@ -31,7 +36,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps<"
       <>
         <PageHeader
           title={draft.name}
-          back={{ href: "/campaigns", label: "Kampanye" }}
+          back={{ href: "/campaigns", label: t("Kampanye") }}
           meta={meta}
           description={monitor.templateName ? `Template ${monitor.templateName}` : undefined}
         />
@@ -43,7 +48,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps<"
   const options = await getEditorOptions(draft);
   return (
     <>
-      <PageHeader title={draft.name} back={{ href: "/campaigns", label: "Kampanye" }} meta={meta} />
+      <PageHeader title={draft.name} back={{ href: "/campaigns", label: t("Kampanye") }} meta={meta} />
       <CampaignEditor draft={draft} options={options} />
     </>
   );

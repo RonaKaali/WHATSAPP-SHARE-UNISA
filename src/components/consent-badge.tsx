@@ -1,4 +1,7 @@
+"use client";
+
 import { CONSENT_LABEL, type ConsentStatus } from "@/domain/contacts";
+import { useT } from "@/i18n/client";
 import { cn } from "cn";
 
 const STYLE: Record<ConsentStatus, string> = {
@@ -9,9 +12,10 @@ const STYLE: Record<ConsentStatus, string> = {
 
 /** Badge Persetujuan: Setuju / Berhenti Berlangganan / Belum ada data. */
 export function ConsentBadge({ status, className }: { status: ConsentStatus; className?: string }) {
+  const t = useT();
   return (
     <span className={cn("inline-flex h-6 items-center whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold", STYLE[status], className)}>
-      {CONSENT_LABEL[status]}
+      {t(CONSENT_LABEL[status])}
     </span>
   );
 }

@@ -3,8 +3,10 @@
 import { useState, useTransition } from "react";
 import { RotateCcw } from "lucide-react";
 import { resendMessage } from "../actions";
+import { useT } from "@/i18n/client";
 
 export function ResendButton({ messageId, conversationId }: { messageId: string; conversationId: string }) {
+  const t = useT();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -20,9 +22,9 @@ export function ResendButton({ messageId, conversationId }: { messageId: string;
         }
         className="inline-flex items-center gap-1 font-semibold text-white underline underline-offset-2 disabled:opacity-60"
       >
-        <RotateCcw className="size-3" aria-hidden="true" /> {pending ? "Mengirim ulang…" : "Kirim ulang"}
+        <RotateCcw className="size-3" aria-hidden="true" /> {pending ? t("Mengirim ulang…") : t("Kirim ulang")}
       </button>
-      {error ? <span role="alert">{error}</span> : null}
+      {error ? <span role="alert">{t(error)}</span> : null}
     </span>
   );
 }

@@ -5,8 +5,10 @@ import { RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/notice";
 import { syncTemplatesNow, type SyncNowResult } from "./actions";
+import { useT } from "@/i18n/client";
 
 export function SyncButton({ disabled }: { disabled: boolean }) {
+  const t = useT();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<SyncNowResult | null>(null);
   return (
@@ -21,11 +23,11 @@ export function SyncButton({ disabled }: { disabled: boolean }) {
         }
       >
         <RefreshCcw className={pending ? "animate-spin motion-reduce:animate-none" : undefined} aria-hidden="true" />
-        {pending ? "Menyinkronkan…" : "Sinkron sekarang"}
+        {pending ? t("Menyinkronkan…") : t("Sinkron sekarang")}
       </Button>
       {result ? (
         <div className="max-w-md">
-          <Notice tone={result.ok ? "success" : "error"}>{result.message}</Notice>
+          <Notice tone={result.ok ? "success" : "error"}>{t(result.message)}</Notice>
         </div>
       ) : null}
     </div>

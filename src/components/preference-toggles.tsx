@@ -2,6 +2,7 @@
 
 import { ChevronLeft, Moon, Sun } from "lucide-react";
 import { cn } from "cn";
+import { useT } from "@/i18n/client";
 
 /**
  * Tombol tema dan tombol ciutkan sidebar. Keadaannya disimpan di <html> (kelas "dark",
@@ -9,6 +10,7 @@ import { cn } from "cn";
  * perbedaan antara HTML server dan klien.
  */
 export function ThemeToggle({ className }: { className?: string }) {
+  const t = useT();
   function toggle() {
     const root = document.documentElement;
     const dark = root.classList.toggle("dark");
@@ -27,13 +29,14 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       <Moon size={16} aria-hidden="true" className="dark:hidden" />
       <Sun size={16} aria-hidden="true" className="hidden dark:block" />
-      <span className="sr-only dark:hidden">Pakai mode gelap</span>
-      <span className="sr-only hidden dark:inline">Pakai mode terang</span>
+      <span className="sr-only dark:hidden">{t("Pakai mode gelap")}</span>
+      <span className="sr-only hidden dark:inline">{t("Pakai mode terang")}</span>
     </button>
   );
 }
 
 export function SidebarToggle({ className }: { className?: string }) {
+  const t = useT();
   function toggle() {
     const root = document.documentElement;
     const collapsed = root.getAttribute("data-sidebar") !== "ciut";
@@ -46,8 +49,8 @@ export function SidebarToggle({ className }: { className?: string }) {
   return (
     <button type="button" onClick={toggle} className={cn("unisa-edge-toggle grid size-7 shrink-0 place-items-center rounded-lg", className)}>
       <ChevronLeft size={14} aria-hidden="true" className="transition-transform sb-ciut:rotate-180" />
-      <span className="sr-only sb-ciut:hidden">Ciutkan menu samping</span>
-      <span className="sr-only hidden sb-ciut:inline">Lebarkan menu samping</span>
+      <span className="sr-only sb-ciut:hidden">{t("Ciutkan menu samping")}</span>
+      <span className="sr-only hidden sb-ciut:inline">{t("Lebarkan menu samping")}</span>
     </button>
   );
 }

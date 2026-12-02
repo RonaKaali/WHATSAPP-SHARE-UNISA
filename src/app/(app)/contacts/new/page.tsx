@@ -7,10 +7,15 @@ import { jakartaDate } from "@/domain/jakarta-date";
 import { maxCohortYear } from "@/domain/contacts";
 import { ContactForm } from "../contact-form";
 import { createContact } from "../actions";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Tambah Kontak — UNISA WhatsApp Hub" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: `${t("Tambah Kontak")} — UNISA WhatsApp Hub` };
+}
 
 export default async function NewContactPage() {
+  const t = await getT();
   const user = await getCurrentUser();
   const [programs, labels] = await Promise.all([listStudyPrograms(), listLabels()]);
   const today = jakartaDate(systemClock.now());
@@ -18,9 +23,9 @@ export default async function NewContactPage() {
   return (
     <>
       <PageHeader
-        back={{ href: "/contacts", label: "Kontak" }}
-        title="Tambah Kontak"
-        description="Nomor WhatsApp wajib diisi. Data lain bisa dilengkapi nanti."
+        back={{ href: "/contacts", label: t("Kontak") }}
+        title={t("Tambah Kontak")}
+        description={t("Nomor WhatsApp wajib diisi. Data lain bisa dilengkapi nanti.")}
       />
       <div className="max-w-3xl">
         <ContactForm
@@ -42,7 +47,7 @@ export default async function NewContactPage() {
           labels={labels}
           today={today}
           maxCohortYear={maxCohortYear(today)}
-          submitLabel="Simpan Kontak"
+          submitLabel={t("Simpan Kontak")}
           cancelHref="/contacts"
         />
       </div>

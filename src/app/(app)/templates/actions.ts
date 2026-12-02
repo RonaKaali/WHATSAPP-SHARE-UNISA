@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { systemClock } from "@/server/adapters/clock";
 import { kirimdevFromEnv } from "@/server/adapters/kirimdev-http";
 import { syncTemplates } from "@/server/templates/sync";
+import { getFormat, getT } from "@/i18n/server";
 
 export type SyncNowResult = { ok: true; message: string } | { ok: false; message: string };
 
@@ -19,13 +20,18 @@ export async function syncTemplatesNow(): Promise<SyncNowResult> {
   const result = await syncTemplates({ db: createAdminClient(), kirimdev, clock: systemClock });
   if (!result.ok) return { ok: false, message: result.message };
   revalidatePath("/templates");
-  const n = (x: number) => x.toLocaleString("id-ID");
+  const t = await getT();
+  const { number: n } = await getFormat();
   const drafts =
     result.submitted + result.submitFailed > 0
-      ? ` Draf diajukan ke Meta: ${n(result.submitted)}${result.submitFailed ? `, gagal ${n(result.submitFailed)} (lihat alasannya di Draf Template)` : ""}.`
+      ? ` ${
+          result.submitFailed
+            ? t("Draf diajukan ke Meta: {ok}, gagal {failed} (lihat alasannya di Draf Template).", { ok: n(result.submitted), failed: n(result.submitFailed) })
+            : t("Draf diajukan ke Meta: {ok}.", { ok: n(result.submitted) })
+        }`
       : "";
   return {
     ok: true,
-    message: `Sinkron selesai: ${n(result.added)} baru, ${n(result.changed)} berubah, ${n(result.unavailable)} tidak tersedia lagi.${drafts}`,
+    message: t("Sinkron selesai: {added} baru, {changed} berubah, {gone} tidak tersedia lagi.", { added: n(result.added), changed: n(result.changed), gone: n(result.unavailable) }) + drafts,
   };
 }

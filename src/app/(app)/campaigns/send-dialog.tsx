@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isoToWibLocal } from "@/domain/campaign-send";
 import { startCampaign } from "./send-actions";
+import { useFormat, useT } from "@/i18n/client";
 
-const number = new Intl.NumberFormat("id-ID");
 
 /**
  * Kirim sekarang atau jadwalkan, dengan konfirmasi. Penerima dibekukan saat pengiriman dimulai: Kontak yang
@@ -27,6 +27,9 @@ export function SendDialog({
   recipients: number | null;
   disabledReason: string | null;
 }) {
+  const t = useT();
+  const fmt = useFormat();
+  const number = { format: fmt.number };
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"now" | "schedule">("now");
@@ -58,40 +61,37 @@ export function SendDialog({
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => openAs("now")} disabled={disabled}>
-          <Send aria-hidden="true" /> Kirim sekarang
-        </Button>
+          <Send aria-hidden="true" /> {t("Kirim sekarang")}</Button>
         <Button type="button" variant="outline" onClick={() => openAs("schedule")} disabled={disabled}>
-          <CalendarClock aria-hidden="true" /> Jadwalkan
-        </Button>
+          <CalendarClock aria-hidden="true" /> {t("Jadwalkan")}</Button>
       </div>
-      {disabledReason ? <p className="text-xs text-unisa-muted">{disabledReason}</p> : null}
+      {disabledReason ? <p className="text-xs text-unisa-muted">{t(disabledReason)}</p> : null}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{mode === "now" ? "Kirim Kampanye sekarang?" : "Jadwalkan Kampanye"}</DialogTitle>
+            <DialogTitle>{mode === "now" ? t("Kirim Kampanye sekarang?") : t("Jadwalkan Kampanye")}</DialogTitle>
             <DialogDescription>
-              {campaignName} ke {recipients === null ? "…" : number.format(recipients)} penerima. Setelah dimulai, Template, isian, dan Filter Audiens tidak bisa diubah. Pengiriman bisa dijeda atau dibatalkan.
+              {t("{name} ke {n} penerima. Setelah dimulai, Template, isian, dan Filter Audiens tidak bisa diubah. Pengiriman bisa dijeda atau dibatalkan.", { name: campaignName, n: recipients === null ? "…" : number.format(recipients) })}
             </DialogDescription>
           </DialogHeader>
           {mode === "schedule" ? (
             <div className="grid gap-1.5">
-              <Label htmlFor="send-at">Tanggal dan jam (WIB)</Label>
+              <Label htmlFor="send-at">{t("Tanggal dan jam (WIB)")}</Label>
               <Input id="send-at" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />
-              <p className="text-xs text-unisa-muted">Penerima ditentukan saat jadwal tiba. Paling lambat 90 hari dari sekarang.</p>
+              <p className="text-xs text-unisa-muted">{t("Penerima ditentukan saat jadwal tiba. Paling lambat 90 hari dari sekarang.")}</p>
             </div>
           ) : null}
           {error ? (
             <p role="alert" className="rounded-lg border border-unisa-danger/30 bg-unisa-danger-soft px-3.5 py-2.5 text-[13px] text-unisa-danger">
-              {error}
+              {t(error)}
             </p>
           ) : null}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-              Batal
-            </Button>
+              {t("Batal")}</Button>
             <Button type="button" onClick={submit} disabled={pending || (mode === "schedule" && when === "")}>
-              {pending ? "Memproses…" : mode === "now" ? `Kirim ke ${recipients === null ? "" : number.format(recipients) + " "}penerima` : "Jadwalkan"}
+              {pending ? t("Memproses…") : mode === "now" ? (recipients === null ? t("Kirim ke penerima") : t("Kirim ke {n} penerima", { n: number.format(recipients) })) : t("Jadwalkan")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -5,10 +5,15 @@ import { requireAdmin } from "@/server/auth/current-user";
 import { PageHeader } from "@/components/page-header";
 import { CAMPAIGN_KIND_LABEL, CAMPAIGN_STATUS_LABEL, asCampaignKind, asCampaignStatus } from "@/domain/campaigns";
 import { Playground } from "./playground";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Uji coba AI — UNISA WhatsApp Hub" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: `${t("Uji coba AI")} — UNISA WhatsApp Hub` };
+}
 
 export default async function PlaygroundPage() {
+  const t = await getT();
   await requireAdmin();
   const supabase = await createClient();
   const [programs, campaigns, settings, faqs, notes] = await Promise.all([
@@ -29,40 +34,40 @@ export default async function PlaygroundPage() {
   return (
     <>
       <PageHeader
-        title="Uji coba AI"
-        back={{ href: "/settings/ai", label: "Pengaturan AI" }}
-        description="Coba jawaban AI dengan Knowledge Base dan pengaturan saat ini, tanpa mengirim WhatsApp."
+        title={t("Uji coba AI")}
+        back={{ href: "/settings/ai", label: t("Pengaturan AI") }}
+        description={t("Coba jawaban AI dengan Knowledge Base dan pengaturan saat ini, tanpa mengirim WhatsApp.")}
       />
       <dl className="flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
         <div className="flex gap-2">
-          <dt className="text-unisa-muted">Model</dt>
-          <dd className="font-semibold">{model || "Belum dipilih"}</dd>
+          <dt className="text-unisa-muted">{t("Model")}</dt>
+          <dd className="font-semibold">{model || t("Belum dipilih")}</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="text-unisa-muted">Knowledge Base aktif</dt>
+          <dt className="text-unisa-muted">{t("Knowledge Base aktif")}</dt>
           <dd className="font-semibold">
             <Link href="/knowledge/faq" className="hover:underline">
-              {faqs.count ?? 0} FAQ
+              {t("{n} FAQ", { n: faqs.count ?? 0 })}
             </Link>
             {" · "}
             <Link href="/knowledge/catatan" className="hover:underline">
-              {notes.count ?? 0} catatan
+              {t("{n} catatan", { n: notes.count ?? 0 })}
             </Link>
             {" · "}
             <Link href="/knowledge" className="hover:underline">
-              {programs.data?.length ?? 0} Program Studi
+              {t("{n} Program Studi", { n: programs.data?.length ?? 0 })}
             </Link>
           </dd>
         </div>
         <div className="flex gap-2">
-          <dt className="text-unisa-muted">Link Pendaftaran</dt>
-          <dd className="font-semibold">{settings.data?.registration_url ? "Sudah diatur" : "Belum diatur"}</dd>
+          <dt className="text-unisa-muted">{t("Link Pendaftaran")}</dt>
+          <dd className="font-semibold">{settings.data?.registration_url ? t("Sudah diatur") : t("Belum diatur")}</dd>
         </div>
       </dl>
       <Playground
-        ready={ready}
+        ready={{ ok: ready.ok, message: ready.message ? t(ready.message) : "" }}
         programs={(programs.data ?? []).map((p) => ({ id: p.id, label: `${p.level} ${p.name}` }))}
-        campaigns={(campaigns.data ?? []).map((c) => ({ id: c.id, label: `${c.name} (${CAMPAIGN_KIND_LABEL[asCampaignKind(c.kind)]}, ${CAMPAIGN_STATUS_LABEL[asCampaignStatus(c.status)].toLowerCase()})` }))}
+        campaigns={(campaigns.data ?? []).map((c) => ({ id: c.id, label: `${c.name} (${t(CAMPAIGN_KIND_LABEL[asCampaignKind(c.kind)])}, ${t(CAMPAIGN_STATUS_LABEL[asCampaignStatus(c.status)]).toLowerCase()})` }))}
       />
     </>
   );

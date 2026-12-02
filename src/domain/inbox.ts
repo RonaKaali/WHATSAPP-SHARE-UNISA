@@ -9,18 +9,25 @@ export function serviceWindow(lastInboundAt: string | null, now: Date): { open: 
   return { open: closes.getTime() > now.getTime(), closesAt: closes.toISOString() };
 }
 
+type Lang = "id" | "en";
 const time = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
-const shortDate = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" });
-const fullDate = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" });
+const shortDate = {
+  id: new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" }),
+  en: new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" }),
+};
+const fullDate = {
+  id: new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" }),
+  en: new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" }),
+};
 
 /** Waktu di daftar Percakapan (WIB): jam bila hari ini, "Kemarin", tanggal bila tahun ini, atau tanggal lengkap. */
-export function listTime(at: string, now: Date): string {
+export function listTime(at: string, now: Date, lang: Lang = "id"): string {
   const day = jakartaDate(at);
   const today = jakartaDate(now);
   if (day === today) return time.format(new Date(at)).replace(".", ":");
   const yesterday = jakartaDate(new Date(now.getTime() - 86_400_000));
-  if (day === yesterday) return "Kemarin";
-  return day.slice(0, 4) === today.slice(0, 4) ? shortDate.format(new Date(at)) : fullDate.format(new Date(at));
+  if (day === yesterday) return lang === "en" ? "Yesterday" : "Kemarin";
+  return day.slice(0, 4) === today.slice(0, 4) ? shortDate[lang].format(new Date(at)) : fullDate[lang].format(new Date(at));
 }
 
 /** Jam pesan (WIB), mis. "09:05". */
@@ -29,12 +36,13 @@ export function messageTime(at: string): string {
 }
 
 /** Sisa waktu Jendela Layanan, mis. "5 jam 12 menit" atau "8 menit". */
-export function windowRemainingText(closesAt: string, now: Date): string {
+export function windowRemainingText(closesAt: string, now: Date, lang: Lang = "id"): string {
   const minutes = Math.max(0, Math.floor((new Date(closesAt).getTime() - now.getTime()) / 60_000));
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  if (h === 0) return `${Math.max(m, 1)} menit`;
-  return m === 0 ? `${h} jam` : `${h} jam ${m} menit`;
+  const [hu, mu] = lang === "en" ? ["h", "min"] : ["jam", "menit"];
+  if (h === 0) return `${Math.max(m, 1)} ${mu}`;
+  return m === 0 ? `${h} ${hu}` : `${h} ${hu} ${m} ${mu}`;
 }
 
 /**

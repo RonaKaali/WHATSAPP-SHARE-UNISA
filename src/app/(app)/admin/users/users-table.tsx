@@ -12,6 +12,7 @@ import { Notice } from "@/components/notice";
 import { PASSWORD_MIN } from "@/domain/users";
 import { changeRole, deleteUser, setActive, setPassword, type ActionResult } from "./actions";
 import { PasswordField } from "./password-field";
+import { useFormat, useT } from "@/i18n/client";
 
 export type UserRow = {
   id: string;
@@ -23,9 +24,10 @@ export type UserRow = {
   isMe: boolean;
 };
 
-const dateFormat = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium" });
 
 export function UsersTable({ rows }: { rows: UserRow[] }) {
+  const t = useT();
+  const fmt = useFormat();
   const [feedback, setFeedback] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -35,26 +37,26 @@ export function UsersTable({ rows }: { rows: UserRow[] }) {
   }
 
   if (rows.length === 0) {
-    return <p className="unisa-card p-5 text-unisa-muted">Belum ada pengguna. Tambahkan pengguna pertama.</p>;
+    return <p className="unisa-card p-5 text-unisa-muted">{t("Belum ada pengguna. Tambahkan pengguna pertama.")}</p>;
   }
 
   return (
-    <section className="grid gap-3 unisa-card p-5" aria-label="Daftar pengguna" aria-busy={pending}>
+    <section className="grid gap-3 unisa-card p-5" aria-label={t("Daftar pengguna")} aria-busy={pending}>
       {feedback ? (
         <p role={feedback.ok ? "status" : "alert"} className={`rounded-lg border px-3.5 py-2.5 text-[13px] ${feedback.ok ? "border-unisa-border-mint bg-unisa-mint text-unisa-accent" : "border-unisa-danger/30 bg-unisa-danger-soft text-unisa-danger"}`}>
-          {feedback.ok ? feedback.message : feedback.error}
+          {t(feedback.ok ? feedback.message : feedback.error)}
         </p>
       ) : null}
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Nama</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Peran</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Dibuat</TableHead>
-              <TableHead className="text-right">Aksi</TableHead>
+              <TableHead>{t("Nama")}</TableHead>
+              <TableHead>{t("Email")}</TableHead>
+              <TableHead>{t("Peran")}</TableHead>
+              <TableHead>{t("Status")}</TableHead>
+              <TableHead>{t("Dibuat")}</TableHead>
+              <TableHead className="text-right">{t("Aksi")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,35 +64,35 @@ export function UsersTable({ rows }: { rows: UserRow[] }) {
               <TableRow key={row.id}>
                 <TableCell className="font-semibold">
                   {row.name || "—"}
-                  {row.isMe ? <span className="ml-2 text-xs font-medium text-unisa-muted">(Anda)</span> : null}
+                  {row.isMe ? <span className="ml-2 text-xs font-medium text-unisa-muted">{t("(Anda)")}</span> : null}
                 </TableCell>
                 <TableCell>{row.email}</TableCell>
                 <TableCell>
                   {row.isMe ? (
-                    ROLE_LABEL[row.role]
+                    t(ROLE_LABEL[row.role])
                   ) : (
                     <Select
-                      items={ROLE_LABEL}
+                      items={{ admin: t(ROLE_LABEL.admin), cs: t(ROLE_LABEL.cs) }}
                       value={row.role}
                       disabled={pending}
                       onValueChange={(value) => {
                         if (value === "admin" || value === "cs") run(() => changeRole(row.id, value));
                       }}
                     >
-                      <SelectTrigger size="sm" aria-label={`Peran ${row.name}`}>
+                      <SelectTrigger size="sm" aria-label={t("Peran {name}", { name: row.name })}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="cs">Staf CS</SelectItem>
+                        <SelectItem value="admin">{t("Admin")}</SelectItem>
+                        <SelectItem value="cs">{t("Staf CS")}</SelectItem>
                       </SelectContent>
                     </Select>
                   )}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={row.isActive ? "secondary" : "outline"}>{row.isActive ? "Aktif" : "Nonaktif"}</Badge>
+                  <Badge variant={row.isActive ? "secondary" : "outline"}>{row.isActive ? t("Aktif") : t("Nonaktif")}</Badge>
                 </TableCell>
-                <TableCell>{dateFormat.format(new Date(row.createdAt))}</TableCell>
+                <TableCell>{fmt.date(row.createdAt, "medium")}</TableCell>
                 <TableCell>
                   <div className="flex items-center justify-end gap-2">
                     <PasswordDialog row={row} onDone={setFeedback} />
@@ -102,7 +104,7 @@ export function UsersTable({ rows }: { rows: UserRow[] }) {
                           disabled={pending}
                           onClick={() => run(() => setActive(row.id, !row.isActive))}
                         >
-                          {row.isActive ? "Nonaktifkan" : "Aktifkan"}
+                          {row.isActive ? t("Nonaktifkan") : t("Aktifkan")}
                         </Button>
                         <DeleteDialog row={row} onDone={setFeedback} />
                       </>
@@ -119,6 +121,7 @@ export function UsersTable({ rows }: { rows: UserRow[] }) {
 }
 
 function PasswordDialog({ row, onDone }: { row: UserRow; onDone: (r: ActionResult) => void }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [password, setPasswordValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -133,12 +136,12 @@ function PasswordDialog({ row, onDone }: { row: UserRow; onDone: (r: ActionResul
         setError(null);
       }}
     >
-      <DialogTrigger render={<Button size="sm" variant="outline" />}>Atur password</DialogTrigger>
+      <DialogTrigger render={<Button size="sm" variant="outline" />}>{t("Atur password")}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Atur password</DialogTitle>
+          <DialogTitle>{t("Atur password")}</DialogTitle>
           <DialogDescription>
-            Password baru untuk {row.name || row.email} ({row.email}). Berikan password ini kepada pemilik akun.
+            {t("Password baru untuk {name} ({email}). Berikan password ini kepada pemilik akun.", { name: row.name || row.email, email: row.email })}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -155,17 +158,17 @@ function PasswordDialog({ row, onDone }: { row: UserRow; onDone: (r: ActionResul
             });
           }}
         >
-          {error ? <Notice tone="error">{error}</Notice> : null}
+          {error ? <Notice tone="error">{t(error)}</Notice> : null}
           <div className="grid gap-1.5">
-            <Label htmlFor={fieldId}>Password baru</Label>
-            <PasswordField id={fieldId} label="password baru" value={password} onChange={setPasswordValue} />
+            <Label htmlFor={fieldId}>{t("Password baru")}</Label>
+            <PasswordField id={fieldId} label={t("password baru")} value={password} onChange={setPasswordValue} />
             <p id={`${fieldId}-hint`} className="text-xs text-unisa-muted">
-              Minimal {PASSWORD_MIN} karakter.
+              {t("Minimal {n} karakter.", { n: PASSWORD_MIN })}
             </p>
           </div>
           <DialogFooter>
             <Button type="submit" disabled={pending}>
-              {pending ? "Menyimpan…" : "Simpan password"}
+              {pending ? t("Menyimpan…") : t("Simpan password")}
             </Button>
           </DialogFooter>
         </form>
@@ -175,6 +178,7 @@ function PasswordDialog({ row, onDone }: { row: UserRow; onDone: (r: ActionResul
 }
 
 function DeleteDialog({ row, onDone }: { row: UserRow; onDone: (r: ActionResult) => void }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -186,17 +190,17 @@ function DeleteDialog({ row, onDone }: { row: UserRow; onDone: (r: ActionResult)
         setError(null);
       }}
     >
-      <DialogTrigger render={<Button size="sm" variant="destructive" />}>Hapus</DialogTrigger>
+      <DialogTrigger render={<Button size="sm" variant="destructive" />}>{t("Hapus")}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Hapus akun?</DialogTitle>
+          <DialogTitle>{t("Hapus akun?")}</DialogTitle>
           <DialogDescription>
-            Akun {row.name || row.email} ({row.email}) dihapus permanen dan tidak bisa dipulihkan. Pesan, Kontak, dan Kampanye yang pernah ia tangani tetap tersimpan tanpa nama pelakunya.
+            {t("Akun {name} ({email}) dihapus permanen dan tidak bisa dipulihkan. Pesan, Kontak, dan Kampanye yang pernah ia tangani tetap tersimpan tanpa nama pelakunya.", { name: row.name || row.email, email: row.email })}
           </DialogDescription>
         </DialogHeader>
-        {error ? <Notice tone="error">{error}</Notice> : null}
+        {error ? <Notice tone="error">{t(error)}</Notice> : null}
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Batal</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>{t("Batal")}</DialogClose>
           <Button
             variant="destructive"
             disabled={pending}
@@ -210,7 +214,7 @@ function DeleteDialog({ row, onDone }: { row: UserRow; onDone: (r: ActionResult)
               })
             }
           >
-            {pending ? "Menghapus…" : "Hapus akun"}
+            {pending ? t("Menghapus…") : t("Hapus akun")}
           </Button>
         </DialogFooter>
       </DialogContent>
