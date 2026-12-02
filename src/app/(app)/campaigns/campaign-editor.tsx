@@ -45,10 +45,10 @@ function defaultMapping(index: number): VariableMapping {
 
 function Section({ step, title, hint, children }: { step: number; title: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={`step-${step}`} className="grid gap-4 rounded-2xl border border-unisa-border bg-white p-6 max-[860px]:p-4">
+    <section aria-labelledby={`step-${step}`} className="grid gap-4 unisa-card p-5 max-[860px]:p-4">
       <div className="grid gap-1">
-        <h2 id={`step-${step}`} className="flex items-center gap-2.5 text-[16px] font-bold">
-          <span className="grid size-6 place-items-center rounded-full bg-unisa-green-deep text-[12px] text-unisa-lime" aria-hidden="true">
+        <h2 id={`step-${step}`} className="flex items-center gap-2.5 text-[16px] font-extrabold">
+          <span className="grid size-6 place-items-center unisa-pill-dark rounded-full text-[12px]" aria-hidden="true">
             {step}
           </span>
           {title}
@@ -94,7 +94,7 @@ function ChoiceGroup<T extends string | number>({
                 aria-checked={on}
                 onClick={() => onToggle(o.value)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
-                  on ? "border-unisa-green bg-unisa-mint font-semibold text-unisa-green-dark" : "border-unisa-border bg-white text-unisa-text hover:border-unisa-green/50"
+                  on ? "border-unisa-green bg-unisa-mint font-semibold text-unisa-accent" : "border-unisa-border bg-unisa-surface text-unisa-text hover:border-unisa-green/50"
                 }`}
               >
                 {on ? <Check className="size-3.5" aria-hidden="true" /> : null}
@@ -260,7 +260,7 @@ export function CampaignEditor({ draft, options }: { draft: CampaignDraft | null
           {options.templates.length === 0 ? (
             <Notice tone="info">
               Belum ada Template yang bisa dipakai. Admin perlu membuat Template di dashboard Kirimdev, lalu menekan Sinkron sekarang di menu{" "}
-              <Link href="/templates" className="font-semibold text-unisa-green-dark underline">
+              <Link href="/templates" className="font-semibold text-unisa-accent underline">
                 Template
               </Link>
               .
@@ -287,7 +287,7 @@ export function CampaignEditor({ draft, options }: { draft: CampaignDraft | null
             <div className="grid gap-3">
               {mapping.map((m, i) => (
                 <div key={i} className="grid grid-cols-[56px_200px_minmax(0,1fr)] items-start gap-2.5 max-[720px]:grid-cols-[48px_minmax(0,1fr)]">
-                  <span className="mt-2 rounded-md bg-unisa-gold-soft px-1.5 py-1 text-center font-mono text-[12.5px] font-semibold text-[#8a6d14]">{`{{${i + 1}}}`}</span>
+                  <span className="mt-2 rounded-md bg-unisa-gold-soft px-1.5 py-1 text-center font-mono text-[12.5px] font-semibold text-unisa-gold-text">{`{{${i + 1}}}`}</span>
                   <div className="grid gap-1">
                     <label htmlFor={`source-${i}`} className="sr-only">{`Isian {{${i + 1}}}`}</label>
                     <NativeSelect id={`source-${i}`} value={m.source} onChange={(e) => setMappingAt(i, { source: e.target.value as MappingSource })}>
@@ -376,7 +376,7 @@ export function CampaignEditor({ draft, options }: { draft: CampaignDraft | null
               value={brief}
               onChange={(e) => edit(setBrief)(e.target.value)}
               placeholder="mis. Pendaftaran gelombang 2 dibuka 1–20 Desember 2026. Fokus S1 Kebidanan dan S1 Keperawatan. Arahkan yang berminat ke Link Pendaftaran."
-              className="min-h-[120px] resize-y rounded-xl border border-input bg-white px-3.5 py-2.5 text-[14px] outline-none focus-visible:border-unisa-green focus-visible:ring-3 focus-visible:ring-unisa-green/15"
+              className="min-h-[120px] resize-y rounded-xl border border-input bg-unisa-surface px-3.5 py-2.5 text-[14px] outline-none focus-visible:border-unisa-green focus-visible:ring-3 focus-visible:ring-unisa-green/15"
             />
             <p className="text-right text-xs text-unisa-muted tabular-nums">
               {brief.length}/{CAMPAIGN_BRIEF_MAX}
@@ -386,14 +386,14 @@ export function CampaignEditor({ draft, options }: { draft: CampaignDraft | null
       </form>
 
       <aside aria-label="Ringkasan Kampanye" className="sticky top-6 grid gap-4 max-[1180px]:static">
-        <section className="grid gap-3 rounded-2xl bg-unisa-green-deep p-5 text-white" aria-live="polite">
+        <section className="unisa-mesh unisa-mesh-panel grid gap-3 rounded-2xl p-5" aria-live="polite">
           <p className="flex items-center gap-2 text-[13px] text-white/75">
             <Users className="size-4" aria-hidden="true" /> Penerima
           </p>
           <p className={`text-[44px] leading-none font-bold tabular-nums text-unisa-lime transition-opacity ${counting ? "opacity-50" : ""}`}>
             {summary ? number.format(summary.eligible) : "…"}
           </p>
-          {countError ? <p className="text-[13px] text-orange-200">{countError}</p> : null}
+          {countError ? <p className="text-[13px] text-unisa-pink">{countError}</p> : null}
           {summary && (summary.excluded.opted_out > 0 || summary.excluded.no_consent > 0) ? (
             <div className="grid gap-1 border-t border-white/15 pt-3 text-[13px]">
               <p className="text-white/75">Dikecualikan dari {number.format(summary.matched)} Kontak yang cocok:</p>
@@ -413,9 +413,9 @@ export function CampaignEditor({ draft, options }: { draft: CampaignDraft | null
           ) : null}
         </section>
 
-        <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-5">
+        <section className="grid gap-3 unisa-card p-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[14px] font-bold">Pratinjau pesan</h2>
+            <h2 className="text-[14px] font-extrabold">Pratinjau pesan</h2>
             {summary && summary.sample.length > 1 ? (
               <>
                 <label htmlFor="sample" className="sr-only">
@@ -432,8 +432,8 @@ export function CampaignEditor({ draft, options }: { draft: CampaignDraft | null
             ) : null}
           </div>
           {previewText ? (
-            <div className="rounded-xl bg-[#e7ddd3] p-3">
-              <p className="max-w-[92%] rounded-xl rounded-tl-sm bg-white px-3 py-2 text-[13.5px] leading-snug whitespace-pre-wrap shadow-xs">{previewText}</p>
+            <div className="rounded-xl bg-unisa-chat p-3">
+              <p className="max-w-[92%] rounded-xl rounded-tl-sm bg-unisa-surface px-3 py-2 text-[13.5px] leading-snug whitespace-pre-wrap shadow-xs">{previewText}</p>
             </div>
           ) : (
             <p className="text-[13px] text-unisa-muted">Pilih Template untuk melihat pratinjau.</p>
@@ -448,17 +448,17 @@ export function CampaignEditor({ draft, options }: { draft: CampaignDraft | null
         {warnings.length > 0 ? (
           <section className="grid gap-2 rounded-2xl border border-unisa-gold/50 bg-unisa-gold-soft p-4" aria-label="Peringatan">
             {warnings.map((w) => (
-              <p key={w} className="flex gap-2 text-[13px] text-[#6d5610]">
+              <p key={w} className="flex gap-2 text-[13px] text-unisa-gold-text">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {w}
               </p>
             ))}
           </section>
         ) : null}
 
-        <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-5">
-          <h2 className="text-[14px] font-bold">Kesiapan kirim</h2>
+        <section className="grid gap-3 unisa-card p-5">
+          <h2 className="text-[14px] font-extrabold">Kesiapan kirim</h2>
           {blockers.length === 0 ? (
-            <p className="flex items-center gap-2 text-[13px] font-semibold text-unisa-green-dark">
+            <p className="flex items-center gap-2 text-[13px] font-semibold text-unisa-accent">
               <Check className="size-4" aria-hidden="true" /> Semua syarat terpenuhi.
             </p>
           ) : (
@@ -559,9 +559,9 @@ function ContactPicker({ picked, onAdd, onRemove }: { picked: PickedContact[]; o
       {picked.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {picked.map((p) => (
-            <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-unisa-mint py-1 pr-1 pl-3 text-[12.5px] font-semibold text-unisa-green-dark">
+            <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-unisa-mint py-1 pr-1 pl-3 text-[12.5px] font-semibold text-unisa-accent">
               {p.name || p.phoneE164}
-              <button type="button" onClick={() => onRemove(p.id)} className="grid size-5 place-items-center rounded-full hover:bg-white" aria-label={`Hapus ${p.name || p.phoneE164} dari pilihan`}>
+              <button type="button" onClick={() => onRemove(p.id)} className="grid size-5 place-items-center rounded-full hover:bg-unisa-surface" aria-label={`Hapus ${p.name || p.phoneE164} dari pilihan`}>
                 <X className="size-3" aria-hidden="true" />
               </button>
             </span>
@@ -578,9 +578,9 @@ function TestSend({ campaignId, dirty, defaultNumbers, sampleContactId, ready }:
   const [pending, start] = useTransition();
   const disabledReason = !campaignId || dirty ? "Simpan draft dulu." : !ready ? "Pilih Template dan lengkapi isiannya dulu." : null;
   return (
-    <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-5">
+    <section className="grid gap-3 unisa-card p-5">
       <div className="grid gap-1">
-        <h2 className="text-[14px] font-bold">Kirim Uji</h2>
+        <h2 className="text-[14px] font-extrabold">Kirim Uji</h2>
         <p className="text-[12.5px] text-unisa-muted">Kirim Template ini ke 1–5 nomor internal untuk melihat tampilannya di WhatsApp. Tidak dihitung sebagai pengiriman Kampanye.</p>
       </div>
       <form
@@ -604,7 +604,7 @@ function TestSend({ campaignId, dirty, defaultNumbers, sampleContactId, ready }:
       {result && result.ok ? (
         <ul className="grid gap-1.5" aria-label="Hasil Kirim Uji">
           {result.results.map((r) => (
-            <li key={r.phone} className={`flex flex-wrap justify-between gap-x-3 rounded-lg px-3 py-2 text-[13px] ${r.ok ? "bg-unisa-mint text-unisa-green-dark" : "bg-unisa-danger-soft text-unisa-danger"}`}>
+            <li key={r.phone} className={`flex flex-wrap justify-between gap-x-3 rounded-lg px-3 py-2 text-[13px] ${r.ok ? "bg-unisa-mint text-unisa-accent" : "bg-unisa-danger-soft text-unisa-danger"}`}>
               <span className="font-semibold tabular-nums">{r.phone}</span>
               <span>{r.message}</span>
             </li>

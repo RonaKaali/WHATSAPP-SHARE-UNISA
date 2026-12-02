@@ -30,13 +30,13 @@ export function UsersTable({ rows }: { rows: UserRow[] }) {
   }
 
   if (rows.length === 0) {
-    return <p className="rounded-2xl border border-unisa-border bg-white p-6 text-unisa-muted">Belum ada pengguna. Undang pengguna pertama.</p>;
+    return <p className="unisa-card p-5 text-unisa-muted">Belum ada pengguna. Undang pengguna pertama.</p>;
   }
 
   return (
-    <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-5" aria-label="Daftar pengguna" aria-busy={pending}>
+    <section className="grid gap-3 unisa-card p-5" aria-label="Daftar pengguna" aria-busy={pending}>
       {feedback ? (
-        <p role={feedback.ok ? "status" : "alert"} className={`rounded-[10px] border px-3.5 py-2.5 text-[13px] ${feedback.ok ? "border-unisa-border-mint bg-unisa-mint text-unisa-green-dark" : "border-orange-200 bg-orange-50 text-unisa-danger"}`}>
+        <p role={feedback.ok ? "status" : "alert"} className={`rounded-lg border px-3.5 py-2.5 text-[13px] ${feedback.ok ? "border-unisa-border-mint bg-unisa-mint text-unisa-accent" : "border-unisa-danger/30 bg-unisa-danger-soft text-unisa-danger"}`}>
           {feedback.ok ? feedback.message : feedback.error}
         </p>
       ) : null}

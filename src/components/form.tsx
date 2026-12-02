@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 
+/** Kolom isian halaman masuk (gaya .tpl-input). */
 export function Field({ label, id, ...input }: { label: string; id: string } & ComponentProps<"input">) {
   return (
     <div className="grid gap-1.5">
@@ -8,29 +9,26 @@ export function Field({ label, id, ...input }: { label: string; id: string } & C
       </label>
       <input
         id={id}
-        className="h-11 rounded-[10px] border border-input bg-white px-3.5 text-[15px] outline-none transition-colors focus:border-unisa-green focus:ring-3 focus:ring-unisa-green/15"
+        className="h-11 rounded-lg border border-unisa-control bg-unisa-surface px-4 text-[14px] text-unisa-text outline-none transition-colors focus:border-unisa-green focus:ring-3 focus:ring-unisa-green/15"
         {...input}
       />
     </div>
   );
 }
 
+/** Tombol kirim halaman masuk (gaya .tpl-login-submit-btn). */
 export function SubmitButton({ children, pending }: { children: ReactNode; pending: boolean }) {
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="h-11 w-full rounded-[10px] bg-unisa-green-dark px-4 text-[14px] font-bold text-white transition-colors hover:bg-unisa-green disabled:opacity-60"
-    >
+    <button type="submit" disabled={pending} className="unisa-submit h-11 w-full rounded-lg px-4 text-[14px] font-semibold transition-colors disabled:opacity-60">
       {children}
     </button>
   );
 }
 
 export function FormMessage({ tone, children }: { tone: "error" | "success"; children: ReactNode }) {
-  const styles = tone === "error" ? "border-orange-200 bg-orange-50 text-unisa-danger" : "border-unisa-border-mint bg-unisa-mint text-unisa-green-dark";
+  const styles = tone === "error" ? "border-unisa-danger/30 bg-unisa-danger-soft text-unisa-danger" : "border-unisa-border-mint bg-unisa-mint text-unisa-accent";
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={`rounded-[10px] border px-3.5 py-2.5 text-[13px] ${styles}`}>
+    <p role={tone === "error" ? "alert" : "status"} className={`rounded-lg border px-3.5 py-2.5 text-[13px] ${styles}`}>
       {children}
     </p>
   );

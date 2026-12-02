@@ -30,7 +30,7 @@ export function InviteDialog() {
         </DialogHeader>
         <form key={formKey} action={action} className="grid gap-4">
           {state.result ? (
-            <p role={state.result.ok ? "status" : "alert"} className={`rounded-[10px] border px-3.5 py-2.5 text-[13px] ${state.result.ok ? "border-unisa-border-mint bg-unisa-mint text-unisa-green-dark" : "border-orange-200 bg-orange-50 text-unisa-danger"}`}>
+            <p role={state.result.ok ? "status" : "alert"} className={`rounded-lg border px-3.5 py-2.5 text-[13px] ${state.result.ok ? "border-unisa-border-mint bg-unisa-mint text-unisa-accent" : "border-unisa-danger/30 bg-unisa-danger-soft text-unisa-danger"}`}>
               {state.result.ok ? state.result.message : state.result.error}
             </p>
           ) : null}

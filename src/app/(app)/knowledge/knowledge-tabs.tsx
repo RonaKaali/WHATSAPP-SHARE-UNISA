@@ -16,7 +16,7 @@ export function KnowledgeTabs({ active, counts }: { active: (typeof TABS)[number
           href={t.href}
           aria-current={active === t.key ? "page" : undefined}
           className={`-mb-px border-b-2 px-3.5 py-2.5 text-[14px] font-semibold transition-colors ${
-            active === t.key ? "border-unisa-green-dark text-unisa-green-dark" : "border-transparent text-unisa-muted hover:text-unisa-text"
+            active === t.key ? "border-unisa-accent text-unisa-accent" : "border-transparent text-unisa-muted hover:text-unisa-text"
           }`}
         >
           {t.label}

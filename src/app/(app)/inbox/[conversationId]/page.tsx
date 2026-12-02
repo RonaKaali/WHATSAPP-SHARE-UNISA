@@ -61,11 +61,11 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
       <div className="flex min-h-0 flex-col">
         <header className="grid gap-2.5 border-b border-unisa-border px-5 py-3.5 max-[560px]:px-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Link href="/inbox" className="hidden text-unisa-green-dark max-[960px]:block" aria-label="Kembali ke daftar Percakapan">
+            <Link href="/inbox" className="hidden text-unisa-accent max-[960px]:block" aria-label="Kembali ke daftar Percakapan">
               <ArrowLeft className="size-5" aria-hidden="true" />
             </Link>
             <div className="mr-auto grid min-w-0">
-              <Link href={`/contacts/${contact.id}`} className="truncate text-[15px] font-bold hover:text-unisa-green-dark hover:underline">
+              <Link href={`/contacts/${contact.id}`} className="truncate text-[15px] font-bold hover:text-unisa-accent hover:underline">
                 {title}
               </Link>
               <span className="text-[12.5px] text-unisa-muted tabular-nums">
@@ -74,21 +74,21 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
             </div>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${
-                conversation.mode === "ai" ? "bg-unisa-mint text-unisa-green-dark" : "bg-unisa-gold-soft text-[#8a6d14]"
+                conversation.mode === "ai" ? "bg-unisa-mint text-unisa-accent" : "bg-unisa-gold-soft text-unisa-gold-text"
               }`}
             >
               {conversation.mode === "ai" ? <Bot className="size-3.5" aria-hidden="true" /> : <Headset className="size-3.5" aria-hidden="true" />}
               {conversation.mode === "ai" ? "Mode AI" : "Ditangani staf"}
             </span>
             <span
-              className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${win.open ? "bg-unisa-mint text-unisa-green-dark" : "bg-unisa-canvas text-unisa-muted"}`}
+              className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${win.open ? "bg-unisa-mint text-unisa-accent" : "bg-unisa-canvas text-unisa-muted"}`}
               title="Jendela Layanan: 24 jam sejak pesan terakhir dari Kontak"
             >
               {win.open ? `Jendela Layanan terbuka, sisa ${windowRemainingText(win.closesAt!, now)}` : "Jendela Layanan tertutup"}
             </span>
           </div>
           {conversation.handoverReason ? (
-            <p className="text-[12.5px] text-[#8a6d14]">
+            <p className="text-[12.5px] text-unisa-gold-text">
               Alasan dialihkan ke staf: <strong>{conversation.handoverReason}</strong>
             </p>
           ) : null}
@@ -105,7 +105,7 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
         <ol className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-unisa-cream px-5 py-4 max-[960px]:max-h-[60vh] max-[560px]:px-3" aria-label={`Pesan dengan ${title}`}>
           {days.map(({ day, items }) => (
             <li key={day} className="grid gap-1.5">
-              <p className="my-2 justify-self-center rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-unisa-muted shadow-xs">{formatJakartaDate(`${day}T12:00:00+07:00`)}</p>
+              <p className="my-2 justify-self-center rounded-full bg-unisa-surface px-3 py-1 text-[12px] font-semibold text-unisa-muted shadow-xs">{formatJakartaDate(`${day}T12:00:00+07:00`)}</p>
               <ol className="grid gap-1.5">
                 {items.map((m) => {
                   const inbound = m.direction === "inbound";
@@ -115,10 +115,10 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
                     <li key={m.id} className={`flex ${inbound ? "justify-start" : "justify-end"}`}>
                       <div
                         className={`max-w-[min(560px,80%)] rounded-2xl px-3.5 py-2 text-[14px] leading-snug shadow-xs ${
-                          inbound ? "rounded-tl-md bg-white text-unisa-text" : failed ? "rounded-tr-md bg-unisa-danger text-white" : "rounded-tr-md bg-unisa-green-dark text-white"
+                          inbound ? "rounded-tl-md bg-unisa-surface text-unisa-text" : failed ? "rounded-tr-md bg-unisa-danger-solid text-white" : "rounded-tr-md bg-unisa-green-dark text-white"
                         }`}
                       >
-                        {label ? <span className={`mb-0.5 block text-[12px] font-semibold ${inbound ? "text-unisa-green-dark" : "text-unisa-lime"}`}>[{label}]</span> : null}
+                        {label ? <span className={`mb-0.5 block text-[12px] font-semibold ${inbound ? "text-unisa-accent" : "text-unisa-lime"}`}>[{label}]</span> : null}
                         {m.body ? <p className="break-words whitespace-pre-wrap">{m.body}</p> : null}
                         {!m.body && label ? <p className={inbound ? "text-unisa-muted" : "text-white/80"}>Isi {label.toLowerCase()} belum bisa ditampilkan.</p> : null}
                         <span className={`mt-0.5 flex items-center justify-end gap-1.5 text-[11px] tabular-nums ${inbound ? "text-unisa-muted" : "text-white/80"}`}>
@@ -146,14 +146,14 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
         {canHandle ? (
           <Composer key={`${conversation.id}-${win.open}`} conversationId={conversation.id} windowOpen={win.open} templates={conversation.templates} />
         ) : (
-          <p className="border-t border-unisa-border bg-white px-5 py-3 text-[13px] text-unisa-muted">
+          <p className="border-t border-unisa-border bg-unisa-surface px-5 py-3 text-[13px] text-unisa-muted">
             {conversation.assignedTo ? `Percakapan ini dipegang ${conversation.assignedTo.name}.` : "Ambil Percakapan ini untuk membalas."}
           </p>
         )}
       </div>
 
-      <aside aria-label="Profil Kontak" className="grid content-start gap-4 overflow-y-auto border-l border-unisa-border bg-white px-4 py-4 text-[13px] max-[1280px]:border-t max-[1280px]:border-l-0">
-        <h2 className="text-[14px] font-bold">Profil Kontak</h2>
+      <aside aria-label="Profil Kontak" className="grid content-start gap-4 overflow-y-auto border-l border-unisa-border bg-unisa-surface px-4 py-4 text-[13px] max-[1280px]:border-t max-[1280px]:border-l-0">
+        <h2 className="text-[14px] font-extrabold">Profil Kontak</h2>
         <dl className="grid gap-2.5">
           <div>
             <dt className="text-[12px] text-unisa-muted">Nama</dt>
@@ -216,7 +216,7 @@ export default async function ConversationPage({ params }: PageProps<"/inbox/[co
             )}
           </div>
         </dl>
-        <Link href={`/contacts/${contact.id}`} className="text-[13px] font-semibold text-unisa-green-dark hover:underline">
+        <Link href={`/contacts/${contact.id}`} className="text-[13px] font-semibold text-unisa-accent hover:underline">
           Buka halaman Kontak
         </Link>
       </aside>

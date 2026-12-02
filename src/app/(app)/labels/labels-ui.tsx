@@ -20,7 +20,7 @@ export function AddLabelForm() {
   }, { result: null });
 
   return (
-    <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-5" aria-label="Tambah label">
+    <section className="grid gap-3 unisa-card p-5" aria-label="Tambah label">
       <form key={formKey} action={action} className="flex flex-wrap items-end gap-3">
         <div className="grid min-w-60 flex-1 gap-1.5">
           <Label htmlFor="label-name">Label baru</Label>
@@ -116,11 +116,11 @@ export function LabelsTable({ rows }: { rows: LabelRow[] }) {
   const [feedback, setFeedback] = useState<ActionResult | null>(null);
 
   if (rows.length === 0) {
-    return <p className="rounded-2xl border border-unisa-border bg-white p-6 text-unisa-muted">Belum ada label. Tambahkan label pertama di atas.</p>;
+    return <p className="unisa-card p-5 text-unisa-muted">Belum ada label. Tambahkan label pertama di atas.</p>;
   }
 
   return (
-    <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-5" aria-label="Daftar label">
+    <section className="grid gap-3 unisa-card p-5" aria-label="Daftar label">
       {feedback ? <Notice tone={feedback.ok ? "success" : "error"}>{feedback.ok ? feedback.message : feedback.error}</Notice> : null}
       <div className="overflow-x-auto">
         <Table>

@@ -49,7 +49,7 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
         back={{ href: "/contacts", label: "Kontak" }}
         title={
           <span className="flex items-center gap-4">
-            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-unisa-green-deep text-[16px] font-bold text-unisa-lime" aria-hidden="true">
+            <span className="grid size-12 shrink-0 place-items-center unisa-avatar rounded-full text-[16px] font-bold" aria-hidden="true">
               {(contact.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?"}
             </span>
             {contact.name || formatPhone(contact.phoneE164)}
@@ -91,8 +91,8 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
         />
 
         <aside className="grid gap-5">
-          <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="info-kontak">
-            <h2 id="info-kontak" className="text-[17px] font-bold">
+          <section className="grid gap-3 unisa-card p-5" aria-labelledby="info-kontak">
+            <h2 id="info-kontak" className="text-[17px] font-extrabold">
               Info
             </h2>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px]">
@@ -107,8 +107,8 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
             </dl>
           </section>
 
-          <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="riwayat-persetujuan">
-            <h2 id="riwayat-persetujuan" className="text-[17px] font-bold">
+          <section className="grid gap-3 unisa-card p-5" aria-labelledby="riwayat-persetujuan">
+            <h2 id="riwayat-persetujuan" className="text-[17px] font-extrabold">
               Riwayat Persetujuan
             </h2>
             {history.length === 0 ? (

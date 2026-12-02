@@ -33,14 +33,14 @@ export function StudyProgramsTable({ rows }: { rows: StudyProgramRow[] }) {
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-2xl border border-unisa-border bg-white p-6 text-unisa-muted">
+      <p className="unisa-card p-5 text-unisa-muted">
         Belum ada Program Studi. Tambahkan Program Studi UNISA agar bisa dipilih di data Kontak.
       </p>
     );
   }
 
   return (
-    <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-5" aria-label="Daftar Program Studi" aria-busy={pending}>
+    <section className="grid gap-3 unisa-card p-5" aria-label="Daftar Program Studi" aria-busy={pending}>
       {feedback ? <Notice tone={feedback.ok ? "success" : "error"}>{feedback.ok ? feedback.message : feedback.error}</Notice> : null}
       <div className="overflow-x-auto">
         <Table>
@@ -57,7 +57,7 @@ export function StudyProgramsTable({ rows }: { rows: StudyProgramRow[] }) {
             {groups.map(([faculty, items]) => (
               <Fragment key={faculty}>
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={5} className="pt-5 pb-2 text-[13px] font-bold text-unisa-green-dark">
+                  <TableCell colSpan={5} className="pt-5 pb-2 text-[13px] font-bold text-unisa-accent">
                     {faculty}
                   </TableCell>
                 </TableRow>
@@ -68,7 +68,7 @@ export function StudyProgramsTable({ rows }: { rows: StudyProgramRow[] }) {
                     </TableCell>
                     <TableCell>
                       <span className="font-semibold">{row.name}</span>
-                      <span className={`block text-xs ${row.aiDescription.trim() ? "text-unisa-muted" : "text-[#8a6d14]"}`}>
+                      <span className={`block text-xs ${row.aiDescription.trim() ? "text-unisa-muted" : "text-unisa-gold-text"}`}>
                         {row.aiDescription.trim() ? "Ada deskripsi untuk AI" : "Belum ada deskripsi untuk AI"}
                       </span>
                     </TableCell>

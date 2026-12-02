@@ -24,9 +24,9 @@ export type AiSettingsValues = {
 
 function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
-    <section className="grid grid-cols-[minmax(0,260px)_minmax(0,1fr)] gap-6 border-t border-unisa-border py-6 first:border-t-0 first:pt-0 max-[860px]:grid-cols-1 max-[860px]:gap-3">
+    <section className="grid grid-cols-[minmax(0,260px)_minmax(0,1fr)] gap-6 border-t border-unisa-border py-6 first-of-type:border-t-0 first-of-type:pt-0 max-[860px]:grid-cols-1 max-[860px]:gap-3">
       <div className="grid content-start gap-1">
-        <h2 className="text-[15px] font-bold">{title}</h2>
+        <h2 className="text-[15px] font-extrabold">{title}</h2>
         <p className="text-[13px] text-unisa-muted">{description}</p>
       </div>
       <div className="grid gap-4">{children}</div>
@@ -50,7 +50,7 @@ export function AiSettingsForm({ values }: { values: AiSettingsValues }) {
   const invalid = (field: string) => (state.result && !state.result.ok && state.result.field === field ? true : undefined);
 
   return (
-    <form action={action} className="grid rounded-2xl border border-unisa-border bg-white p-6 max-[560px]:p-4">
+    <form action={action} className="grid unisa-card p-5 max-[560px]:p-4">
       <Section title="Balasan AI" description="AI menjawab pesan Kontak dari Knowledge Base. Bila ragu, Kontak dialihkan ke Staf CS.">
         <label htmlFor="auto_reply_enabled" className="flex items-start gap-3 rounded-xl border border-unisa-border p-3.5">
           <input id="auto_reply_enabled" name="auto_reply_enabled" type="checkbox" defaultChecked={sub ? sub.auto_reply_enabled === true : values.autoReplyEnabled} className="mt-0.5 size-4 accent-unisa-green-dark" />
@@ -130,13 +130,13 @@ export function AiSettingsForm({ values }: { values: AiSettingsValues }) {
         </div>
       </Section>
 
-      <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-unisa-border bg-white/95 px-6 py-4 backdrop-blur max-[560px]:-mx-4 max-[560px]:-mb-4 max-[560px]:px-4">
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-unisa-border bg-unisa-surface/95 px-5 py-4 backdrop-blur max-[560px]:-mx-4 max-[560px]:-mb-4 max-[560px]:px-4">
         <Button type="submit" disabled={pending}>
           {pending ? "Menyimpan…" : "Simpan pengaturan"}
         </Button>
         {state.result ? (
           state.result.ok ? (
-            <span role="status" className="text-[13px] font-semibold text-unisa-green-dark">
+            <span role="status" className="text-[13px] font-semibold text-unisa-accent">
               {state.result.message}
             </span>
           ) : (

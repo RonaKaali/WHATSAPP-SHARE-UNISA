@@ -27,7 +27,7 @@ export default async function FaqPage({ searchParams }: PageProps<"/knowledge/fa
       {error ? <Notice tone="error">FAQ gagal dimuat. Muat ulang halaman.</Notice> : null}
 
       <nav aria-label="Saring kategori" className="flex flex-wrap gap-1.5">
-        <Link href="/knowledge/faq" aria-current={filter ? undefined : "page"} className={`rounded-full px-3 py-1 text-[12.5px] font-semibold ${filter ? "bg-white text-unisa-muted ring-1 ring-unisa-border hover:text-unisa-text" : "bg-unisa-green-deep text-white"}`}>
+        <Link href="/knowledge/faq" aria-current={filter ? undefined : "page"} className={`rounded-full px-3 py-1 text-[12.5px] font-semibold ${filter ? "border border-unisa-border bg-unisa-surface text-unisa-muted hover:text-unisa-text" : "unisa-pill-dark"}`}>
           Semua ({all.length})
         </Link>
         {FAQ_CATEGORIES.map((c) => (
@@ -35,7 +35,7 @@ export default async function FaqPage({ searchParams }: PageProps<"/knowledge/fa
             key={c}
             href={`/knowledge/faq?kategori=${c}`}
             aria-current={filter === c ? "page" : undefined}
-            className={`rounded-full px-3 py-1 text-[12.5px] font-semibold ${filter === c ? "bg-unisa-green-deep text-white" : "bg-white text-unisa-muted ring-1 ring-unisa-border hover:text-unisa-text"}`}
+            className={`rounded-full px-3 py-1 text-[12.5px] font-semibold ${filter === c ? "unisa-pill-dark" : "border border-unisa-border bg-unisa-surface text-unisa-muted hover:text-unisa-text"}`}
           >
             {FAQ_CATEGORY_LABEL[c]} ({count(c)})
           </Link>
@@ -43,7 +43,7 @@ export default async function FaqPage({ searchParams }: PageProps<"/knowledge/fa
       </nav>
 
       {items.length === 0 ? (
-        <section className="grid justify-items-center gap-2 rounded-2xl border border-unisa-border bg-white px-6 py-12 text-center">
+        <section className="grid justify-items-center gap-2 unisa-card px-6 py-12 text-center">
           <p className="font-semibold">{filter ? `Belum ada FAQ ${FAQ_CATEGORY_LABEL[filter]}` : "Belum ada FAQ"}</p>
           <p className="max-w-[52ch] text-[13px] text-unisa-muted">
             Tambahkan pertanyaan yang sering diajukan calon mahasiswa: biaya, jadwal PMB, syarat, beasiswa. Tanpa FAQ, AI mengalihkan pertanyaan fakta ke staf.
@@ -52,11 +52,11 @@ export default async function FaqPage({ searchParams }: PageProps<"/knowledge/fa
       ) : (
         <ul className="grid gap-3" aria-label="Daftar FAQ">
           {items.map((f) => (
-            <li key={f.id} className={`grid grid-cols-[minmax(0,1fr)_auto] gap-4 rounded-2xl border border-unisa-border bg-white p-4 max-[720px]:grid-cols-1 ${f.isActive ? "" : "opacity-70"}`}>
+            <li key={f.id} className={`grid grid-cols-[minmax(0,1fr)_auto] gap-4 unisa-card p-4 max-[720px]:grid-cols-1 ${f.isActive ? "" : "opacity-70"}`}>
               <div className="grid min-w-0 gap-1.5">
                 <p className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-md bg-unisa-canvas px-2 py-0.5 font-bold">{FAQ_CATEGORY_LABEL[f.category]}</span>
-                  {f.isActive ? null : <span className="rounded-md bg-unisa-gold-soft px-2 py-0.5 font-semibold text-[#8a6d14]">Nonaktif, tidak dipakai AI</span>}
+                  {f.isActive ? null : <span className="rounded-md bg-unisa-gold-soft px-2 py-0.5 font-semibold text-unisa-gold-text">Nonaktif, tidak dipakai AI</span>}
                 </p>
                 <p className="font-semibold">{f.question}</p>
                 <p className="text-[14px] whitespace-pre-wrap text-unisa-muted">{f.answer}</p>

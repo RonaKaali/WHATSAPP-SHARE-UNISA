@@ -19,25 +19,25 @@ export function PageHeader({
     <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
       <div className="mr-auto grid min-w-0 gap-1.5">
         {back ? (
-          <Link href={back.href} className="w-fit text-[13px] font-semibold text-unisa-green-dark hover:underline">
+          <Link href={back.href} className="w-fit text-[13px] font-semibold text-unisa-accent hover:underline">
             ← {back.label}
           </Link>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[30px] leading-[1.15] font-bold tracking-[-0.02em] text-unisa-text max-[860px]:text-[24px]">{title}</h1>
+          <h1 className="text-[28px] leading-[1.15] font-extrabold text-unisa-text max-[860px]:text-[23px]">{title}</h1>
           {meta}
         </div>
-        {description ? <p className="max-w-[68ch] text-[14.5px] text-unisa-muted">{description}</p> : null}
+        {description ? <p className="max-w-[68ch] text-[14px] text-unisa-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
     </div>
   );
 }
 
-/** Kartu konten standar. */
+/** Kartu konten standar (gaya .tpl-page-card). */
 export function Panel({ children, className = "", ...props }: { children: ReactNode; className?: string } & HTMLAttributes<HTMLElement>) {
   return (
-    <section className={`rounded-2xl border border-unisa-border bg-white p-6 max-[860px]:p-4 ${className}`} {...props}>
+    <section className={`unisa-card p-5 max-[860px]:p-4 ${className}`} {...props}>
       {children}
     </section>
   );

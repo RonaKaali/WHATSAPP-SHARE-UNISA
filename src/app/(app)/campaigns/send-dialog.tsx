@@ -82,7 +82,7 @@ export function SendDialog({
             </div>
           ) : null}
           {error ? (
-            <p role="alert" className="rounded-[10px] border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-[13px] text-unisa-danger">
+            <p role="alert" className="rounded-lg border border-unisa-danger/30 bg-unisa-danger-soft px-3.5 py-2.5 text-[13px] text-unisa-danger">
               {error}
             </p>
           ) : null}

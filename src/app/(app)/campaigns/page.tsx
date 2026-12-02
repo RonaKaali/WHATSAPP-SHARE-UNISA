@@ -17,10 +17,10 @@ const dateTime = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", da
 
 const STATUS_STYLE: Record<CampaignStatus, string> = {
   draft: "bg-unisa-canvas text-unisa-muted",
-  scheduled: "bg-unisa-gold-soft text-[#8a6d14]",
-  running: "bg-unisa-mint text-unisa-green-dark",
-  paused: "bg-unisa-gold-soft text-[#8a6d14]",
-  completed: "bg-unisa-green-deep text-unisa-lime",
+  scheduled: "bg-unisa-gold-soft text-unisa-gold-text",
+  running: "bg-unisa-mint text-unisa-accent",
+  paused: "bg-unisa-gold-soft text-unisa-gold-text",
+  completed: "unisa-pill-dark",
   cancelled: "bg-unisa-danger-soft text-unisa-danger",
 };
 
@@ -43,8 +43,8 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/campai
       {dihapus ? <Notice tone="success">Draft Kampanye sudah dihapus.</Notice> : null}
 
       {campaigns.length === 0 ? (
-        <section className="grid justify-items-center gap-3 rounded-2xl border border-unisa-border bg-white px-6 py-14 text-center">
-          <span className="grid size-12 place-items-center rounded-xl bg-unisa-mint text-unisa-green-dark">
+        <section className="grid justify-items-center gap-3 unisa-card px-6 py-14 text-center">
+          <span className="grid size-12 place-items-center rounded-xl bg-unisa-mint text-unisa-accent">
             <Megaphone className="size-5" aria-hidden="true" />
           </span>
           <p className="font-semibold">Belum ada Kampanye</p>
@@ -54,7 +54,7 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/campai
           </Link>
         </section>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-unisa-border bg-white">
+        <div className="overflow-hidden unisa-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -70,7 +70,7 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/campai
               {campaigns.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell>
-                    <Link href={`/campaigns/${c.id}`} className="font-semibold hover:text-unisa-green-dark hover:underline">
+                    <Link href={`/campaigns/${c.id}`} className="font-semibold hover:text-unisa-accent hover:underline">
                       {c.name}
                     </Link>
                   </TableCell>

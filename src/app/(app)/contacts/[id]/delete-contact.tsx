@@ -19,8 +19,8 @@ export function DeleteContact({ contactId, phoneE164, name }: { contactId: strin
   const matches = normalized.ok && normalized.e164 === phoneE164;
 
   return (
-    <section className="grid gap-3 rounded-2xl border border-unisa-danger/30 bg-white p-6" aria-labelledby="hapus-kontak">
-      <h2 id="hapus-kontak" className="text-[17px] font-bold">
+    <section className="grid gap-3 unisa-card border-unisa-danger/30 p-5" aria-labelledby="hapus-kontak">
+      <h2 id="hapus-kontak" className="text-[17px] font-extrabold">
         Hapus data Kontak
       </h2>
       <p className="text-[13px] text-unisa-muted">
@@ -78,7 +78,7 @@ export function DeleteContact({ contactId, phoneE164, name }: { contactId: strin
             ) : null}
             <DialogFooter className="mt-2">
               <DialogClose render={<Button type="button" variant="outline" />}>Batal</DialogClose>
-              <Button type="submit" variant="destructive" disabled={!matches || pending} className={matches ? "bg-unisa-danger! text-white! hover:bg-unisa-danger/90!" : undefined}>
+              <Button type="submit" variant="destructive" disabled={!matches || pending} className={matches ? "bg-unisa-danger-solid! text-white! hover:bg-unisa-danger-solid/90!" : undefined}>
                 {pending ? "Menghapus…" : "Hapus permanen"}
               </Button>
             </DialogFooter>

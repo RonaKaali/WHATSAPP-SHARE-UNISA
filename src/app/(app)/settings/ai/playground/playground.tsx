@@ -27,10 +27,10 @@ function outgoingText(r: PlaygroundResult): string | null {
 function DecisionLabel({ r }: { r: PlaygroundResult }) {
   const d = r.decision;
   if (!d) return <span className="font-semibold text-unisa-danger">Tidak dijalankan</span>;
-  if (d.kind === "reply") return <span className="font-semibold text-unisa-green-dark">AI membalas</span>;
-  if (d.kind === "opt_out") return <span className="font-semibold text-[#8a6d14]">Berhenti Berlangganan</span>;
+  if (d.kind === "reply") return <span className="font-semibold text-unisa-accent">AI membalas</span>;
+  if (d.kind === "opt_out") return <span className="font-semibold text-unisa-gold-text">Berhenti Berlangganan</span>;
   return (
-    <span className="font-semibold text-[#8a6d14]">
+    <span className="font-semibold text-unisa-gold-text">
       Alihkan ke staf <span className="font-normal text-unisa-muted">· {d.reason}</span>
     </span>
   );
@@ -38,7 +38,7 @@ function DecisionLabel({ r }: { r: PlaygroundResult }) {
 
 function ResultDetails({ r }: { r: PlaygroundResult }) {
   return (
-    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-xl border border-unisa-border bg-white px-3.5 py-2.5 text-[12.5px]">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-xl border border-unisa-border bg-unisa-surface px-3.5 py-2.5 text-[12.5px]">
       <dt className="text-unisa-muted">Keputusan</dt>
       <dd>
         <DecisionLabel r={r} />
@@ -141,8 +141,8 @@ export function Playground({ programs, campaigns, ready }: { programs: Option[];
 
   return (
     <div className="grid grid-cols-[320px_minmax(0,1fr)] items-start gap-5 max-[1100px]:grid-cols-1">
-      <aside className="grid gap-4 rounded-2xl border border-unisa-border bg-white p-5" aria-label="Pengaturan uji coba">
-        <h2 className="text-[14px] font-bold">Sebagai Kontak</h2>
+      <aside className="grid gap-4 unisa-card p-5" aria-label="Pengaturan uji coba">
+        <h2 className="text-[14px] font-extrabold">Sebagai Kontak</h2>
         <div className="grid gap-1.5">
           <Label htmlFor="pg-search">Pakai data Kontak (opsional)</Label>
           <div className="relative">
@@ -204,7 +204,7 @@ export function Playground({ programs, campaigns, ready }: { programs: Option[];
         </div>
       </aside>
 
-      <section className="grid min-h-[560px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border border-unisa-border bg-white" aria-label="Percakapan uji coba">
+      <section className="grid min-h-[560px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden unisa-card" aria-label="Percakapan uji coba">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-unisa-border px-5 py-3">
           <p className="text-[13px] text-unisa-muted">Tidak ada pesan WhatsApp yang dikirim. Setiap percobaan dicatat sebagai uji coba di catatan biaya AI.</p>
           <Button type="button" variant="ghost" size="sm" onClick={() => setTurns([])} disabled={turns.length === 0 || pending}>
@@ -212,9 +212,9 @@ export function Playground({ programs, campaigns, ready }: { programs: Option[];
           </Button>
         </header>
 
-        <ol className="grid content-start gap-4 overflow-y-auto bg-[#efe7de] px-5 py-5" aria-live="polite">
+        <ol className="grid content-start gap-4 overflow-y-auto bg-unisa-chat px-5 py-5" aria-live="polite">
           {turns.length === 0 ? (
-            <li className="mx-auto max-w-[44ch] rounded-xl bg-white/80 px-4 py-3 text-center text-[13px] text-unisa-muted">
+            <li className="mx-auto max-w-[44ch] rounded-xl bg-unisa-surface/80 px-4 py-3 text-center text-[13px] text-unisa-muted">
               {ready.ok ? "Tulis pesan seperti yang akan dikirim calon mahasiswa, mis. \"Biaya kuliah keperawatan berapa?\" atau \"Saya mau daftar\"." : ready.message}
             </li>
           ) : null}
@@ -222,9 +222,9 @@ export function Playground({ programs, campaigns, ready }: { programs: Option[];
             const out = t.result ? outgoingText(t.result) : null;
             return (
               <li key={t.id} className="grid gap-2">
-                <p className="max-w-[80%] justify-self-start rounded-2xl rounded-tl-md bg-white px-3.5 py-2 text-[14px] whitespace-pre-wrap shadow-xs">{t.message}</p>
+                <p className="max-w-[80%] justify-self-start rounded-2xl rounded-tl-md bg-unisa-surface px-3.5 py-2 text-[14px] whitespace-pre-wrap shadow-xs">{t.message}</p>
                 {t.result === null ? (
-                  <p className="justify-self-end rounded-2xl bg-white/70 px-3.5 py-2 text-[13px] text-unisa-muted">AI sedang menjawab…</p>
+                  <p className="justify-self-end rounded-2xl bg-unisa-surface/70 px-3.5 py-2 text-[13px] text-unisa-muted">AI sedang menjawab…</p>
                 ) : (
                   <div className="grid max-w-[min(560px,85%)] gap-2 justify-self-end">
                     {out ? <p className="rounded-2xl rounded-tr-md bg-unisa-green-dark px-3.5 py-2 text-[14px] whitespace-pre-wrap text-white shadow-xs">{out}</p> : null}

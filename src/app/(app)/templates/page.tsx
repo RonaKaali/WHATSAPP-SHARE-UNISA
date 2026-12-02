@@ -47,7 +47,7 @@ export default async function TemplatesPage() {
       {(drafts ?? []).length > 0 ? (
         <section className="grid gap-2" aria-labelledby="drafts-title">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="drafts-title" className="text-[15px] font-bold">
+            <h2 id="drafts-title" className="text-[15px] font-extrabold">
               Draf Template
             </h2>
             <p className="text-[13px] text-unisa-muted">
@@ -58,21 +58,21 @@ export default async function TemplatesPage() {
           </div>
           <ul className="grid grid-cols-2 gap-3 max-[1100px]:grid-cols-1">
             {(drafts ?? []).map((d) => (
-              <li key={d.id} className="grid content-start gap-2 rounded-2xl border border-unisa-border bg-white p-4">
+              <li key={d.id} className="grid content-start gap-2 unisa-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">{d.name}</span>
                   <span className="flex gap-1.5 text-[12px] font-semibold">
                     <span className="rounded-full bg-unisa-canvas px-2.5 py-0.5 text-unisa-muted">{TEMPLATE_CATEGORY_LABEL[d.category] ?? d.category}</span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 ${
-                        d.status === "submitted" ? "bg-unisa-mint text-unisa-green-dark" : d.status === "failed" ? "bg-orange-50 text-unisa-danger" : "bg-unisa-gold-soft text-[#8a6d14]"
+                        d.status === "submitted" ? "bg-unisa-mint text-unisa-accent" : d.status === "failed" ? "bg-unisa-danger-soft text-unisa-danger" : "bg-unisa-gold-soft text-unisa-gold-text"
                       }`}
                     >
                       {d.status === "submitted" ? "Sudah diajukan" : d.status === "failed" ? "Gagal diajukan" : "Belum diajukan"}
                     </span>
                   </span>
                 </div>
-                <p className="rounded-xl bg-[#efe7de] p-3 text-[13px] whitespace-pre-wrap text-unisa-text">
+                <p className="rounded-xl bg-unisa-chat p-3 text-[13px] whitespace-pre-wrap text-unisa-text">
                   {d.body_text}
                   {d.footer_text ? <span className="mt-1.5 block text-[12px] text-unisa-muted">{d.footer_text}</span> : null}
                 </p>
@@ -88,8 +88,8 @@ export default async function TemplatesPage() {
       {error ? (
         <Notice tone="error">Daftar Template gagal dimuat. Muat ulang halaman.</Notice>
       ) : rows.length === 0 ? (
-        <section className="grid justify-items-center gap-3 rounded-2xl border border-unisa-border bg-white px-6 py-14 text-center">
-          <span className="grid size-12 place-items-center rounded-xl bg-unisa-mint text-unisa-green-dark">
+        <section className="grid justify-items-center gap-3 unisa-card px-6 py-14 text-center">
+          <span className="grid size-12 place-items-center rounded-xl bg-unisa-mint text-unisa-accent">
             <FileText className="size-5" aria-hidden="true" />
           </span>
           <p className="font-semibold">Belum ada Template</p>
@@ -103,7 +103,7 @@ export default async function TemplatesPage() {
             {rows.filter((t) => t.available).length} dari {rows.length} Template bisa dipakai.
             {lastSync ? ` Sinkron terakhir ${dateTime.format(new Date(lastSync))} WIB.` : ""}
           </p>
-          <div className="overflow-hidden rounded-2xl border border-unisa-border bg-white">
+          <div className="overflow-hidden unisa-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -125,7 +125,7 @@ export default async function TemplatesPage() {
                     <TableCell>
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
-                          t.available ? "bg-unisa-mint text-unisa-green-dark" : "bg-unisa-canvas text-unisa-muted"
+                          t.available ? "bg-unisa-mint text-unisa-accent" : "bg-unisa-canvas text-unisa-muted"
                         }`}
                       >
                         {t.available ? "Bisa dipakai" : (TEMPLATE_STATUS_LABEL[t.status] ?? t.status) + (t.status === "approved" ? " (tidak ada di Kirimdev)" : "")}

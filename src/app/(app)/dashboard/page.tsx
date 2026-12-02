@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { Check, GraduationCap, Plus, UserPlus, UserRoundX, UsersRound } from "lucide-react";
+import { Check, Megaphone, Plus } from "lucide-react";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { getDashboardStats } from "@/server/dashboard/queries";
 import { systemClock } from "@/server/adapters/clock";
@@ -17,32 +16,24 @@ const number = (n: number) => n.toLocaleString("id-ID");
 const shortDate = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" });
 
 /** Warna status Persetujuan (divalidasi untuk buta warna; selalu disertai label & angka). */
-const CONSENT_COLOR: Record<ConsentStatus, string> = { opted_in: "#008f5a", opted_out: "#c2410c", unknown: "#7f8a91" };
+const CONSENT_COLOR: Record<ConsentStatus, string> = { opted_in: "#008f5a", opted_out: "#fe5c73", unknown: "#8e9aa2" };
 const CONSENT_ORDER: ConsentStatus[] = ["opted_in", "unknown", "opted_out"];
 
-/** Daun dari logo UNISA, dipakai sekali sebagai aksen panel utama. */
-function Leaf({ className }: { className?: string }) {
+/** Kartu angka bergaya kartu statistik template: label, angka besar, dan batang porsi. */
+function StatTile({ href, label, value, note, share, bar }: { href: string; label: string; value: number; note: string; share: number; bar: string }) {
   return (
-    <svg viewBox="0 0 120 200" className={className} aria-hidden="true">
-      <path d="M60 4C96 52 112 98 100 140c-8 30-26 50-40 56C46 190 28 170 20 140 8 98 24 52 60 4Z" fill="currentColor" />
-    </svg>
-  );
-}
-
-function StatTile({ href, label, value, note, icon, tone = "green" }: { href: string; label: string; value: number; note: string; icon: ReactNode; tone?: "green" | "gold" | "danger" }) {
-  const iconTone = { green: "bg-unisa-mint text-unisa-green-dark", gold: "bg-unisa-gold-soft text-[#8a6d14]", danger: "bg-unisa-danger-soft text-unisa-danger" }[tone];
-  return (
-    <Link
-      href={href}
-      className="group grid grid-cols-[1fr_auto] gap-x-3 rounded-2xl border border-unisa-border bg-white p-5 transition-colors hover:border-unisa-green/40 max-[560px]:p-4"
-    >
-      <span className="text-[13px] font-semibold text-unisa-muted">{label}</span>
-      <span className={`row-span-2 grid size-11 place-items-center rounded-xl max-[560px]:size-9 ${iconTone}`}>{icon}</span>
-      <span className="text-[32px] leading-tight font-bold tracking-[-0.02em] tabular-nums max-[560px]:text-[26px]">{number(value)}</span>
-      <span className="col-span-2 mt-1 text-[12.5px] text-unisa-muted group-hover:text-unisa-green-dark">{note}</span>
+    <Link href={href} className="unisa-card group grid gap-2 p-4 transition-shadow duration-200 hover:shadow-card-hover">
+      <span className="text-xs font-semibold text-unisa-muted">{label}</span>
+      <span className="font-heading text-[26px] leading-tight font-extrabold tabular-nums">{number(value)}</span>
+      <span className="h-1.5 overflow-hidden rounded-full bg-unisa-canvas" aria-hidden="true">
+        <span className={`block h-full rounded-full ${bar}`} style={{ width: `${Math.max(0, Math.min(100, share))}%` }} />
+      </span>
+      <span className="text-[12.5px] text-unisa-muted group-hover:text-unisa-accent">{note}</span>
     </Link>
   );
 }
+
+const share = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -63,28 +54,30 @@ export default async function DashboardPage() {
 
   return (
     <>
-      {/* Panel utama: satu-satunya elemen tegas di halaman ini. */}
-      <section className="relative isolate overflow-hidden rounded-2xl bg-unisa-green-deep px-8 py-8 text-white max-[860px]:px-5 max-[860px]:py-6">
-        <Leaf className="pointer-events-none absolute -top-10 right-10 -z-10 h-[300px] text-unisa-lime/12 max-[860px]:right-[-40px] max-[860px]:h-[220px]" />
-        <Leaf className="pointer-events-none absolute right-48 bottom-[-70px] -z-10 h-[160px] rotate-[35deg] text-white/6 max-[860px]:hidden" />
-        <p className="text-[15px] text-white/75">
-          {greeting(now)}, {firstName}.
-        </p>
-        <div className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-2">
-          <span className="text-[64px] leading-none font-bold tracking-[-0.03em] text-unisa-lime tabular-nums max-[860px]:text-[48px]">{number(stats.promotable)}</span>
-          <p className="max-w-[30ch] pb-1.5 text-[19px] leading-snug font-semibold max-[860px]:text-[17px]">Calon Mahasiswa sudah Setuju menerima Kampanye Promosi</p>
+      <section className="unisa-card flex flex-wrap items-center justify-between gap-x-6 gap-y-4 p-5">
+        <div className="grid max-w-[46rem] gap-1.5">
+          <span className="w-fit rounded-full bg-unisa-mint px-2.5 py-0.5 text-xs font-semibold text-unisa-accent">
+            {greeting(now)}, {firstName}
+          </span>
+          <h1 className="text-[22px] leading-tight font-extrabold">Dashboard WhatsApp Hub</h1>
+          <p className="text-[13px] text-unisa-muted">
+            {number(stats.total)} Kontak tersimpan.{" "}
+            {stats.byConsent.unknown > 0
+              ? `${number(stats.byConsent.unknown)} Kontak belum punya data Persetujuan, jadi belum bisa menerima promosi.`
+              : "Kampanye Promosi hanya dikirim ke Kontak yang Setuju. Kontak yang Berhenti Berlangganan tidak pernah dihubungi."}
+          </p>
         </div>
-        <p className="mt-3 max-w-[62ch] text-[14px] text-white/70">
-          {stats.byConsent.unknown > 0
-            ? `${number(stats.byConsent.unknown)} Kontak belum punya data Persetujuan, jadi belum bisa menerima promosi. Lengkapi dari halaman Kontak.`
-            : "Kampanye Promosi hanya dikirim ke Kontak yang Setuju. Kontak yang Berhenti Berlangganan tidak pernah dihubungi."}
-        </p>
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          <Link href="/contacts/new" className={buttonVariants({ size: "lg", className: "bg-unisa-lime text-unisa-green-deep hover:bg-white" })}>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/contacts/new" className={buttonVariants()}>
             <Plus aria-hidden="true" /> Tambah Kontak
           </Link>
+          {user.role === "admin" ? (
+            <Link href="/campaigns/new" className={buttonVariants({ variant: "mesh" })}>
+              <Megaphone aria-hidden="true" /> Buat Kampanye
+            </Link>
+          ) : null}
           {stats.byConsent.unknown > 0 ? (
-            <Link href="/contacts?persetujuan=unknown" className={buttonVariants({ size: "lg", variant: "ghost", className: "text-white ring-1 ring-white/30 hover:bg-white/10 hover:text-white" })}>
+            <Link href="/contacts?persetujuan=unknown" className={buttonVariants({ variant: "outline" })}>
               Lengkapi Persetujuan
             </Link>
           ) : null}
@@ -92,16 +85,23 @@ export default async function DashboardPage() {
       </section>
 
       <div className="grid grid-cols-4 gap-4 max-[1180px]:grid-cols-2 max-[560px]:gap-3">
-        <StatTile href="/contacts" label="Semua Kontak" value={stats.total} note="Lihat semua Kontak" icon={<UsersRound size={20} aria-hidden="true" />} />
-        <StatTile href="/contacts?jenis=calon_mahasiswa" label="Calon Mahasiswa" value={stats.byType.calon_mahasiswa} note="Sasaran Kampanye Promosi" icon={<UserPlus size={20} aria-hidden="true" />} tone="gold" />
-        <StatTile href="/contacts?jenis=mahasiswa_baru" label="Mahasiswa Baru" value={stats.byType.mahasiswa_baru} note="Sasaran Kampanye Informasi" icon={<GraduationCap size={20} aria-hidden="true" />} />
-        <StatTile href="/contacts?persetujuan=opted_out" label="Berhenti Berlangganan" value={stats.byConsent.opted_out} note="Tidak menerima Kampanye apa pun" icon={<UserRoundX size={20} aria-hidden="true" />} tone="danger" />
+        <StatTile
+          href="/contacts?jenis=calon_mahasiswa&persetujuan=opted_in"
+          label="Siap menerima Kampanye Promosi"
+          value={stats.promotable}
+          note={`Calon Mahasiswa yang Setuju, dari ${number(stats.byType.calon_mahasiswa)}`}
+          share={share(stats.promotable, stats.byType.calon_mahasiswa)}
+          bar="bg-unisa-green"
+        />
+        <StatTile href="/contacts?jenis=calon_mahasiswa" label="Calon Mahasiswa" value={stats.byType.calon_mahasiswa} note={`${share(stats.byType.calon_mahasiswa, stats.total)}% dari semua Kontak`} share={share(stats.byType.calon_mahasiswa, stats.total)} bar="bg-unisa-gold" />
+        <StatTile href="/contacts?jenis=mahasiswa_baru" label="Mahasiswa Baru" value={stats.byType.mahasiswa_baru} note={`${share(stats.byType.mahasiswa_baru, stats.total)}% dari semua Kontak`} share={share(stats.byType.mahasiswa_baru, stats.total)} bar="bg-unisa-green-dark dark:bg-unisa-lime" />
+        <StatTile href="/contacts?persetujuan=opted_out" label="Berhenti Berlangganan" value={stats.byConsent.opted_out} note="Tidak menerima Kampanye apa pun" share={share(stats.byConsent.opted_out, stats.total)} bar="bg-unisa-pink" />
       </div>
 
       <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-4 max-[1180px]:grid-cols-1">
         <Panel aria-labelledby="judul-persetujuan" className="grid content-start gap-5">
           <div>
-            <h2 id="judul-persetujuan" className="text-[17px] font-bold">
+            <h2 id="judul-persetujuan" className="text-[17px] font-extrabold">
               Status Persetujuan
             </h2>
             <p className="text-[13px] text-unisa-muted">Dari {number(stats.total)} Kontak</p>
@@ -135,11 +135,11 @@ export default async function DashboardPage() {
 
         <Panel aria-labelledby="judul-prodi" className="grid content-start gap-4">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="judul-prodi" className="text-[17px] font-bold">
+            <h2 id="judul-prodi" className="text-[17px] font-extrabold">
               Kontak per Program Studi
             </h2>
             {user.role === "admin" ? (
-              <Link href="/knowledge" className="text-[13px] font-semibold text-unisa-green-dark hover:underline">
+              <Link href="/knowledge" className="text-[13px] font-semibold text-unisa-accent hover:underline">
                 Kelola Program Studi
               </Link>
             ) : null}
@@ -151,7 +151,7 @@ export default async function DashboardPage() {
               {programs.map((p) => (
                 <li key={p.id}>
                   <Link href={`/contacts?prodi=${p.id}`} className="group grid grid-cols-[minmax(0,190px)_minmax(0,1fr)_3rem] items-center gap-3 text-[13.5px] max-[560px]:grid-cols-[minmax(0,1fr)_3rem]" title={`${p.label}: ${number(p.count)} Kontak`}>
-                    <span className="truncate font-medium group-hover:text-unisa-green-dark">{p.label}</span>
+                    <span className="truncate font-medium group-hover:text-unisa-accent">{p.label}</span>
                     <span className="h-2.5 rounded-full bg-unisa-canvas max-[560px]:col-span-2 max-[560px]:row-start-2">
                       <span className="block h-full rounded-full bg-unisa-green transition-[width] group-hover:bg-unisa-green-dark" style={{ width: `${p.width}%` }} />
                     </span>
@@ -170,10 +170,10 @@ export default async function DashboardPage() {
       <div className={`grid gap-4 ${user.role === "admin" ? "grid-cols-[minmax(0,7fr)_minmax(0,5fr)] max-[1180px]:grid-cols-1" : ""}`}>
         <Panel aria-labelledby="judul-terbaru" className="grid content-start gap-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="judul-terbaru" className="text-[17px] font-bold">
+            <h2 id="judul-terbaru" className="text-[17px] font-extrabold">
               Kontak terbaru
             </h2>
-            <Link href="/contacts" className="text-[13px] font-semibold text-unisa-green-dark hover:underline">
+            <Link href="/contacts" className="text-[13px] font-semibold text-unisa-accent hover:underline">
               Semua Kontak
             </Link>
           </div>
@@ -184,7 +184,7 @@ export default async function DashboardPage() {
               {stats.recent.map((c) => (
                 <li key={c.id} className="border-b border-unisa-border last:border-0">
                   <Link href={`/contacts/${c.id}`} className="flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-unisa-canvas">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-unisa-mint text-[12.5px] font-bold text-unisa-green-dark" aria-hidden="true">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-unisa-mint text-[12.5px] font-bold text-unisa-accent" aria-hidden="true">
                       {(c.name || "?").split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("")}
                     </span>
                     <span className="grid min-w-0 flex-1">
@@ -206,7 +206,7 @@ export default async function DashboardPage() {
         {user.role === "admin" ? (
           <Panel aria-labelledby="judul-persiapan" className="grid content-start gap-4">
             <div>
-              <h2 id="judul-persiapan" className="text-[17px] font-bold">
+              <h2 id="judul-persiapan" className="text-[17px] font-extrabold">
                 Persiapan
               </h2>
               <p className="text-[13px] text-unisa-muted">
@@ -221,7 +221,7 @@ export default async function DashboardPage() {
                 const body = (
                   <>
                     <span
-                      className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border ${step.done ? "border-unisa-green bg-unisa-green text-white" : "border-unisa-border bg-white"}`}
+                      className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border ${step.done ? "border-unisa-green bg-unisa-green text-white" : "border-unisa-border bg-unisa-surface"}`}
                       aria-hidden="true"
                     >
                       {step.done ? <Check size={14} strokeWidth={3} /> : null}

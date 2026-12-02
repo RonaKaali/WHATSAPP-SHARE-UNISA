@@ -14,7 +14,7 @@ export function LoginForm({ notice }: { notice: string | null }) {
       <Field label="Email" id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} />
       <Field label="Password" id="password" name="password" type="password" autoComplete="current-password" required />
       <SubmitButton pending={pending}>{pending ? "Memeriksa…" : "Masuk"}</SubmitButton>
-      <Link href="/reset-password" className="text-center text-[13px] font-semibold text-unisa-green">
+      <Link href="/reset-password" className="text-center text-[13px] font-semibold text-unisa-accent">
         Lupa password?
       </Link>
     </form>

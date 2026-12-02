@@ -44,7 +44,7 @@ export async function CampaignMonitor({ campaign, reason }: { campaign: Monitor;
       ) : null}
       {campaign.status === "cancelled" ? <Notice tone="info">Kampanye dibatalkan. Penerima yang belum dikirimi tidak dikirimi.</Notice> : null}
 
-      <section className="grid gap-4 rounded-2xl bg-unisa-green-deep p-5 text-white" aria-label="Kemajuan pengiriman">
+      <section className="unisa-mesh unisa-mesh-panel grid gap-4 rounded-2xl p-5" aria-label="Kemajuan pengiriman">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[13px] text-white/75">Diproses</p>
@@ -66,7 +66,7 @@ export async function CampaignMonitor({ campaign, reason }: { campaign: Monitor;
 
       <dl className="grid grid-cols-3 gap-3 max-[760px]:grid-cols-2">
         {counters.map((c) => (
-          <div key={c.label} className="grid gap-1 rounded-2xl border border-unisa-border bg-white p-4">
+          <div key={c.label} className="grid gap-1 unisa-card p-4">
             <dt className="text-[13px] text-unisa-muted">{c.label}</dt>
             <dd className="text-[26px] leading-none font-bold tabular-nums">{number.format(c.value)}</dd>
             {c.note ? <dd className="text-xs text-unisa-muted">{c.note}</dd> : null}
@@ -77,9 +77,9 @@ export async function CampaignMonitor({ campaign, reason }: { campaign: Monitor;
       <CampaignControls id={campaign.id} status={campaign.status} failedRetryable={s.failedRetryable} />
 
       {s.failed > 0 ? (
-        <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-5" aria-labelledby="failed-title">
+        <section className="grid gap-3 unisa-card p-5" aria-labelledby="failed-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="failed-title" className="text-[14px] font-bold">
+            <h2 id="failed-title" className="text-[14px] font-extrabold">
               Gagal dikirim
             </h2>
             <a href={`/campaigns/${campaign.id}/gagal${reason ? `?alasan=${encodeURIComponent(reason)}` : ""}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -90,7 +90,7 @@ export async function CampaignMonitor({ campaign, reason }: { campaign: Monitor;
             <Link
               href={`/campaigns/${campaign.id}`}
               aria-current={reason ? undefined : "page"}
-              className={`rounded-full px-3 py-1 text-[12.5px] font-semibold ${reason ? "bg-unisa-canvas text-unisa-muted hover:text-foreground" : "bg-unisa-green-deep text-white"}`}
+              className={`rounded-full px-3 py-1 text-[12.5px] font-semibold ${reason ? "border border-transparent bg-unisa-canvas text-unisa-muted hover:text-foreground" : "unisa-pill-dark"}`}
             >
               Semua ({number.format(s.failed)})
             </Link>
@@ -99,7 +99,7 @@ export async function CampaignMonitor({ campaign, reason }: { campaign: Monitor;
                 key={r.code}
                 href={`/campaigns/${campaign.id}?alasan=${encodeURIComponent(r.code)}`}
                 aria-current={reason === r.code ? "page" : undefined}
-                className={`rounded-full px-3 py-1 text-[12.5px] font-semibold ${reason === r.code ? "bg-unisa-green-deep text-white" : "bg-unisa-canvas text-unisa-muted hover:text-foreground"}`}
+                className={`rounded-full px-3 py-1 text-[12.5px] font-semibold ${reason === r.code ? "unisa-pill-dark" : "border border-transparent bg-unisa-canvas text-unisa-muted hover:text-foreground"}`}
               >
                 {recipientErrorLabel(r.code || null)} ({number.format(r.count)})
               </Link>

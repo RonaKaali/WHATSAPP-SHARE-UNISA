@@ -76,7 +76,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/contact
               href={`/contacts${contactFiltersQuery({ ...filters, contactType: tab.value }, 1)}`}
               aria-current={active ? "page" : undefined}
               className={`-mb-px border-b-2 px-3.5 pb-3 pt-1 text-[14px] font-semibold whitespace-nowrap transition-colors ${
-                active ? "border-unisa-green text-unisa-green-dark" : "border-transparent text-unisa-muted hover:text-unisa-text"
+                active ? "border-unisa-green text-unisa-accent" : "border-transparent text-unisa-muted hover:text-unisa-text"
               }`}
             >
               {tab.label}
@@ -98,7 +98,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/contact
                 defaultValue={filters.q}
                 placeholder="Nama atau nomor"
                 maxLength={100}
-                className="h-10 w-full rounded-lg border border-input bg-white pr-3 pl-9 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="h-10 w-full rounded-lg border border-input bg-unisa-surface pr-3 pl-9 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
             </div>
           </FilterField>
@@ -122,7 +122,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/contact
               max={2100}
               defaultValue={filters.cohortYear ?? ""}
               placeholder="Semua"
-              className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-10 w-full rounded-lg border border-input bg-unisa-surface px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           </FilterField>
           <FilterField label="Label" htmlFor="f-label">
@@ -164,7 +164,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/contact
       <Panel className="grid gap-4 p-5" aria-label="Daftar Kontak">
         {rows.length === 0 ? (
           <div className="grid justify-items-center gap-3 py-12 text-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-unisa-mint text-unisa-green-dark" aria-hidden="true">
+            <span className="grid size-14 place-items-center rounded-2xl bg-unisa-mint text-unisa-accent" aria-hidden="true">
               <UsersRound size={26} />
             </span>
             {filtered ? (
@@ -216,12 +216,12 @@ export default async function ContactsPage({ searchParams }: PageProps<"/contact
                   <TableRow key={row.id} className="group relative">
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-unisa-mint text-[12.5px] font-bold text-unisa-green-dark" aria-hidden="true">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-unisa-mint text-[12.5px] font-bold text-unisa-accent" aria-hidden="true">
                           {initials(row.name)}
                         </span>
                         <div className="grid">
                           {/* Tautan diregangkan menutupi seluruh baris, jadi seluruh baris bisa diklik. */}
-                          <Link href={`/contacts/${row.id}`} className="font-semibold text-unisa-text after:absolute after:inset-0 group-hover:text-unisa-green-dark">
+                          <Link href={`/contacts/${row.id}`} className="font-semibold text-unisa-text after:absolute after:inset-0 group-hover:text-unisa-accent">
                             {row.name || "Tanpa nama"}
                           </Link>
                           <span className="text-[12.5px] text-unisa-muted tabular-nums">{formatPhone(row.phoneE164)}</span>

@@ -2,45 +2,110 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Tema gelap aktif bila <html> punya kelas "dark"; sidebar ciut bila <html data-sidebar="ciut">. */
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant sb-ciut (&:where([data-sidebar="ciut"] *));
 
 /*
- * Token warna dari palet-warna-unisa-bandung.md.
- * Kanvas netral (bukan mint) agar kartu putih dan hijau UNISA lebih menonjol;
- * mint dipakai hanya untuk keadaan terpilih/positif. Teks redup digelapkan agar kontras >= 4.5:1.
+ * Gaya mengikuti "UNISA Bandung — Style Template (Final)" dari atasan:
+ * terang = Putih (#FFFFFF), gelap = Abyssal Forest (#081410 / #0F261D),
+ * sidebar gelap bermotif batik sawat/wajik yang sama di kedua mode.
+ * Nilai --u-* berganti per tema; kelas Tailwind unisa-* membacanya.
  */
-@theme {
-  --color-unisa-green: #008f5a;
-  --color-unisa-green-dark: #005f3d;
-  --color-unisa-green-deep: #173b2e;
-  --color-unisa-green-night: #10291f;
-  --color-unisa-lime: #d7e83f;
-  --color-unisa-gold: #d6b342;
-  --color-unisa-gold-soft: #f8f1dc;
-  --color-unisa-cream: #f3fbf7;
-  --color-unisa-canvas: #f4f6f3;
-  --color-unisa-mint: #eaf7f0;
-  --color-unisa-border-mint: #cfe6d9;
-  --color-unisa-text: #1f2b26;
-  --color-unisa-muted: #5b6862;
-  --color-unisa-border: #e1e7e3;
-  --color-unisa-danger: #c2410c;
-  --color-unisa-danger-soft: #fdf1ea;
+:root {
+  --u-bg: #ffffff;
+  --u-surface: #ffffff;
+  --u-surface-2: #f3fbf7;
+  --u-text: #27343d;
+  --u-text-soft: #67737b; /* #6E7A82 template, digelapkan sedikit agar kontras >= 4.5:1 */
+  --u-border: #e8ecef;
+  --u-control-border: #d3e9dd;
+  --u-accent: #005f3d; /* --tpl-purple-text */
+  --u-subtle: rgba(0, 143, 90, 0.09); /* --tpl-purple-subtle */
+  --u-gold-soft: #f8f1dc;
+  --u-gold-text: #7a5f0f;
+  --u-danger: #d42e4b; /* #FE5C73 template, versi teks yang terbaca di atas putih */
+  --u-danger-soft: #fff0f2;
+  --u-chat: #efe7de;
+  --u-card-shadow: 0 4px 12px -2px rgba(2, 8, 20, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --u-card-hover-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.12);
+  --u-page-glow:
+    radial-gradient(600px 300px at 90% 10%, rgba(0, 143, 90, 0.03), transparent 70%),
+    radial-gradient(500px 250px at 10% 100%, rgba(214, 179, 66, 0.03), transparent 70%);
+  color-scheme: light;
 }
 
-body {
-  background: var(--color-unisa-canvas);
-  color: var(--color-unisa-text);
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-unisa-green);
-  outline-offset: 2px;
+.dark {
+  --u-bg: #081410;
+  --u-surface: #0f261d;
+  --u-surface-2: #173b2e;
+  --u-text: #eaf5ef;
+  --u-text-soft: #8ea99b;
+  --u-border: #1e4637;
+  --u-control-border: #285744;
+  --u-accent: #d7e83f;
+  --u-subtle: rgba(0, 143, 90, 0.22);
+  --u-gold-soft: rgba(214, 179, 66, 0.16);
+  --u-gold-text: #d6b342;
+  --u-danger: #fe5c73;
+  --u-danger-soft: rgba(254, 92, 115, 0.14);
+  --u-chat: #0a1a14;
+  --u-card-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.2);
+  --u-card-hover-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.5);
+  --u-page-glow:
+    radial-gradient(600px 300px at 90% 10%, rgba(0, 143, 90, 0.14), transparent 70%),
+    radial-gradient(500px 250px at 10% 100%, rgba(214, 179, 66, 0.08), transparent 70%);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
+  /* Warna tetap (sama di kedua tema) */
+  --color-unisa-green: #008f5a;
+  --color-unisa-green-dark: #005f3d;
+  --color-unisa-forest: #081410; /* --tpl-navy-sidebar: tombol utama */
+  --color-unisa-forest-2: #0f261d;
+  --color-unisa-abyss: #050e0b;
+  --color-unisa-lime: #d7e83f;
+  --color-unisa-gold: #d6b342;
+  --color-unisa-pink: #fe5c73; /* --tpl-danger, untuk teks di atas latar gelap */
+  --color-unisa-danger-solid: #c8304a; /* latar merah dengan teks putih */
+  --color-unisa-nav: #9cb8aa;
+  --color-unisa-sage: #8ea99b;
+
+  /* Warna yang berganti per tema */
+  --color-unisa-bg: var(--u-bg);
+  --color-unisa-surface: var(--u-surface);
+  --color-unisa-canvas: var(--u-surface-2);
+  --color-unisa-cream: var(--u-surface-2);
+  --color-unisa-mint: var(--u-subtle);
+  --color-unisa-border-mint: var(--u-control-border);
+  --color-unisa-control: var(--u-control-border);
+  --color-unisa-text: var(--u-text);
+  --color-unisa-muted: var(--u-text-soft);
+  --color-unisa-border: var(--u-border);
+  --color-unisa-accent: var(--u-accent);
+  --color-unisa-gold-soft: var(--u-gold-soft);
+  --color-unisa-gold-text: var(--u-gold-text);
+  --color-unisa-danger: var(--u-danger);
+  --color-unisa-danger-soft: var(--u-danger-soft);
+  --color-unisa-chat: var(--u-chat);
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-nunito), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --shadow-card: var(--u-card-shadow);
+  --shadow-card-hover: var(--u-card-hover-shadow);
+
+  /* Radius template: 8 (tombol, input), 12 (kotak bersarang), 16 (kartu), 24 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --radius-4xl: 32px;
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -72,93 +137,187 @@ body {
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-  /* Token shadcn/ui dipetakan ke palet UNISA (palet-warna-unisa-bandung.md). */
-  --background: #f4f6f3;
-  --foreground: #1f2b26;
-  --card: #ffffff;
-  --card-foreground: #1f2b26;
-  --popover: #ffffff;
-  --popover-foreground: #1f2b26;
-  --primary: #005f3d;
+/* Token shadcn/ui dipetakan ke token template. */
+:root,
+.dark {
+  --background: var(--u-bg);
+  --foreground: var(--u-text);
+  --card: var(--u-surface);
+  --card-foreground: var(--u-text);
+  --popover: var(--u-surface);
+  --popover-foreground: var(--u-text);
+  --primary: #081410;
   --primary-foreground: #ffffff;
-  --secondary: #eaf7f0;
-  --secondary-foreground: #005f3d;
-  --muted: #eef2ef;
-  --muted-foreground: #5b6862;
-  --accent: #eef2ef;
-  --accent-foreground: #005f3d;
-  --destructive: #c2410c;
-  --border: #e1e7e3;
-  --input: #d5ddd8;
+  --secondary: var(--u-surface-2);
+  --secondary-foreground: var(--u-accent);
+  --muted: var(--u-surface-2);
+  --muted-foreground: var(--u-text-soft);
+  --accent: var(--u-surface-2);
+  --accent-foreground: var(--u-accent);
+  --destructive: var(--u-danger);
+  --border: var(--u-border);
+  --input: var(--u-control-border);
   --ring: #008f5a;
   --chart-1: #008f5a;
   --chart-2: #d7e83f;
   --chart-3: #d6b342;
   --chart-4: #005f3d;
   --chart-5: #173b2e;
-  --radius: 0.625rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #27343d;
-  --sidebar-primary: #005f3d;
+  --radius: 0.5rem;
+  --sidebar: #050e0b;
+  --sidebar-foreground: #9cb8aa;
+  --sidebar-primary: #008f5a;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eaf7f0;
-  --sidebar-accent-foreground: #005f3d;
-  --sidebar-border: #e8ecef;
+  --sidebar-accent: rgba(0, 143, 90, 0.24);
+  --sidebar-accent-foreground: #d7e83f;
+  --sidebar-border: rgba(0, 143, 90, 0.45);
   --sidebar-ring: #008f5a;
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+  }
+  body {
+    background-color: var(--u-bg);
+    color: var(--u-text);
+    transition: background-color 200ms, color 200ms;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
+  :focus-visible {
+    outline: 2px solid #008f5a;
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- Pola dari template (lapisan components: kelas utilitas tetap bisa menimpa) ---------- */
+@layer components {
+
+/* .tpl-sidebar-bg: dasar Abyssal Forest + motif batik garis tipis. */
+.unisa-batik {
+  background-color: #050e0b;
+  background-image:
+    radial-gradient(ellipse 200px 300px at 0% 0%, rgba(0, 143, 90, 0.34), transparent 70%),
+    radial-gradient(ellipse 220px 280px at 100% 40%, rgba(215, 232, 63, 0.11), transparent 70%),
+    radial-gradient(ellipse 260px 350px at 20% 90%, rgba(0, 95, 61, 0.24), transparent 75%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cpath d='M60 0 L120 60 L60 120 L0 60 Z' stroke='%23008F5A' stroke-opacity='0.20' stroke-width='0.8'/%3E%3Cpath d='M60 8 L112 60 L60 112 L8 60 Z' stroke='%23D7E83F' stroke-opacity='0.09' stroke-width='0.75' stroke-dasharray='1.5 3.5'/%3E%3Cpath d='M60 52 C57 42 57 32 60 24 C63 32 63 42 60 52 Z' stroke='%23008F5A' stroke-opacity='0.26' stroke-width='0.85'/%3E%3Cpath d='M60 52 C52 44 48 36 51 29 C55 35 58 43 60 52 Z' stroke='%23008F5A' stroke-opacity='0.22' stroke-width='0.75'/%3E%3Cpath d='M60 52 C68 44 72 36 69 29 C65 35 62 43 60 52 Z' stroke='%23008F5A' stroke-opacity='0.22' stroke-width='0.75'/%3E%3Cpath d='M58 66 C48 64 34 58 24 46' stroke='%23008F5A' stroke-opacity='0.25' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M56 70 C44 69 32 64 24 55' stroke='%23008F5A' stroke-opacity='0.20' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M54 74 C43 74 34 71 27 64' stroke='%23008F5A' stroke-opacity='0.17' stroke-width='0.75' stroke-linecap='round'/%3E%3Cpath d='M62 66 C72 64 86 58 96 46' stroke='%23008F5A' stroke-opacity='0.25' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M64 70 C76 69 88 64 96 55' stroke='%23008F5A' stroke-opacity='0.20' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M66 74 C77 74 86 71 93 64' stroke='%23008F5A' stroke-opacity='0.17' stroke-width='0.75' stroke-linecap='round'/%3E%3Cpath d='M58 62 C55 56 50 56 52 61' stroke='%23D7E83F' stroke-opacity='0.11' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M62 62 C65 56 70 56 68 61' stroke='%23D7E83F' stroke-opacity='0.11' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M60 72 C55 82 46 86 42 80 C39 76 43 73 46 76' stroke='%23008F5A' stroke-opacity='0.22' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M60 72 C65 82 74 86 78 80 C81 76 77 73 74 76' stroke='%23008F5A' stroke-opacity='0.22' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M60 72 L60 94' stroke='%23008F5A' stroke-opacity='0.20' stroke-width='0.75'/%3E%3Ccircle cx='0' cy='0' r='14' stroke='%23D7E83F' stroke-opacity='0.08' stroke-width='0.75' stroke-dasharray='2 3'/%3E%3Ccircle cx='120' cy='0' r='14' stroke='%23D7E83F' stroke-opacity='0.08' stroke-width='0.75' stroke-dasharray='2 3'/%3E%3Ccircle cx='0' cy='120' r='14' stroke='%23D7E83F' stroke-opacity='0.08' stroke-width='0.75' stroke-dasharray='2 3'/%3E%3Ccircle cx='120' cy='120' r='14' stroke='%23D7E83F' stroke-opacity='0.08' stroke-width='0.75' stroke-dasharray='2 3'/%3E%3Ccircle cx='0' cy='0' r='6' stroke='%23008F5A' stroke-opacity='0.24' stroke-width='0.8'/%3E%3Ccircle cx='120' cy='0' r='6' stroke='%23008F5A' stroke-opacity='0.24' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='120' r='6' stroke='%23008F5A' stroke-opacity='0.24' stroke-width='0.8'/%3E%3Ccircle cx='120' cy='120' r='6' stroke='%23008F5A' stroke-opacity='0.24' stroke-width='0.8'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 100% 100%, 104px 104px;
+}
+
+/* .tpl-btn-gradient-primary: mesh gelap bermotif, untuk panel atau tombol yang paling menonjol. */
+.unisa-mesh {
+  background-color: #050e0b;
+  background-image:
+    radial-gradient(ellipse 140px 100px at 0% 0%, rgba(0, 143, 90, 0.38), transparent 70%),
+    radial-gradient(ellipse 140px 100px at 100% 60%, rgba(215, 232, 63, 0.12), transparent 70%),
+    radial-gradient(ellipse 160px 120px at 20% 100%, rgba(0, 95, 61, 0.26), transparent 75%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cpath d='M60 0 L120 60 L60 120 L0 60 Z' stroke='%23008F5A' stroke-opacity='0.22' stroke-width='0.9'/%3E%3Cpath d='M60 8 L112 60 L60 112 L8 60 Z' stroke='%23D7E83F' stroke-opacity='0.10' stroke-width='0.8' stroke-dasharray='1.5 3.5'/%3E%3Cpath d='M60 52 C57 42 57 32 60 24 C63 32 63 42 60 52 Z' stroke='%23008F5A' stroke-opacity='0.28' stroke-width='0.9'/%3E%3Cpath d='M58 66 C48 64 34 58 24 46' stroke='%23008F5A' stroke-opacity='0.26' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M62 66 C72 64 86 58 96 46' stroke='%23008F5A' stroke-opacity='0.26' stroke-width='0.9' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px;
+  border: 1px solid rgba(0, 143, 90, 0.5);
+  color: #ffffff;
+}
+/* Panel besar memakai mesh dengan cahaya yang ikut membesar. */
+.unisa-mesh-panel {
+  background-image:
+    radial-gradient(ellipse 420px 260px at 0% 0%, rgba(0, 143, 90, 0.38), transparent 70%),
+    radial-gradient(ellipse 380px 240px at 100% 60%, rgba(215, 232, 63, 0.12), transparent 70%),
+    radial-gradient(ellipse 460px 280px at 20% 100%, rgba(0, 95, 61, 0.26), transparent 75%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cpath d='M60 0 L120 60 L60 120 L0 60 Z' stroke='%23008F5A' stroke-opacity='0.22' stroke-width='0.9'/%3E%3Cpath d='M60 8 L112 60 L60 112 L8 60 Z' stroke='%23D7E83F' stroke-opacity='0.10' stroke-width='0.8' stroke-dasharray='1.5 3.5'/%3E%3Cpath d='M60 52 C57 42 57 32 60 24 C63 32 63 42 60 52 Z' stroke='%23008F5A' stroke-opacity='0.28' stroke-width='0.9'/%3E%3Cpath d='M58 66 C48 64 34 58 24 46' stroke='%23008F5A' stroke-opacity='0.26' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M62 66 C72 64 86 58 96 46' stroke='%23008F5A' stroke-opacity='0.26' stroke-width='0.9' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 100% 100%, 88px 88px;
+}
+
+/* .tpl-avatar-gradient: avatar dan petak ikon. */
+.unisa-avatar {
+  background-color: #050e0b;
+  background-image:
+    radial-gradient(circle at 20% 25%, rgba(0, 143, 90, 0.42), transparent 70%),
+    radial-gradient(circle at 85% 75%, rgba(215, 232, 63, 0.14), transparent 65%),
+    linear-gradient(rgba(0, 143, 90, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 143, 90, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 12px 12px, 12px 12px;
+  border: 1px solid rgba(0, 143, 90, 0.5);
+  color: #ffffff;
+}
+
+/* .tpl-login-submit-btn */
+.unisa-submit {
+  background-color: #050e0b;
+  background-image:
+    radial-gradient(ellipse 180px 110px at 0% 0%, rgba(0, 143, 90, 0.34), transparent 70%),
+    radial-gradient(ellipse 160px 90px at 100% 100%, rgba(215, 232, 63, 0.11), transparent 70%),
+    linear-gradient(135deg, #050e0b 0%, #0a1e17 55%, #0f261d 100%);
+  border: 1px solid rgba(0, 143, 90, 0.45);
+  color: #ffffff;
+}
+.unisa-submit:hover {
+  border-color: rgba(0, 143, 90, 0.8);
+}
+
+/* .tpl-sidebar-edge-toggle-bg */
+.unisa-edge-toggle {
+  background-color: #050e0b;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(215, 232, 63, 0.14), transparent 70%),
+    radial-gradient(circle at 20% 20%, rgba(0, 143, 90, 0.4), transparent 70%),
+    linear-gradient(rgba(0, 143, 90, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 143, 90, 0.16) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 14px 14px, 14px 14px;
+  border: 1px solid rgba(0, 143, 90, 0.45);
+  color: #ffffff;
+}
+
+/* .tpl-page-bg-gradient */
+.unisa-page-glow {
+  background: var(--u-page-glow);
+}
+
+/* .tpl-page-card */
+.unisa-card {
+  background: var(--u-surface);
+  border: 1px solid var(--u-border);
+  border-radius: 16px;
+  box-shadow: var(--u-card-shadow);
+}
+
+/* Pil gelap seperti lencana "Terakreditasi" di template. */
+.unisa-pill-dark {
+  background: #081410;
+  color: #d7e83f;
+  border: 1px solid rgba(0, 143, 90, 0.4);
+}
+
+}
+
+/* Batang bergerak di kartu bawah sidebar (hero-bar). */
+@keyframes unisa-hero-pulse {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.55);
+  }
+}
+.unisa-hero-bar {
+  width: 6px;
+  border-radius: 999px;
+  transform-origin: bottom;
+  animation: unisa-hero-pulse 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .unisa-hero-bar {
+    animation: none;
+  }
+  body {
+    transition: none;
   }
 }

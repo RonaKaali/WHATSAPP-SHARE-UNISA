@@ -57,7 +57,7 @@ export function CampaignControls({ id, status, failedRetryable }: { id: string; 
         ) : null}
       </div>
       {confirmCancel ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-unisa-danger/30 bg-unisa-danger-soft px-3.5 py-2.5 text-[13px]">
           <span>Penerima yang belum dikirimi tidak akan dikirimi, dan ini tidak bisa diulang. Batalkan?</span>
           <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => run(cancelCampaign)}>
             Ya, batalkan
@@ -68,7 +68,7 @@ export function CampaignControls({ id, status, failedRetryable }: { id: string; 
         </div>
       ) : null}
       {result ? (
-        <p role={result.ok ? "status" : "alert"} className={`text-[13px] ${result.ok ? "text-unisa-green-dark" : "text-unisa-danger"}`}>
+        <p role={result.ok ? "status" : "alert"} className={`text-[13px] ${result.ok ? "text-unisa-accent" : "text-unisa-danger"}`}>
           {result.message}
         </p>
       ) : null}

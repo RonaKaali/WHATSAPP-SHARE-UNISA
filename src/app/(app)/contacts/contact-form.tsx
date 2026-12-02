@@ -80,8 +80,8 @@ export function ContactForm({ action, initial, role, storedConsent, programs, la
     <form action={formAction} className="grid gap-5" noValidate>
       {state.message ? <Notice tone="error">{state.message}</Notice> : null}
 
-      <section className="grid gap-4 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="bagian-data">
-        <h2 id="bagian-data" className="text-[17px] font-bold">
+      <section className="grid gap-4 unisa-card p-5" aria-labelledby="bagian-data">
+        <h2 id="bagian-data" className="text-[17px] font-extrabold">
           Data Kontak
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -103,7 +103,7 @@ export function ContactForm({ action, initial, role, storedConsent, programs, la
         </div>
         {state.duplicateId ? (
           <p className="text-[13px]">
-            <Link href={`/contacts/${state.duplicateId}`} className="font-semibold text-unisa-green-dark underline underline-offset-2">
+            <Link href={`/contacts/${state.duplicateId}`} className="font-semibold text-unisa-accent underline underline-offset-2">
               Buka Kontak yang memakai nomor ini
             </Link>
           </p>
@@ -151,8 +151,8 @@ export function ContactForm({ action, initial, role, storedConsent, programs, la
         </div>
       </section>
 
-      <section className="grid gap-3 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="bagian-label">
-        <h2 id="bagian-label" className="text-[17px] font-bold">
+      <section className="grid gap-3 unisa-card p-5" aria-labelledby="bagian-label">
+        <h2 id="bagian-label" className="text-[17px] font-extrabold">
           Label
         </h2>
         {labels.length === 0 ? (
@@ -166,7 +166,7 @@ export function ContactForm({ action, initial, role, storedConsent, programs, la
                 <label
                   key={label.id}
                   className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-medium has-focus-visible:ring-3 has-focus-visible:ring-ring/50 ${
-                    checked ? "border-unisa-green bg-unisa-mint text-unisa-green-dark" : "border-unisa-border bg-white"
+                    checked ? "border-unisa-green bg-unisa-mint text-unisa-accent" : "border-unisa-border bg-unisa-surface"
                   }`}
                 >
                   <input
@@ -186,9 +186,9 @@ export function ContactForm({ action, initial, role, storedConsent, programs, la
         <FieldError id="labelIds-error" message={errors.labelIds} />
       </section>
 
-      <section className="grid gap-4 rounded-2xl border border-unisa-border bg-white p-6" aria-labelledby="bagian-persetujuan">
+      <section className="grid gap-4 unisa-card p-5" aria-labelledby="bagian-persetujuan">
         <div>
-          <h2 id="bagian-persetujuan" className="text-[17px] font-bold">
+          <h2 id="bagian-persetujuan" className="text-[17px] font-extrabold">
             Persetujuan
           </h2>
           <p className="text-[13px] text-unisa-muted">Kampanye Promosi hanya dikirim ke Kontak yang Setuju. Kontak yang Berhenti Berlangganan tidak menerima Kampanye apa pun.</p>

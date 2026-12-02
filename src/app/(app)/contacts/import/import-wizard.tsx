@@ -68,7 +68,7 @@ function Steps({ current }: { current: 1 | 2 | 3 | 4 }) {
           <li key={label} aria-current={state === "current" ? "step" : undefined} className="flex items-center gap-2">
             <span
               className={`grid size-6 place-items-center rounded-full text-[12px] font-bold ${
-                state === "done" ? "bg-unisa-green text-white" : state === "current" ? "bg-unisa-green-deep text-white" : "bg-unisa-canvas text-unisa-muted"
+                state === "done" ? "bg-unisa-green text-white" : state === "current" ? "unisa-pill-dark" : "bg-unisa-canvas text-unisa-muted"
               }`}
             >
               {state === "done" ? <CheckCircle2 className="size-3.5" aria-hidden="true" /> : n}
@@ -82,9 +82,9 @@ function Steps({ current }: { current: 1 | 2 | 3 | 4 }) {
 }
 
 function Count({ label, value, tone, note }: { label: string; value: number; tone: "green" | "gold" | "muted" | "danger"; note: string }) {
-  const color = { green: "text-unisa-green-dark", gold: "text-[#8a6d14]", muted: "text-unisa-text", danger: "text-unisa-danger" }[tone];
+  const color = { green: "text-unisa-accent", gold: "text-unisa-gold-text", muted: "text-unisa-text", danger: "text-unisa-danger" }[tone];
   return (
-    <div className="grid gap-0.5 rounded-xl border border-unisa-border bg-white px-4 py-3.5">
+    <div className="grid gap-0.5 rounded-xl border border-unisa-border bg-unisa-surface px-4 py-3.5">
       <span className="text-[12.5px] font-semibold text-unisa-muted">{label}</span>
       <span className={`text-[28px] leading-tight font-bold tabular-nums ${color}`}>{number(value)}</span>
       <span className="text-[12px] text-unisa-muted">{note}</span>
@@ -95,7 +95,7 @@ function Count({ label, value, tone, note }: { label: string; value: number; ton
 function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-[16px] font-bold text-unisa-text">{children}</h2>
+      <h2 className="text-[16px] font-extrabold text-unisa-text">{children}</h2>
       {aside}
     </div>
   );
@@ -188,9 +188,9 @@ export function ImportWizard() {
         <Steps current={4} />
         <Panel className="grid gap-5">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 size-6 text-unisa-green" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 size-6 text-unisa-accent" aria-hidden="true" />
             <div className="grid gap-1">
-              <h2 className="text-[18px] font-bold">Impor selesai</h2>
+              <h2 className="text-[18px] font-extrabold">Impor selesai</h2>
               <p className="text-[14px] text-unisa-muted">
                 {sheet?.fileName}
                 {done.labelsCreated > 0 ? `. ${number(done.labelsCreated)} label baru dibuat.` : "."}
@@ -233,7 +233,7 @@ export function ImportWizard() {
               htmlFor={inputId}
               className="grid cursor-pointer justify-items-center gap-3 rounded-xl border-2 border-dashed border-unisa-border-mint bg-unisa-cream px-6 py-10 text-center transition-colors hover:border-unisa-green/50 focus-within:border-unisa-green"
             >
-              <span className="grid size-12 place-items-center rounded-xl bg-unisa-mint text-unisa-green-dark">
+              <span className="grid size-12 place-items-center rounded-xl bg-unisa-mint text-unisa-accent">
                 <Upload className="size-5" aria-hidden="true" />
               </span>
               <span className="text-[15px] font-semibold text-unisa-text">{reading ? "Membaca file…" : "Pilih file CSV atau Excel (.xlsx)"}</span>
@@ -265,16 +265,16 @@ export function ImportWizard() {
             </div>
           </Panel>
 
-          <section className="overflow-hidden rounded-2xl border border-unisa-border bg-white">
+          <section className="overflow-hidden unisa-card">
             <div className="border-b border-unisa-border px-6 py-4 max-[860px]:px-4">
-              <h2 className="text-[15px] font-bold">Kolom yang dibaca</h2>
+              <h2 className="text-[15px] font-extrabold">Kolom yang dibaca</h2>
               <p className="text-[13px] text-unisa-muted">Hanya nomor WhatsApp yang wajib. Urutan kolom bebas.</p>
             </div>
             <dl className="divide-y divide-unisa-border">
               {IMPORT_FIELDS.map((field) => (
                 <div key={field} className="grid grid-cols-[150px_1fr] gap-3 px-6 py-2.5 text-[13px] max-[860px]:grid-cols-1 max-[860px]:gap-0.5 max-[860px]:px-4">
                   <dt>
-                    <code className="rounded bg-unisa-canvas px-1.5 py-0.5 text-[12px] font-semibold text-unisa-green-deep">{IMPORT_COLUMN[field]}</code>
+                    <code className="rounded bg-unisa-canvas px-1.5 py-0.5 text-[12px] font-semibold text-unisa-accent">{IMPORT_COLUMN[field]}</code>
                   </dt>
                   <dd className="text-unisa-muted">{IMPORT_FIELD_HINT[field]}</dd>
                 </div>
@@ -289,7 +289,7 @@ export function ImportWizard() {
         <Panel className="grid gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-unisa-mint text-unisa-green-dark">
+              <span className="grid size-10 place-items-center rounded-xl bg-unisa-mint text-unisa-accent">
                 <FileSpreadsheet className="size-5" aria-hidden="true" />
               </span>
               <div>
@@ -343,7 +343,7 @@ export function ImportWizard() {
             <Count label="Ditolak" value={preview.rejected.length} tone="danger" note="Perlu diperbaiki di file" />
           </div>
 
-          <section className="overflow-hidden rounded-2xl border border-unisa-border bg-white">
+          <section className="overflow-hidden unisa-card">
             <div role="tablist" aria-label="Hasil pemeriksaan" className="flex gap-1 overflow-x-auto border-b border-unisa-border px-4">
               {(
                 [
@@ -360,7 +360,7 @@ export function ImportWizard() {
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
                   className={`-mb-px border-b-2 px-3 py-3 text-[13.5px] font-semibold whitespace-nowrap ${
-                    tab === key ? "border-unisa-green text-unisa-green-dark" : "border-transparent text-unisa-muted hover:text-unisa-text"
+                    tab === key ? "border-unisa-green text-unisa-accent" : "border-transparent text-unisa-muted hover:text-unisa-text"
                   }`}
                 >
                   {label} <span className="tabular-nums">({number(count)})</span>

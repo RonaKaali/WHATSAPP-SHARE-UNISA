@@ -38,7 +38,7 @@ export function Composer({ conversationId, windowOpen, templates }: { conversati
     });
 
   return (
-    <div className="grid max-h-[55%] gap-2 overflow-y-auto border-t border-unisa-border bg-white px-4 py-3 max-[960px]:max-h-none">
+    <div className="grid max-h-[55%] gap-2 overflow-y-auto border-t border-unisa-border bg-unisa-surface px-4 py-3 max-[960px]:max-h-none">
       <div role="tablist" aria-label="Jenis balasan" className="flex gap-1 text-[12.5px]">
         <button
           type="button"
@@ -49,7 +49,7 @@ export function Composer({ conversationId, windowOpen, templates }: { conversati
             setMode("text");
             setResult(null);
           }}
-          className={`rounded-full px-3 py-1 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${mode === "text" ? "bg-unisa-mint text-unisa-green-dark" : "text-unisa-muted hover:bg-unisa-canvas"}`}
+          className={`rounded-full px-3 py-1 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${mode === "text" ? "bg-unisa-mint text-unisa-accent" : "text-unisa-muted hover:bg-unisa-canvas"}`}
         >
           Pesan
         </button>
@@ -61,7 +61,7 @@ export function Composer({ conversationId, windowOpen, templates }: { conversati
             setMode("template");
             setResult(null);
           }}
-          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold ${mode === "template" ? "bg-unisa-mint text-unisa-green-dark" : "text-unisa-muted hover:bg-unisa-canvas"}`}
+          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold ${mode === "template" ? "bg-unisa-mint text-unisa-accent" : "text-unisa-muted hover:bg-unisa-canvas"}`}
         >
           <FileText className="size-3.5" aria-hidden="true" /> Template
         </button>
@@ -93,7 +93,7 @@ export function Composer({ conversationId, windowOpen, templates }: { conversati
                 }
               }}
               placeholder="Tulis balasan… (Enter kirim, Shift+Enter baris baru)"
-              className="min-h-[44px] flex-1 resize-y rounded-xl border border-unisa-border bg-white px-3 py-2 text-[14px] outline-none focus-visible:border-unisa-green focus-visible:ring-2 focus-visible:ring-unisa-green/25"
+              className="min-h-[44px] flex-1 resize-y rounded-lg border border-unisa-control bg-unisa-surface px-3 py-2 text-[14px] text-unisa-text outline-none focus-visible:border-unisa-green focus-visible:ring-2 focus-visible:ring-unisa-green/25"
             />
             <Button type="submit" disabled={pending || !text.trim()} aria-label="Kirim balasan">
               <SendHorizontal aria-hidden="true" /> {pending ? "Mengirim…" : "Kirim"}
