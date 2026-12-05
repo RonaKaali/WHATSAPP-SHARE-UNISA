@@ -3,7 +3,7 @@
 Sumber kebenaran skema adalah berkas migrasi di `supabase/migrations/` (diterapkan berurutan).
 Dokumen ini merangkumnya. Istilah mengikuti [GLOSSARY.md](../GLOSSARY.md).
 
-Status: sampai **Fase 11** (migrasi `0001`–`0024`).
+Status: sampai **Fase 12** (migrasi `0001`–`0026`).
 
 ## Schema per bidang
 
@@ -209,6 +209,9 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 - `ai_runs`: satu baris per panggilan AI (model, token, biaya dari `usage.cost` OpenRouter, durasi, intent,
   keyakinan, hasil `replied`/`handover`/`opt_out`/`error`, alasan Pengalihan, `is_playground`). Tanpa isi pesan
   atau data Kontak. Ditulis hanya oleh sistem; Admin membaca.
+- Balasan AI Otomatis (Fase 12): pesan AI tersimpan sebagai `outbound` / `sender = ai` (konfirmasi Berhenti
+  Berlangganan `sender = system`) dengan jenisnya di `raw->>'ai_kind'` (`reply`, `non_text_prompt`,
+  `handover_notice`, `opt_out_confirmation`). Pesan yang dijawab: pesan masuk sejak `unanswered_since`.
 - `ai_settings.registration_url` wajib `https://`; `model` berformat ID OpenRouter (mis. `openai/gpt-4o-mini`).
 
 **Draf Template** (`pesan.template_drafts`, migrasi 0023–0024)
@@ -261,6 +264,8 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 | `kampanye.begin_scheduled_campaign`, `claim_recipients`, `record_recipient_sent`, `record_recipient_failed`, `release_recipients`, `pause_campaign_system`, `finish_campaign_if_done` | Fase 10: langkah runner pengiriman | Hanya `service_role` |
 | `sistem.take_send_tokens(account, wanted, rate, now)` | Fase 10: ambil token laju → `{granted, wait_seconds}` | Hanya `service_role` |
 | `pesan.link_provider_message(provider_id, wamid)`, `pesan.attribute_reply(conversation_id, at)` | Fase 10: event `message.sent`; Atribusi Kampanye | Hanya `service_role` |
+| `pesan.schedule_ai_reply(conversation_id, now)` | Fase 12: jadwalkan/geser job `ai_reply` (debounce `debounce_seconds`, `dedupe_key` satu job aktif per Percakapan) bila balasan otomatis menyala, Mode AI, belum dipegang staf, dan ada pesan belum dibalas | Hanya `service_role` |
+| `pesan.apply_ai_outcome(conversation_id, cutoff, action, text, reason, kind, now)` | Fase 12: simpan hasil giliran AI secara atomik (cek ulang Mode AI dan Jendela Layanan; tertutup → Pengalihan ke Staf). `reply` → pesan `ai` `pending` + Idempotency-Key; `handover` → Mode AI mati, alasan, satu pemberitahuan; `opt_out` → Berhenti Berlangganan + konfirmasi. Mengembalikan `next_unanswered` bila ada pesan Kontak setelah `cutoff` | Hanya `service_role` |
 | `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |
 | `private.guard_profile_change()`, `private.audit_profile_change()` | Aturan & audit peran pengguna | Trigger saja |
 | `private.guard_contact_change()`, `private.record_consent_event()` | Aturan & riwayat Persetujuan | Trigger saja |

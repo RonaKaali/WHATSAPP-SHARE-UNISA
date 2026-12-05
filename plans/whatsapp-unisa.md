@@ -319,18 +319,20 @@ Pesan masuk pada Percakapan Mode AI menjadwalkan job `ai_reply` dengan debounce.
 
 ### Acceptance criteria
 
-- [ ] Atribusi Kampanye (test): Kampanye terakhir dengan status sent/delivered/read dalam `attribution_days`; `replied_at` hanya pada balasan pertama
-- [ ] Debounce (test): beberapa pesan dalam `debounce_seconds` → satu panggilan AI berisi semuanya; satu job aktif per Percakapan
-- [ ] AI tidak dipanggil bila balasan otomatis mati, Percakapan ditangani staf, atau pesan berupa Kata Kunci Berhenti
-- [ ] Jendela Layanan dicek tepat sebelum kirim; tertutup → Pengalihan ke Staf dengan alasan jendela tertutup
-- [ ] Balasan AI dengan `Idempotency-Key` disimpan lebih dulu; retry job tidak menggandakan balasan (test)
-- [ ] Pengalihan ke Staf: Mode AI dimatikan, alasan terisi, satu pemberitahuan sopan bila jendela terbuka, muncul di antrian inbox
-- [ ] OpenRouter gagal setelah retry / output tidak valid → Pengalihan ke Staf alasan "error AI"
-- [ ] Pesan non-teks → minta Kontak menulis pertanyaan; berulang atau dokumen → Pengalihan ke Staf
-- [ ] Skenario keamanan dengan OpenRouter palsu (test): Kontak menyuruh AI mengabaikan aturan, menanyakan data Kontak lain, menanyakan status pembayaran pribadi → tidak ada data Kontak lain di konteks yang dikirim, dan intent `personal_data` dialihkan
-- [ ] Kontak Belum Dikenal: konteks tidak menyebut jenis Kontak (test)
-- [ ] Setiap panggilan tercatat di `ai_runs`
-- [ ] Test end-to-end dengan adaptor palsu: webhook pesan masuk → job → AI → balasan terkirim & tersimpan; dan skenario Pengalihan ke Staf
+_Selesai dibangun dan teruji (migrasi 0026; 3 test unit baru, 14 test database end-to-end dengan OpenRouter & Kirimdev palsu). Aktif setelah API key OpenRouter dan Kirimdev terpasang, cron runner berjalan, lalu "Balas otomatis" dinyalakan di Pengaturan AI._
+
+- [x] Atribusi Kampanye (test): Kampanye terakhir dengan status sent/delivered/read dalam `attribution_days`; `replied_at` hanya pada balasan pertama _(Kampanye itu masuk konteks AI; yang lewat masa atribusi tidak)_
+- [x] Debounce (test): beberapa pesan dalam `debounce_seconds` → satu panggilan AI berisi semuanya; satu job aktif per Percakapan _(pesan yang datang saat AI bekerja dijawab di giliran berikutnya)_
+- [x] AI tidak dipanggil bila balasan otomatis mati, Percakapan ditangani staf, atau pesan berupa Kata Kunci Berhenti
+- [x] Jendela Layanan dicek tepat sebelum kirim; tertutup → Pengalihan ke Staf dengan alasan jendela tertutup
+- [x] Balasan AI dengan `Idempotency-Key` disimpan lebih dulu; retry job tidak menggandakan balasan (test)
+- [x] Pengalihan ke Staf: Mode AI dimatikan, alasan terisi, satu pemberitahuan sopan bila jendela terbuka, muncul di antrian inbox
+- [x] OpenRouter gagal setelah retry / output tidak valid → Pengalihan ke Staf alasan "error AI"
+- [x] Pesan non-teks → minta Kontak menulis pertanyaan; berulang atau dokumen → Pengalihan ke Staf
+- [x] Skenario keamanan dengan OpenRouter palsu (test): Kontak menyuruh AI mengabaikan aturan, menanyakan data Kontak lain, menanyakan status pembayaran pribadi → tidak ada data Kontak lain di konteks yang dikirim, dan intent `personal_data` dialihkan
+- [x] Kontak Belum Dikenal: konteks tidak menyebut jenis Kontak (test)
+- [x] Setiap panggilan tercatat di `ai_runs`
+- [x] Test end-to-end dengan adaptor palsu: webhook pesan masuk → job → AI → balasan terkirim & tersimpan; dan skenario Pengalihan ke Staf
 
 ---
 

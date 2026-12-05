@@ -4,6 +4,9 @@ import type { KirimdevClient } from "@/server/adapters/kirimdev";
 import { deliverOutboundMessage } from "@/server/inbox/send";
 import { syncTemplates } from "@/server/templates/sync";
 import { sendCampaignBatch } from "@/server/campaigns/send";
+import { openRouterFromEnv } from "@/server/adapters/openrouter-http";
+import type { OpenRouterClient } from "@/server/adapters/openrouter";
+import { handoverAfterFailure, runAutoReply } from "@/server/ai/auto-reply";
 import { processWebhookEvent } from "./process-webhook-event";
 import { RetryLater, type JobHandler } from "./runner";
 
@@ -64,10 +67,33 @@ export function sendCampaignBatchJob(kirimdevFactory: () => KirimdevClient | nul
   };
 }
 
+/**
+ * Job `ai_reply` (satu aktif per Percakapan, dijadwalkan pesan.schedule_ai_reply dengan debounce): satu giliran
+ * Balasan AI Otomatis. Error tak terduga diulang; di percobaan terakhir Percakapan dialihkan ke staf.
+ */
+export function aiReplyJob(
+  openrouterFactory: () => OpenRouterClient | null = openRouterFromEnv,
+  kirimdevFactory: () => KirimdevClient | null = kirimdevFromEnv,
+): JobHandler {
+  return async (job, { db, clock }) => {
+    const conversationId = (job.payload as { conversation_id?: unknown } | null)?.conversation_id;
+    if (typeof conversationId !== "string") throw new Error("Job tanpa conversation_id.");
+    const deps = { db, clock, openrouter: openrouterFactory(), kirimdev: kirimdevFactory(), conversationId };
+    try {
+      const outcome = await runAutoReply(deps);
+      if (outcome.status !== "skipped" && outcome.againInSeconds !== null) return { againInSeconds: outcome.againInSeconds };
+    } catch (e) {
+      if (job.attempts < job.max_attempts) throw e;
+      await handoverAfterFailure(deps);
+    }
+  };
+}
+
 export const JOB_HANDLERS: Record<string, JobHandler> = {
   process_webhook_event: processWebhookEvent,
   sync_templates: syncTemplatesJob,
   send_message: sendMessageJob(),
   start_campaign: startCampaignJob,
   send_campaign_batch: sendCampaignBatchJob(),
+  ai_reply: aiReplyJob(),
 };

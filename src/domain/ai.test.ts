@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withoutLinkSentences, HANDOVER_NOTICE, HANDOVER_REASON, SYSTEM_RULES, buildAiMessages, decideAiAction, formatCost, formatKnowledgeBase, parseAiOutput, type AiOutput, type KnowledgeBase } from "./ai";
+import { withoutLinkSentences, HANDOVER_NOTICE, HANDOVER_REASON, SYSTEM_RULES, buildAiMessages, decideAiAction, formatCost, formatKnowledgeBase, parseAiOutput, planAiTurn, type AiOutput, type KnowledgeBase } from "./ai";
 
 const kb: KnowledgeBase = {
   programs: [{ name: "Keperawatan", level: "S1", faculty: "Fakultas Ilmu Kesehatan", description: "Akreditasi Baik Sekali." }],
@@ -108,5 +108,21 @@ describe("decideAiAction", () => {
     expect(formatCost(null)).toBe("tidak dilaporkan");
     expect(formatCost(0.00042)).toBe("US$0.00042");
     expect(formatCost(0.0213)).toBe("US$0.0213");
+  });
+});
+
+describe("planAiTurn (Fase 12)", () => {
+  it("ada teks → AI menjawab semua teks berurutan; lampiran diabaikan", () => {
+    expect(planAiTurn([{ type: "text", body: "Halo" }, { type: "image", body: null }, { type: "text", body: " biaya? " }], null)).toEqual({ kind: "ai", texts: ["Halo", "biaya?"] });
+    expect(planAiTurn([{ type: "button", body: "Info PMB" }], null)).toEqual({ kind: "ai", texts: ["Info PMB"] });
+  });
+  it("hanya non-teks → minta Kontak menulis; berulang → Pengalihan ke Staf", () => {
+    expect(planAiTurn([{ type: "image", body: "brosur" }], null)).toEqual({ kind: "non_text_prompt" });
+    expect(planAiTurn([{ type: "audio", body: null }], "non_text_prompt")).toEqual({ kind: "handover", reason: `${HANDOVER_REASON.nonText} berulang` });
+    expect(planAiTurn([{ type: "audio", body: null }], "reply")).toEqual({ kind: "non_text_prompt" });
+  });
+  it("dokumen → langsung Pengalihan ke Staf; hanya reaksi → diabaikan", () => {
+    expect(planAiTurn([{ type: "document", body: "ijazah.pdf" }], null)).toEqual({ kind: "handover", reason: `${HANDOVER_REASON.nonText}: dokumen` });
+    expect(planAiTurn([{ type: "reaction", body: "👍" }], null)).toEqual({ kind: "ignore" });
   });
 });

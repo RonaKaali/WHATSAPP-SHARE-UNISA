@@ -146,8 +146,8 @@ Yang kamu lakukan setelah menerima:
 3. Uji: kirim pesan WhatsApp dari HP ke nomor UNISA → muncul di **Menunggu staf** → Ambil → balas → cek balasan
    sampai di HP dan centang berubah jadi Dibaca.
 
-Catatan: sampai Balasan AI Otomatis (Fase 12) aktif, semua pesan masuk yang belum dibalas masuk antrian
-Menunggu staf.
+Catatan: selama "Balas otomatis" di Pengaturan AI mati, semua pesan masuk yang belum dibalas masuk antrian
+Menunggu staf. Setelah dinyalakan (Fase 12), hanya Percakapan yang dialihkan AI ke staf yang masuk antrian.
 
 ### Fase 9 — Kampanye: Susun & Uji (selesai dibangun)
 
@@ -233,6 +233,30 @@ Yang kamu lakukan setelah menerima:
 
 Catatan: biaya dari OpenRouter dilaporkan dalam kredit OpenRouter (ditampilkan sebagai US$).
 
+### Fase 12 — Balasan AI Otomatis (selesai dibangun, menunggu atasan)
+
+Yang sudah jalan: pesan masuk pada Percakapan Mode AI dijawab AI otomatis setelah jeda gabung pesan (sementara
+8 detik), jadi beberapa pesan beruntun dijawab sekali. AI memakai Knowledge Base aktif dan Kampanye terakhir yang
+diterima Kontak dalam masa atribusi. Kontak dialihkan ke staf (masuk **Menunggu staf** dengan alasannya, Kontak
+menerima satu pemberitahuan sopan) bila: AI ragu, Kontak minta bicara dengan staf, mengeluh, menanyakan data
+pribadi (status pembayaran, hasil seleksi), Link Pendaftaran belum diatur, OpenRouter gagal, Jendela Layanan
+sudah tertutup, mengirim dokumen, atau mengirim gambar/suara berulang kali (yang pertama diminta menulis
+pertanyaannya). Kontak yang minta berhenti menerima promosi lewat kalimat biasa juga dicatat Berhenti
+Berlangganan. Balasan tidak pernah terkirim dua kali walau proses diulang. Bila AI belum membalas dalam 5 menit
+(mis. runner berhenti), Percakapan tetap muncul di Menunggu staf.
+
+Dibutuhkan dari atasan: sama dengan Fase 5–7 dan 11 (API key Kirimdev, phone_number_id, API key OpenRouter,
+model, isi Knowledge Base, Link Pendaftaran), ditambah keputusan kapan AI boleh mulai membalas calon mahasiswa.
+
+Yang kamu lakukan setelah menerima:
+1. Pastikan langkah Fase 5–6 dan 11 sudah selesai dan skrip `supabase/setup/job-runner-cron.sql` sudah
+   dijalankan. **Tanpa cron, AI tidak pernah membalas** (pesan muncul di Menunggu staf setelah 5 menit).
+2. Uji dulu di **Uji coba AI** sampai jawabannya memuaskan.
+3. Nyalakan **Balas otomatis dengan AI** di Pengaturan AI. Uji: kirim pesan dari HP ke nomor UNISA, tunggu
+   ±10 detik, cek balasan di HP dan di Inbox (tanda AI). Lalu kirim "saya mau bicara dengan staf" dan pastikan
+   Percakapan muncul di Menunggu staf.
+4. Pantau biaya di **ai_runs** (Dashboard di Fase 13). Matikan "Balas otomatis" kapan saja untuk berhenti.
+
 ### Isi awal Knowledge Base (1 Desember 2026)
 
 Knowledge Base sudah diisi dari situs resmi (www.unisa-bandung.ac.id, pmb.unisa-bandung.ac.id, portal siAkad
@@ -275,6 +299,6 @@ Perlu dikonfirmasi atasan:
 | 9 Kampanye: Susun & Uji | **Selesai dibangun & teruji** (Kirim Uji aktif setelah Kirimdev) | Kirimdev, Template, nomor internal untuk Kirim Uji |
 | 10 Kampanye: Kirim & Pantau | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | Kirimdev (+ event `message.sent`), Template, cron runner, verifikasi bisnis Meta, pembayaran Meta |
 | 11 Knowledge Base & Uji AI | **Selesai dibangun & teruji** (dengan OpenRouter tiruan); Knowledge Base bisa diisi sekarang | API key OpenRouter, model, isi Knowledge Base, Link Pendaftaran |
-| 12 Balasan AI Otomatis | Dibangun dengan AI palsu | OpenRouter, Kirimdev |
+| 12 Balasan AI Otomatis | **Selesai dibangun & teruji** (dengan OpenRouter & Kirimdev tiruan), belum aktif | API key OpenRouter, Kirimdev, cron runner; lalu nyalakan "Balas otomatis" |
 | 13 Dashboard & Pemantauan | Ya | — |
 | 14 Produksi & VPS | Sebagian | VPS, domain |

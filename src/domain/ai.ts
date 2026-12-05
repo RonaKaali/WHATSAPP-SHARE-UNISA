@@ -244,6 +244,37 @@ export function decideAiAction(out: AiOutput, settings: { confidenceThreshold: n
   return { kind: "reply", text: out.reply };
 }
 
+// --- Balasan AI Otomatis (Fase 12) -------------------------------------------------------------
+
+/** Dikirim bila Kontak hanya mengirim gambar/suara/stiker: AI hanya bisa membaca teks. */
+export const NON_TEXT_PROMPT = "Mohon maaf, saat ini kami hanya bisa membaca pesan teks. Silakan tuliskan pertanyaan Anda, ya.";
+
+/** Jenis pesan yang isinya bisa dibaca AI sebagai teks (balasan tombol Template juga berupa teks). */
+const TEXTUAL_TYPES = new Set(["text", "button", "interactive"]);
+
+export type IncomingForAi = { type: string; body: string | null };
+export type AiTurnPlan =
+  | { kind: "ai"; texts: string[] }
+  | { kind: "non_text_prompt" }
+  | { kind: "handover"; reason: string }
+  /** Hanya reaksi emoji: tidak perlu dibalas. */
+  | { kind: "ignore" };
+
+/**
+ * Tentukan giliran AI dari pesan Kontak yang belum dibalas. Ada teks → AI menjawab teksnya (lampiran
+ * diabaikan). Hanya non-teks → minta Kontak menulis; bila berulang (balasan AI terakhir sudah meminta itu)
+ * atau berupa dokumen → Pengalihan ke Staf.
+ */
+export function planAiTurn(latest: readonly IncomingForAi[], lastAiKind: string | null): AiTurnPlan {
+  const texts = latest.filter((m) => TEXTUAL_TYPES.has(m.type) && m.body && m.body.trim() !== "").map((m) => m.body!.trim());
+  if (texts.length > 0) return { kind: "ai", texts };
+  const meaningful = latest.filter((m) => m.type !== "reaction");
+  if (meaningful.length === 0) return { kind: "ignore" };
+  if (meaningful.some((m) => m.type === "document")) return { kind: "handover", reason: `${HANDOVER_REASON.nonText}: dokumen` };
+  if (lastAiKind === "non_text_prompt") return { kind: "handover", reason: `${HANDOVER_REASON.nonText} berulang` };
+  return { kind: "non_text_prompt" };
+}
+
 /** Biaya USD → teks ringkas untuk Admin. */
 export function formatCost(cost: number | null): string {
   if (cost === null) return "tidak dilaporkan";

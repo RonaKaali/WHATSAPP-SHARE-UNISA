@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { asContactType, type ContactType } from "@/domain/contacts";
-import { AI_AUTOREPLY_ENABLED } from "@/domain/inbox";
+import { AI_STUCK_MINUTES } from "@/domain/inbox";
 import { isMessageStatus, type MessageStatus } from "@/domain/message-status";
 
 /** Kueri Inbox memakai klien pengguna yang login (RLS: hanya pengguna aktif yang bisa membaca). */
@@ -74,13 +74,18 @@ function baseQuery(supabase: Supabase) {
 
 /**
  * Tiga tab Inbox. "Menunggu staf": belum dipegang siapa pun dan belum dibalas, pesan masuk terlama dulu.
- * Selama balasan AI otomatis belum aktif (Fase 12), Percakapan Mode AI yang belum dibalas ikut masuk.
+ * Balasan AI Otomatis mati: Percakapan Mode AI yang belum dibalas ikut masuk. Menyala: hanya yang ditangani
+ * staf, ditambah Percakapan Mode AI yang belum dibalas AI lebih dari AI_STUCK_MINUTES (mis. runner berhenti).
  */
 export async function listInbox(userId: string, isAdmin: boolean): Promise<InboxLists> {
   const supabase = await createClient();
 
+  const { data: settings } = await supabase.schema("sistem").from("ai_settings").select("auto_reply_enabled").maybeSingle();
   let waiting = baseQuery(supabase).eq("status", "open").is("assigned_to", null).not("unanswered_since", "is", null);
-  if (AI_AUTOREPLY_ENABLED) waiting = waiting.eq("mode", "human");
+  if (settings?.auto_reply_enabled) {
+    const stuckBefore = new Date(Date.now() - AI_STUCK_MINUTES * 60_000).toISOString();
+    waiting = waiting.or(`mode.eq.human,unanswered_since.lt.${stuckBefore}`);
+  }
   const mine = baseQuery(supabase).eq("assigned_to", userId).eq("status", "open").order("last_message_at", { ascending: false });
   const all = isAdmin ? baseQuery(supabase).order("last_message_at", { ascending: false }).order("id") : null;
 

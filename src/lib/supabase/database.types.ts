@@ -550,6 +550,22 @@ export type Database = {
         Args: { p_at: string; p_conversation_id: string }
         Returns: string | null
       }
+      apply_ai_outcome: {
+        Args: {
+          p_action: string
+          p_conversation_id: string
+          p_cutoff: string | null
+          p_kind: string
+          p_now?: string
+          p_reason: string | null
+          p_text: string | null
+        }
+        Returns: Json
+      }
+      schedule_ai_reply: {
+        Args: { p_conversation_id: string; p_now?: string }
+        Returns: boolean
+      }
       link_provider_message: {
         Args: { p_provider_id: string; p_wamid: string }
         Returns: boolean

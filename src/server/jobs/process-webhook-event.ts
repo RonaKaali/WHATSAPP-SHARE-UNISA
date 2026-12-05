@@ -86,9 +86,16 @@ export const processWebhookEvent: JobHandler = async (job, { db, clock }) => {
       if (attributionError) throw new Error(`Atribusi Kampanye gagal: ${attributionError.message}`);
     }
     // Kata Kunci Berhenti: dicek juga saat pesan duplikat, agar job yang diulang tetap menyelesaikannya.
+    let isStopKeyword = false;
     if (message.type === "text") {
-      const { error: stopError } = await db.schema("pesan").rpc("apply_stop_keyword", { p_wamid: message.wamid });
+      const { data: stop, error: stopError } = await db.schema("pesan").rpc("apply_stop_keyword", { p_wamid: message.wamid });
       if (stopError) throw new Error(`Kata Kunci Berhenti gagal diproses: ${stopError.message}`);
+      isStopKeyword = (stop as { status?: string } | null)?.status === "opted_out";
+    }
+    // Balasan AI Otomatis (Fase 12): dijadwalkan dengan debounce bila Percakapan Mode AI dan fitur menyala.
+    if (!isStopKeyword && ingest?.conversation_id) {
+      const { error: aiError } = await db.schema("pesan").rpc("schedule_ai_reply", { p_conversation_id: ingest.conversation_id, p_now: clock.now().toISOString() });
+      if (aiError) throw new Error(`Balasan AI gagal dijadwalkan: ${aiError.message}`);
     }
   }
   if (skipped.length === parsed.messages.length) return finish("ignored", skipped.join("; "));

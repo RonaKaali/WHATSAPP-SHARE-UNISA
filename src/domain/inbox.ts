@@ -46,10 +46,10 @@ export function windowRemainingText(closesAt: string, now: Date, lang: Lang = "i
 }
 
 /**
- * Balasan AI otomatis baru ada di Fase 12. Sampai itu, Percakapan Mode AI yang belum dibalas juga masuk
- * antrian "Menunggu staf" agar tidak ada pesan yang terlewat.
+ * Saat Balasan AI Otomatis menyala, Percakapan Mode AI yang belum dibalas AI selama ini tetap muncul di
+ * "Menunggu staf" (mis. job runner berhenti), agar tidak ada pesan yang terlewat.
  */
-export const AI_AUTOREPLY_ENABLED = false;
+export const AI_STUCK_MINUTES = 5;
 
 export type InboxTab = "menunggu" | "saya" | "semua";
 
