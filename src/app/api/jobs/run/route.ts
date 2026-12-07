@@ -13,6 +13,7 @@ export async function POST(request: Request) {
   if (!isAuthorizedRunner(request.headers.get("authorization"), process.env.JOB_RUNNER_SECRET)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
-  const summary = await runJobs({ db: createAdminClient(), clock: systemClock, handlers: JOB_HANDLERS });
+  // Hanya jenis job yang dikenal aplikasi; job lain (mis. job uji di database bersama) dibiarkan.
+  const summary = await runJobs({ db: createAdminClient(), clock: systemClock, handlers: JOB_HANDLERS, types: Object.keys(JOB_HANDLERS) });
   return Response.json(summary);
 }
