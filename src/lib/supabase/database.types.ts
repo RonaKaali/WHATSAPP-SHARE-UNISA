@@ -903,6 +903,7 @@ export type Database = {
           confidence_threshold: number
           daily_recipient_warning: number
           debounce_seconds: number
+          webhook_alert_hours: number
           id: boolean
           model: string
           registration_url: string | null
@@ -918,6 +919,7 @@ export type Database = {
           confidence_threshold?: number
           daily_recipient_warning?: number
           debounce_seconds?: number
+          webhook_alert_hours?: number
           id?: boolean
           model?: string
           registration_url?: string | null
@@ -933,6 +935,7 @@ export type Database = {
           confidence_threshold?: number
           daily_recipient_warning?: number
           debounce_seconds?: number
+          webhook_alert_hours?: number
           id?: boolean
           model?: string
           registration_url?: string | null
@@ -1156,6 +1159,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      dashboard_admin: {
+        Args: { p_from: string; p_month_start: string; p_stuck_before: string }
+        Returns: Json
+      }
+      integration_health: { Args: never; Returns: Json }
+      list_webhook_events: {
+        Args: { p_before?: number | null; p_limit?: number; p_status?: string | null }
+        Returns: { error: string | null; event_type: string; id: number; processed_at: string | null; received_at: string; status: string }[]
+      }
+      reprocess_webhook_event: { Args: { p_id: number }; Returns: boolean }
       take_send_tokens: {
         Args: { p_account_id: string; p_now: string; p_rate_per_minute: number; p_wanted: number }
         Returns: Json

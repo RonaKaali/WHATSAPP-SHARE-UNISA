@@ -4,7 +4,10 @@ import { Check, Megaphone, Plus } from "lucide-react";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { getDashboardStats } from "@/server/dashboard/queries";
 import { systemClock } from "@/server/adapters/clock";
-import { greeting, percentShares, rankByCount } from "@/domain/dashboard";
+import { asPeriod, greeting, healthAlerts, percentShares, rankByCount } from "@/domain/dashboard";
+import { getAdminOverview, getIntegrationHealth, getStaffQueue } from "@/server/dashboard/monitoring";
+import { HealthAlerts } from "@/components/health-alerts";
+import { AdminOperations, StaffQueue } from "./operations";
 import { CONSENT_LABEL, CONTACT_TYPE_LABEL, formatPhone, type ConsentStatus } from "@/domain/contacts";
 import { ConsentBadge } from "@/components/consent-badge";
 import { Panel } from "@/components/page-header";
@@ -37,13 +40,30 @@ function StatTile({ href, label, value, note, share, bar }: { href: string; labe
 
 const share = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ periode?: string }> }) {
   const t = await getT();
   const fmt = await getFormat();
   const number = fmt.number;
   const user = await getCurrentUser();
   const stats = await getDashboardStats();
   const now = systemClock.now();
+  const period = asPeriod((await searchParams).periode);
+  const isAdmin = user.role === "admin";
+  const [overview, health, queue] = await Promise.all([
+    isAdmin ? getAdminOverview(period, now) : null,
+    isAdmin ? getIntegrationHealth() : null,
+    isAdmin ? null : getStaffQueue(user.id, now),
+  ]);
+  const alerts = health
+    ? healthAlerts({
+        now,
+        lastHeartbeatAt: health.lastHeartbeatAt,
+        lastWebhookAt: health.lastWebhookAt,
+        alertHours: health.webhookAlertHours,
+        hasWhatsappAccount: health.whatsappAccounts > 0,
+        eventsFailed24h: health.eventsFailed24h,
+      })
+    : [];
   const firstName = user.name.split(/\s+/)[0] ?? user.name;
 
   const consentShares = percentShares(CONSENT_ORDER.map((s) => stats.byConsent[s]));
@@ -52,7 +72,9 @@ export default async function DashboardPage() {
     { done: stats.programs.length > 0, label: t("Daftar Program Studi"), detail: t("{n} Program Studi aktif", { n: number(stats.programs.length) }), href: "/knowledge" },
     { done: stats.total > 0, label: t("Kontak pertama"), detail: stats.total > 0 ? t("{n} Kontak tersimpan", { n: number(stats.total) }) : t("Tambahkan Calon Mahasiswa atau Mahasiswa Baru"), href: "/contacts/new" },
     { done: stats.labelCount > 0, label: t("Label untuk mengelompokkan Kontak"), detail: stats.labelCount > 0 ? t("{n} label", { n: number(stats.labelCount) }) : t("Misalnya asal acara atau sekolah"), href: "/labels" },
-    { done: false, label: t("Hubungkan nomor WhatsApp resmi"), detail: t("Tersedia setelah koneksi Kirimdev dibuat"), href: null },
+    health && health.whatsappAccounts > 0
+      ? { done: true, label: t("Hubungkan nomor WhatsApp resmi"), detail: t("{n} nomor terhubung", { n: number(health.whatsappAccounts) }), href: "/settings/integrations" }
+      : { done: false, label: t("Hubungkan nomor WhatsApp resmi"), detail: t("Tersedia setelah koneksi Kirimdev dibuat"), href: null },
     { done: false, label: t("Template pesan & Kampanye pertama"), detail: t("Tersedia setelah WhatsApp terhubung"), href: null },
   ];
   const doneCount = steps.filter((s) => s.done).length;
@@ -85,6 +107,10 @@ export default async function DashboardPage() {
           ) : null}
         </div>
       </section>
+
+      {isAdmin ? <HealthAlerts alerts={alerts} linkToIntegrations /> : null}
+      {overview ? <AdminOperations overview={overview} period={period} /> : null}
+      {queue ? <StaffQueue waiting={queue.waiting} mine={queue.mine} /> : null}
 
       <div className="grid grid-cols-4 gap-4 max-[1180px]:grid-cols-2 max-[560px]:gap-3">
         <StatTile

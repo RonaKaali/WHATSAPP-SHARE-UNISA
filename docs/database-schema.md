@@ -3,7 +3,7 @@
 Sumber kebenaran skema adalah berkas migrasi di `supabase/migrations/` (diterapkan berurutan).
 Dokumen ini merangkumnya. Istilah mengikuti [GLOSSARY.md](../GLOSSARY.md).
 
-Status: sampai **Fase 12** (migrasi `0001`–`0026`).
+Status: sampai **Fase 13** (migrasi `0001`–`0027`).
 
 ## Schema per bidang
 
@@ -264,6 +264,8 @@ Aturan ini dijaga trigger/constraint, jadi berlaku walau tampilan aplikasi diaka
 | `kampanye.begin_scheduled_campaign`, `claim_recipients`, `record_recipient_sent`, `record_recipient_failed`, `release_recipients`, `pause_campaign_system`, `finish_campaign_if_done` | Fase 10: langkah runner pengiriman | Hanya `service_role` |
 | `sistem.take_send_tokens(account, wanted, rate, now)` | Fase 10: ambil token laju → `{granted, wait_seconds}` | Hanya `service_role` |
 | `pesan.link_provider_message(provider_id, wamid)`, `pesan.attribute_reply(conversation_id, at)` | Fase 10: event `message.sent`; Atribusi Kampanye | Hanya `service_role` |
+| `sistem.dashboard_admin(from, month_start, stuck_before)` | Fase 13: angka Dashboard Admin dalam satu panggilan (Kampanye aktif, terkirim/gagal per periode, tingkat balasan 8 Kampanye terakhir, Minat Mendaftar, menunggu staf, biaya AI bulan berjalan) | Admin (SECURITY DEFINER, cek `is_admin`) |
+| `sistem.integration_health()`, `sistem.list_webhook_events(status, before, limit)`, `sistem.reprocess_webhook_event(id)` | Fase 13: status integrasi (webhook terakhir, event gagal 24 jam, heartbeat runner, ambang `ai_settings.webhook_alert_hours`), log event tanpa payload, proses ulang event Gagal/Diabaikan (job `process_webhook_event`, dedupe `reprocess_webhook_event:<id>`) | Admin |
 | `pesan.schedule_ai_reply(conversation_id, now)` | Fase 12: jadwalkan/geser job `ai_reply` (debounce `debounce_seconds`, `dedupe_key` satu job aktif per Percakapan) bila balasan otomatis menyala, Mode AI, belum dipegang staf, dan ada pesan belum dibalas | Hanya `service_role` |
 | `pesan.apply_ai_outcome(conversation_id, cutoff, action, text, reason, kind, now)` | Fase 12: simpan hasil giliran AI secara atomik (cek ulang Mode AI dan Jendela Layanan; tertutup → Pengalihan ke Staf). `reply` → pesan `ai` `pending` + Idempotency-Key; `handover` → Mode AI mati, alasan, satu pemberitahuan; `opt_out` → Berhenti Berlangganan + konfirmasi. Mengembalikan `next_unanswered` bila ada pesan Kontak setelah `cutoff` | Hanya `service_role` |
 | `private.is_admin()`, `private.is_active_user()` | Dipakai policy RLS | Skema `private` tidak diekspos API |

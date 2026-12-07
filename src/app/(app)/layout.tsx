@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BookUser, Bot, CalendarDays, FileText, GraduationCap, LayoutGrid, LogOut, Megaphone, MessagesSquare, Search, Tag, UsersRound } from "lucide-react";
+import { Activity, BookUser, Bot, CalendarDays, FileText, GraduationCap, LayoutGrid, LogOut, Megaphone, MessagesSquare, Search, Tag, UsersRound } from "lucide-react";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { SidebarNav, type NavItem } from "@/components/sidebar";
 import { SidebarToggle, ThemeToggle } from "@/components/preference-toggles";
@@ -48,6 +48,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     { href: "/templates", label: t("Template"), icon: <FileText aria-hidden="true" /> },
     { href: "/labels", label: t("Label"), icon: <Tag aria-hidden="true" /> },
     { href: "/admin/users", label: t("Pengguna"), icon: <UsersRound aria-hidden="true" /> },
+    { href: "/settings/integrations", label: t("Integrasi"), icon: <Activity aria-hidden="true" /> },
   ];
 
   return (

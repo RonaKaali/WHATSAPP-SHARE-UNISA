@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { Clock } from "@/server/adapters/clock";
 import type { CreateTemplateResult, KirimdevClient, KirimdevFailure, ListTemplatesResult, NewTemplate, OutgoingMessage, RemoteTemplate, SendResult } from "@/server/adapters/kirimdev";
-import type { ChatMessage, CompletionResult, OpenRouterClient } from "@/server/adapters/openrouter";
+import type { ChatMessage, CompletionResult, KeyCheckResult, OpenRouterClient } from "@/server/adapters/openrouter";
 
 /** Jam palsu: waktu hanya bergerak bila test memajukannya. */
 export class FakeClock implements Clock {
@@ -73,6 +73,11 @@ export class FakeOpenRouter implements OpenRouterClient {
   willReturn(...results: CompletionResult[]): this {
     this.scripted.push(...results);
     return this;
+  }
+
+  keyCheck: KeyCheckResult = { ok: true, usage: 0, limitRemaining: null };
+  async checkKey(): Promise<KeyCheckResult> {
+    return this.keyCheck;
   }
 
   async complete(input: { model: string; messages: readonly ChatMessage[] }): Promise<CompletionResult> {

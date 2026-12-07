@@ -4,7 +4,59 @@ Daftar hal yang harus disediakan atasan/UNISA, dan apa yang dilakukan tim setela
 Centang saat sudah diterima atau dipasang. **Nilai rahasia (API key, secret, password) tidak ditulis di
 file ini, tidak dikirim lewat chat, dan tidak di-commit ke Git.**
 
-Terakhir diperbarui: 2 Desember 2026 (akun Kirimdev dibuat; email utama aplikasi; pengguna dibuat tanpa undangan).
+Terakhir diperbarui: 7 Desember 2026 (Kirimdev tersambung ke aplikasi; nomor WhatsApp UNISA terhubung; pesan
+masuk sudah tampil di Inbox; balasan masih ditolak Meta dengan error 131031).
+
+## Ringkasan: yang masih dibutuhkan sekarang (7 Desember 2026)
+
+| # | Yang dibutuhkan | Dari siapa | Kenapa penting |
+|---|---|---|---|
+| 1 | **Selesaikan pengaturan akun WhatsApp Bisnis di Meta** sampai error 131031 hilang (lihat bagian "Error 131031" di bawah) | Atasan / pemegang akun Meta Business UNISA | Tanpa ini aplikasi **tidak bisa mengirim pesan apa pun**: balasan staf, Kampanye, dan balasan AI semuanya ditolak Meta. Kemungkinan besar juga yang membuat 7 Template tertahan. |
+| 2 | **Persetujuan 7 Template** oleh Meta (sudah diajukan 7 Desember) | Meta (otomatis), dicek atasan | Kampanye hanya bisa memakai Template yang disetujui. |
+| 3 | **Metode pembayaran di Meta Business Suite** | Atasan | Pesan Template (Kampanye) ditagih Meta. |
+| 4 | **Verifikasi bisnis Meta** (NIB/akta, situs resmi) | Atasan | Batas 250 penerima/hari naik ke 2.000+; sering juga membuka akun yang dibatasi. |
+| 5 | **API key OpenRouter** + saldo kredit, **model AI**, **batas biaya bulanan** | Atasan | Untuk Uji coba AI dan Balasan AI Otomatis (Fase 11–12). |
+| 6 | **Persetujuan isi Knowledge Base & 7 draf Template** (sudah disiapkan) | Atasan | Fakta biaya/jadwal PMB 2027/2028 belum diumumkan di situs resmi. |
+| 7 | **Akun Staf CS** (nama + email tim PMB/akademik) | Atasan | Staf membalas chat lewat Inbox. |
+| 8 | Konfirmasi **sumber Persetujuan (UU PDP)** dan **data Kontak awal** | Atasan | Syarat sebelum Kampanye Promosi. |
+| 9 | VPS + domain (Fase 14), SMTP untuk "Lupa password" | Atasan | Bisa menyusul. |
+
+### Error 131031 "Business Account locked" (ditemukan 7 Desember 2026)
+
+Uji pertama: pesan "halo" dari HP calon mahasiswa **berhasil masuk** ke Inbox, tetapi balasan staf **ditolak Meta**
+dengan kode **131031**. Aplikasi dan Kirimdev sudah benar; yang menolak adalah Meta. Arti kode ini: akun
+WhatsApp Business **dibatasi Meta** (pelanggaran kebijakan / pengaturan akun belum selesai), atau **PIN
+verifikasi dua langkah** nomor tidak cocok saat pendaftaran nomor. Di Kirimdev → Chats juga ada pesan otomatis
+dari "WhatsApp Business": **"Continue setting up your account"**, tanda pendaftaran di Meta belum selesai.
+
+Langkah perbaikan (oleh pemegang akun Meta Business UNISA):
+1. Buka pesan **"Continue setting up your account"** (Kirimdev → Chats) dan selesaikan langkahnya (nama
+   tampilan, data bisnis, metode pembayaran).
+2. **business.facebook.com → WhatsApp Manager**: cek akun dan nomor +62 896-1159-0030. Ada label
+   dibatasi/restricted? Nama tampilan sudah disetujui? Cek juga **Business Support Home** (Account Quality)
+   untuk pelanggaran.
+3. Bila tidak ada pelanggaran: kemungkinan PIN verifikasi dua langkah. Matikan verifikasi dua langkah nomor di
+   WhatsApp Manager, **daftarkan ulang nomor** (lewat Kirimdev: tombol **Sync Meta** / **Kelola** di kartu nomor,
+   atau minta **Dukungan Kirimdev** dengan menyebut error 131031 dan phone_number_id `1450780228127393`), lalu
+   nyalakan lagi verifikasi dua langkah.
+4. Bila dibatasi karena kebijakan: ajukan **verifikasi bisnis** atau banding di Business Support Home.
+5. Setelah beres: di Inbox, klik **Kirim ulang** pada pesan yang gagal (tidak akan terkirim dobel), lalu
+   menu **Template → Sinkron sekarang** untuk melihat status persetujuan Template.
+
+### Status pemasangan (7 Desember 2026)
+
+| Bagian | Status |
+|---|---|
+| Akun Kirimdev | Ada (`universitasbandungaisyiyah@gmail.com`) |
+| Nomor WhatsApp UNISA | **+62 896-1159-0030**, Cloud API (Embedded Signup), phone_number_id `1450780228127393`, terdaftar di aplikasi. Nomor ini tidak bisa lagi dipakai di aplikasi WhatsApp di HP; semua chat lewat Inbox. |
+| API key Kirimdev di Vercel | Terpasang dan bekerja (sinkron Template berhasil) |
+| Webhook Kirimdev | Aktif (message.received, message.status, message.sent), secret terpasang di Vercel, terbukti menerima pesan |
+| Job runner (cron Supabase tiap 10 detik) | Berjalan, dijawab 200 |
+| Sinkron Template tiap jam | Berjalan; 7 draf sudah diajukan ke Meta, status menunggu persetujuan |
+| Data demo Inbox | Sudah dihapus |
+| Pesan masuk → Inbox | **Berhasil** |
+| Balasan keluar | **Ditolak Meta (131031)** |
+| OpenRouter / Balasan AI | Belum (menunggu API key) |
 
 **Email utama aplikasi: `universitasbandungaisyiyah@gmail.com`.** Dipakai untuk akun Kirimdev (dibuat atasan,
 2 Desember 2026) dan sebagai akun Admin utama aplikasi. Akun Admin ini sudah dibuat tanpa password; password
@@ -16,15 +68,16 @@ diatur sendiri lewat menu Pengguna → **Atur password** (masuk dulu dengan akun
 ### Kirimdev & WhatsApp (dibutuhkan mulai Fase 5–7, 9–10)
 
 - [x] **Akun Kirimdev** dibuat atasan dengan email `universitasbandungaisyiyah@gmail.com` (2 Desember 2026).
-- [ ] Nomor WhatsApp UNISA **terhubung** di akun Kirimdev itu.
-- [ ] **API key Kirimdev** (format `kdv_live_…`). Rahasia.
-- [ ] **phone_number_id** nomor WhatsApp UNISA (angka dari Meta, terlihat di dashboard Kirimdev). Bukan rahasia.
-- [ ] **Nomor WhatsApp UNISA** yang dipakai (mis. nomor PMB).
+- [x] Nomor WhatsApp UNISA **terhubung** di akun Kirimdev itu (7 Desember 2026, Cloud API).
+- [x] **API key Kirimdev** dibuat dan dipasang di Vercel (5 Desember 2026).
+- [x] **phone_number_id**: `1450780228127393`.
+- [x] **Nomor WhatsApp UNISA**: +62 896-1159-0030.
+- [ ] **Akun WhatsApp Bisnis di Meta tidak dibatasi** (error 131031, lihat Ringkasan di atas).
 - [ ] **Verifikasi bisnis Meta** untuk UNISA. Tanpa ini, nomor baru dibatasi 250 penerima unik per 24 jam
       (naik ke 2.000 setelah verifikasi). Penting sebelum Kampanye besar.
 - [ ] **Metode pembayaran di Meta Business Suite**. Biaya pesan Template ditagih Meta, terpisah dari paket Kirimdev.
-- [ ] **Template WhatsApp** yang akan dipakai (isi pesan untuk promosi PMB, info Mahasiswa Baru), diajukan
-      dan disetujui Meta lewat Kirimdev.
+- [ ] **Template WhatsApp** disetujui Meta. 7 draf sudah diajukan otomatis lewat aplikasi (7 Desember 2026),
+      status menunggu persetujuan.
 
 ### AI (dibutuhkan mulai Fase 11–12)
 
@@ -49,23 +102,33 @@ diatur sendiri lewat menu Pengguna → **Atur password** (masuk dulu dengan akun
 
 ## B. Yang kita lakukan setelah menerima
 
-> **Data demo Inbox (dibuat 1 Desember 2026 untuk uji tampilan).** Ada 8 Percakapan demo dengan Kontak
-> berlabel **DEMO** dan nomor WhatsApp "Nomor Demo (bukan nomor asli)". **Wajib dihapus sebelum API key
-> Kirimdev dan phone_number_id asli dipasang**: bila tidak, sinkron Template gagal (nomor demo tidak dikenal
-> Kirimdev) dan draf Template bisa diajukan ke nomor demo. Minta Claude menjalankan penghapusan data demo
-> (`node demo-inbox.mjs hapus`), atau hapus Kontak berlabel DEMO lalu nomor demo lewat Supabase.
+> Data demo Inbox (1 Desember 2026) sudah dihapus pada 7 Desember 2026 sebelum nomor asli didaftarkan.
 
 Panduan lengkap: [`docs/setup-kirimdev.md`](setup-kirimdev.md).
 
 | Kapan | Langkah | Siapa |
 |---|---|---|
-| Setelah terima API key Kirimdev & phone_number_id | Daftarkan phone_number_id ke database (`whatsapp_accounts`) | Claude bisa langsung, cukup kirim phone_number_id |
-| | Buat `JOB_RUNNER_SECRET` (satu perintah di terminal) | Kamu |
-| | Buat langganan webhook Kirimdev dengan event `message.received`, `message.status`, **dan `message.sent`**; simpan `initial_secret` (hanya tampil sekali) | Kamu (perintah PowerShell sudah disiapkan) |
-| | Isi environment variable di Vercel, lalu Redeploy | Kamu |
-| | Jalankan `supabase/setup/job-runner-cron.sql` di Supabase SQL Editor | Kamu |
-| | Kirim pesan uji ke nomor UNISA, cek Inbox | Kamu + Claude |
-| Setelah terima API key OpenRouter | Isi `OPENROUTER_API_KEY` di Vercel, Redeploy | Kamu |
+| Kirimdev & WhatsApp | Daftarkan phone_number_id, `JOB_RUNNER_SECRET`, webhook, environment variable, cron | **Selesai 5–7 Desember 2026** |
+| | Kirim pesan uji ke nomor UNISA, cek Inbox | **Masuk berhasil; balasan menunggu perbaikan 131031** |
+| Setelah error 131031 beres | Klik Kirim ulang di Inbox; Template → Sinkron sekarang; uji Kirim Uji Kampanye ke nomor tim | Kamu + Claude |
+| Setelah terima API key OpenRouter | Langkah "OpenRouter" di bawah | Kamu + Claude |
+
+### OpenRouter (AI) — langkah lengkap setelah atasan memberi akses
+
+1. Atasan membuat akun di **openrouter.ai** (boleh pakai email utama), mengisi **kredit** (Credits → Add
+   credits), dan mengatur **batas pemakaian** per key (Keys → Create key → isi *Credit limit*).
+2. Buat API key (format `sk-or-…`). Rahasia: tempel langsung ke Vercel → Environment Variables (Production)
+   dengan nama `OPENROUTER_API_KEY`, lalu **Redeploy**. Jangan kirim ke chat.
+3. Pilih **model** (salin ID dari openrouter.ai/models, mis. model kelas "mini/flash" yang murah). Knowledge Base
+   sekitar ±6.000 token per panggilan, jadi model murah sangat menghemat biaya.
+4. Aplikasi → **Pengaturan AI**: isi Model (ganti nilai uji `uji/model-e2e` yang masih tersimpan), cek Link
+   Pendaftaran dan Gaya Bahasa. Biarkan **Balas otomatis** mati dulu.
+5. **Uji coba AI**: tanyakan 10–20 pertanyaan umum calon mahasiswa (biaya, jadwal, beasiswa, prodi). Bila AI sering
+   mengalihkan ke staf, berarti informasinya belum ada di Knowledge Base.
+6. Setelah puas dan error 131031 sudah beres: nyalakan **Balas otomatis dengan AI**, kirim pesan dari HP, tunggu
+   ±10 detik, cek balasan.
+7. Pantau biaya di Dashboard (kartu "Biaya AI bulan ini") dan di dashboard OpenRouter. Menu **Integrasi** punya tombol
+   **Uji API key** untuk OpenRouter dan Kirimdev. Matikan "Balas otomatis" kapan saja.
 
 ### Environment variable di Vercel (Settings → Environment Variables → Production)
 
@@ -75,9 +138,9 @@ Panduan lengkap: [`docs/setup-kirimdev.md`](setup-kirimdev.md).
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key Supabase | Sudah terpasang |
 | `SUPABASE_SECRET_KEY` | Secret key Supabase | Sudah terpasang |
 | `NEXT_PUBLIC_APP_URL` | `https://whatsapp-share-unisa.vercel.app` | Sudah terpasang |
-| `KIRIMDEV_API_KEY` | API key Kirimdev | **Menunggu atasan** |
-| `KIRIMDEV_WEBHOOK_SECRETS` | `initial_secret` dari langganan webhook | **Menunggu atasan** |
-| `JOB_RUNNER_SECRET` | Dibuat sendiri (langkah 1 panduan) | Bisa dibuat kapan saja |
+| `KIRIMDEV_API_KEY` | API key Kirimdev | Sudah terpasang (5 Desember 2026) |
+| `KIRIMDEV_WEBHOOK_SECRETS` | Secret webhook Kirimdev | Sudah terpasang (5 Desember 2026) |
+| `JOB_RUNNER_SECRET` | Dibuat sendiri, sama dengan di Supabase Vault | Sudah terpasang (5 Desember 2026) |
 | `OPENROUTER_API_KEY` | API key OpenRouter (Fase 11) | **Menunggu atasan** |
 
 ### Secret GitHub Actions (Settings → Secrets and variables → Actions)
@@ -292,13 +355,13 @@ Perlu dikonfirmasi atasan:
 | Fase | Bisa dikerjakan sekarang? | Butuh dari atasan untuk aktif |
 |---|---|---|
 | 1–4 | Selesai | — |
-| 5 Webhook & Inbox baca-saja | Selesai, belum aktif | Kirimdev (bagian A) |
-| 6 Sinkron Template | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | API key Kirimdev, phone_number_id, Template yang sudah disetujui Meta |
-| 7 Inbox Staf CS | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | API key Kirimdev, phone_number_id, Template disetujui, akun Staf CS |
+| 5 Webhook & Inbox baca-saja | **Aktif** (pesan masuk tampil di Inbox sejak 7 Desember 2026) | — |
+| 6 Sinkron Template | **Aktif** (7 draf diajukan ke Meta 7 Desember 2026) | Persetujuan Template oleh Meta |
+| 7 Inbox Staf CS | **Aktif sebagian**: pesan masuk tampil; balasan ditolak Meta (131031) | Perbaikan akun Meta, akun Staf CS |
 | 8 Penghapusan Data Kontak | **Ya, penuh** | — |
 | 9 Kampanye: Susun & Uji | **Selesai dibangun & teruji** (Kirim Uji aktif setelah Kirimdev) | Kirimdev, Template, nomor internal untuk Kirim Uji |
 | 10 Kampanye: Kirim & Pantau | **Selesai dibangun & teruji** (dengan Kirimdev tiruan), belum aktif | Kirimdev (+ event `message.sent`), Template, cron runner, verifikasi bisnis Meta, pembayaran Meta |
 | 11 Knowledge Base & Uji AI | **Selesai dibangun & teruji** (dengan OpenRouter tiruan); Knowledge Base bisa diisi sekarang | API key OpenRouter, model, isi Knowledge Base, Link Pendaftaran |
 | 12 Balasan AI Otomatis | **Selesai dibangun & teruji** (dengan OpenRouter & Kirimdev tiruan), belum aktif | API key OpenRouter, Kirimdev, cron runner; lalu nyalakan "Balas otomatis" |
-| 13 Dashboard & Pemantauan | Ya | — |
+| 13 Dashboard & Pemantauan | **Selesai** (Dashboard Admin/Staf CS, halaman Integrasi) | — (uji key OpenRouter aktif setelah key dipasang) |
 | 14 Produksi & VPS | Sebagian | VPS, domain |

@@ -84,3 +84,17 @@ describe("HttpOpenRouterClient", () => {
     expect(r2.ok).toBe(false);
   });
 });
+
+describe("uji API key (GET /key)", () => {
+  it("key diterima → pemakaian & sisa batas", async () => {
+    const { c, calls } = client([json({ data: { label: "sk-or-…", usage: 1.25, limit: 10, limit_remaining: 8.75 } })]);
+    expect(await c.checkKey()).toEqual({ ok: true, usage: 1.25, limitRemaining: 8.75 });
+    expect(calls[0]!.url).toBe("https://openrouter.ai/api/v1/key");
+    expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe("Bearer sk-or-uji");
+  });
+  it("key ditolak / tidak terhubung → pesan jelas", async () => {
+    expect(await client([json({ error: { message: "No auth" } }, 401)]).c.checkKey()).toEqual({ ok: false, status: 401, message: "API key OpenRouter ditolak." });
+    const down = client([() => Promise.reject(new Error("ECONNRESET"))]);
+    expect(await down.c.checkKey()).toEqual({ ok: false, status: null, message: "OpenRouter tidak bisa dihubungi." });
+  });
+});

@@ -1,4 +1,4 @@
-import type { ChatMessage, CompletionResult, OpenRouterClient } from "./openrouter";
+import type { ChatMessage, CompletionResult, KeyCheckResult, OpenRouterClient } from "./openrouter";
 
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 export const AI_TIMEOUT_MS = 20_000;
@@ -55,6 +55,21 @@ export class HttpOpenRouterClient implements OpenRouterClient {
       if (attempt < MAX_RETRIES) await this.sleep(Math.min(retryAfterMs ?? 1000 * 2 ** attempt, MAX_RETRY_WAIT_MS));
     }
     return last;
+  }
+
+  async checkKey(): Promise<KeyCheckResult> {
+    try {
+      const res = await this.fetchFn(`${this.baseUrl}/key`, {
+        headers: { Authorization: `Bearer ${this.apiKey}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+      const body: unknown = await res.json().catch(() => null);
+      if (!res.ok) return { ok: false, status: res.status, message: STATUS_MESSAGE[res.status] ?? `OpenRouter menjawab HTTP ${res.status}.` };
+      const data = isObj(body) && isObj(body.data) ? body.data : {};
+      return { ok: true, usage: num(data.usage), limitRemaining: num(data.limit_remaining) };
+    } catch {
+      return { ok: false, status: null, message: "OpenRouter tidak bisa dihubungi." };
+    }
   }
 
   private async once(input: { model: string; messages: readonly ChatMessage[]; timeoutMs: number }): Promise<{ result: CompletionResult; retryAfterMs?: number }> {

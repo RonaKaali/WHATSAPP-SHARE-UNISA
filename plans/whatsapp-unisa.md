@@ -346,12 +346,14 @@ _Selesai dibangun dan teruji (migrasi 0026; 3 test unit baru, 14 test database e
 
 ### Acceptance criteria
 
-- [ ] Admin: Kampanye aktif, terkirim & gagal per periode, tingkat balasan per Kampanye, jumlah Minat Mendaftar, Percakapan menunggu staf, biaya AI bulan berjalan (WIB)
-- [ ] Angka dashboard teruji terhadap data contoh
-- [ ] Staf CS: antrian menunggu & Percakapan miliknya, tanpa biaya dan statistik Kampanye
-- [ ] Integrasi: uji API key Kirimdev & OpenRouter, waktu webhook terakhir, event gagal 24 jam, heartbeat runner terakhir
-- [ ] Peringatan bila tidak ada webhook dalam ambang waktu yang diatur, atau runner tidak berjalan > 2 menit
-- [ ] Log event webhook bisa difilter per status; event gagal bisa diproses ulang
+_Selesai dibangun dan teruji (migrasi 0027; test unit periode WIB, tingkat balasan, peringatan, uji key OpenRouter; 6 test database dengan data contoh). Halaman: `/dashboard` (Admin & Staf CS) dan `/settings/integrations` (menu Integrasi, Admin)._
+
+- [x] Admin: Kampanye aktif, terkirim & gagal per periode, tingkat balasan per Kampanye, jumlah Minat Mendaftar, Percakapan menunggu staf, biaya AI bulan berjalan (WIB)
+- [x] Angka dashboard teruji terhadap data contoh
+- [x] Staf CS: antrian menunggu & Percakapan miliknya, tanpa biaya dan statistik Kampanye
+- [x] Integrasi: uji API key Kirimdev & OpenRouter, waktu webhook terakhir, event gagal 24 jam, heartbeat runner terakhir
+- [x] Peringatan bila tidak ada webhook dalam ambang waktu yang diatur, atau runner tidak berjalan > 2 menit
+- [x] Log event webhook bisa difilter per status; event gagal bisa diproses ulang
 
 ---
 
