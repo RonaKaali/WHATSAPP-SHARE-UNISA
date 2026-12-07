@@ -163,11 +163,11 @@ Panduan lengkap: [`docs/setup-kirimdev.md`](setup-kirimdev.md).
   pengaturan. Test sekarang dicek tidak meninggalkan data, dan test yang menonaktifkan semua Admin lain
   dilewati selama masih memakai database produksi. Akun lain yang dulu terlihat di menu Pengguna adalah akun
   uji sementara (`@test.unisa-wa-hub.invalid`), bukan akun nyata.
-- **Test memakai database produksi.** Project Supabase test dan produksi saat ini sama. Test hanya menghapus
-  datanya sendiri, jadi data asli aman, tetapi `audit_log` produksi berisi ±670 catatan dari akun uji.
-  Usul: buat **project Supabase kedua khusus test** (paket gratis Supabase mengizinkan 2 project), pindahkan
-  secret GitHub `SUPABASE_TEST_*` dan `.env.test.local` ke project itu, lalu bersihkan catatan uji dari
-  produksi. Perlu izin atasan bila organisasi Supabase memakai paket berbayar.
+- **Test memakai database produksi (diputuskan tetap begitu, 7 Desember 2026).** Tidak ada project Supabase
+  kedua. Test hanya membuat dan menghapus datanya sendiri (nomor palsu +62811…, akun `@test.unisa-wa-hub.invalid`),
+  dan selama test berjalan job runner produksi **dijeda otomatis** (paling lama 20 menit, lalu jalan lagi sendiri),
+  jadi pesan masuk bisa tertunda beberapa menit saat CI berjalan. Bila nanti ingin dibersihkan total, minta Claude
+  menghapus sisa catatan audit dari akun uji.
 - **Perlindungan password bocor** (Supabase Auth → Password security) masih mati. Nyalakan bila paket
   Supabase mendukung.
 
