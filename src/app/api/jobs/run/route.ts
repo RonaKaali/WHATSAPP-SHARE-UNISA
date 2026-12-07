@@ -13,7 +13,14 @@ export async function POST(request: Request) {
   if (!isAuthorizedRunner(request.headers.get("authorization"), process.env.JOB_RUNNER_SECRET)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
+  const db = createAdminClient();
+  // Setup test database menjeda runner produksi sementara (lihat migrasi 0028).
+  const isPaused = async () => {
+    const { data } = await db.schema("sistem").from("ai_settings").select("runner_paused_until").maybeSingle();
+    return Boolean(data?.runner_paused_until && new Date(data.runner_paused_until) > systemClock.now());
+  };
+  if (await isPaused()) return Response.json({ paused: true });
   // Hanya jenis job yang dikenal aplikasi; job lain (mis. job uji di database bersama) dibiarkan.
-  const summary = await runJobs({ db: createAdminClient(), clock: systemClock, handlers: JOB_HANDLERS, types: Object.keys(JOB_HANDLERS) });
+  const summary = await runJobs({ db, clock: systemClock, handlers: JOB_HANDLERS, types: Object.keys(JOB_HANDLERS), shouldPause: isPaused });
   return Response.json(summary);
 }

@@ -904,6 +904,7 @@ export type Database = {
           daily_recipient_warning: number
           debounce_seconds: number
           webhook_alert_hours: number
+          runner_paused_until: string | null
           id: boolean
           model: string
           registration_url: string | null
@@ -920,6 +921,7 @@ export type Database = {
           daily_recipient_warning?: number
           debounce_seconds?: number
           webhook_alert_hours?: number
+          runner_paused_until?: string | null
           id?: boolean
           model?: string
           registration_url?: string | null
@@ -936,6 +938,7 @@ export type Database = {
           daily_recipient_warning?: number
           debounce_seconds?: number
           webhook_alert_hours?: number
+          runner_paused_until?: string | null
           id?: boolean
           model?: string
           registration_url?: string | null

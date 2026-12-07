@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, it } from "vitest";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { runJobs } from "@/server/jobs/runner";
+import { systemClock } from "@/server/adapters/clock";
+import type { SystemDb } from "@/server/system-db";
 import { adminClient, anonClient, createTestUser, deleteTestUsers, hasTestDb, signedInClient, testPhone, type TestUser } from "@/test/db";
 
 /** Tabel & fungsi Fase 5 lewat service role (seperti webhook dan job runner) dan lewat RLS pengguna. */
@@ -112,6 +115,22 @@ describe.skipIf(!hasTestDb)("Inbox: akun WhatsApp, Percakapan, pesan, webhook, d
   });
 
   describe("claim_jobs", () => {
+    it("runner yang dijeda (selama test database) tidak mengambil job apa pun", async () => {
+      const { data } = await adminClient().schema("sistem").from("jobs").insert({ type: JOB_TYPE, payload: { pause: true } }).select("id").single();
+      const summary = await runJobs({
+        db: adminClient() as unknown as SystemDb,
+        clock: systemClock,
+        handlers: { [JOB_TYPE]: async () => undefined },
+        types: [JOB_TYPE],
+        shouldPause: async () => true,
+      });
+      assert.equal(summary.stoppedBy, "paused");
+      assert.equal(summary.done, 0);
+      const { data: job } = await adminClient().schema("sistem").from("jobs").select("status").eq("id", data!.id).single();
+      assert.equal(job!.status, "pending");
+      await adminClient().schema("sistem").from("jobs").delete().eq("id", data!.id);
+    });
+
     it("dua runner bersamaan tidak pernah mengambil job yang sama", async () => {
       const rows = Array.from({ length: 12 }, (_, i) => ({ type: JOB_TYPE, payload: { i } }));
       assert.equal((await adminClient().schema("sistem").from("jobs").insert(rows)).error, null);

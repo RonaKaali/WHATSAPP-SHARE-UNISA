@@ -22,7 +22,7 @@ export class RetryLater extends Error {
   }
 }
 
-export type RunSummary = { done: number; retried: number; failed: number; released: number; continued: number; stoppedBy: "empty" | "deadline" };
+export type RunSummary = { done: number; retried: number; failed: number; released: number; continued: number; stoppedBy: "empty" | "deadline" | "paused" };
 
 /** Batas kerja per pemicuan (ADR 0003): di bawah batas fungsi Vercel 60 detik. */
 export const RUNNER_BUDGET_MS = 50_000;
@@ -43,8 +43,10 @@ export async function runJobs(deps: {
   clock: Clock;
   handlers: Record<string, JobHandler>;
   budgetMs?: number;
-  /** Hanya untuk test: batasi ke tipe job tertentu. */
+  /** Batasi ke tipe job tertentu (produksi: tipe yang dikenal; test: tipe uji). */
   types?: string[];
+  /** Dicek sebelum setiap pengambilan job; true → berhenti (runner produksi dijeda selama test database). */
+  shouldPause?: () => Promise<boolean>;
 }): Promise<RunSummary> {
   const { db, clock, handlers } = deps;
   const budget = deps.budgetMs ?? RUNNER_BUDGET_MS;
@@ -58,6 +60,10 @@ export async function runJobs(deps: {
     while (true) {
       if (outOfTime()) {
         summary.stoppedBy = "deadline";
+        break;
+      }
+      if (deps.shouldPause && (await deps.shouldPause())) {
+        summary.stoppedBy = "paused";
         break;
       }
       const { data: jobs, error } = await db.schema("sistem").rpc("claim_jobs", {

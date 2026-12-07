@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/server/auth/current-user";
+import { createClient } from "@/lib/supabase/server";
+import { Notice } from "@/components/notice";
 import { systemClock } from "@/server/adapters/clock";
 import { asWebhookStatus, getIntegrationHealth, listWebhookEvents, WEBHOOK_PAGE_SIZE, WEBHOOK_STATUSES, type WebhookStatus } from "@/server/dashboard/monitoring";
 import { healthAlerts, RUNNER_STALE_MINUTES } from "@/domain/dashboard";
@@ -41,7 +43,13 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   const status = asWebhookStatus(sp.status);
   const before = sp.sebelum && /^\d+$/.test(sp.sebelum) ? Number(sp.sebelum) : null;
   const now = systemClock.now();
-  const [health, events] = await Promise.all([getIntegrationHealth(), listWebhookEvents(status, before)]);
+  const supabase = await createClient();
+  const [health, events, pause] = await Promise.all([
+    getIntegrationHealth(),
+    listWebhookEvents(status, before),
+    supabase.schema("sistem").from("ai_settings").select("runner_paused_until").maybeSingle(),
+  ]);
+  const pausedUntil = pause.data?.runner_paused_until && new Date(pause.data.runner_paused_until) > now ? pause.data.runner_paused_until : null;
   const alerts = healthAlerts({
     now,
     lastHeartbeatAt: health.lastHeartbeatAt,
@@ -61,6 +69,9 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader title={t("Integrasi")} description={t("Status koneksi Kirimdev, OpenRouter, webhook, dan job runner.")} />
+      {pausedUntil ? (
+        <Notice tone="warning">{t("Job runner sedang dijeda selama test otomatis berjalan, paling lama sampai {jam}. Setelah itu berjalan lagi sendiri.", { jam: fmt.date(pausedUntil, "time") })}</Notice>
+      ) : null}
       <HealthAlerts alerts={alerts} />
 
       <div className="grid grid-cols-2 gap-4 max-[1000px]:grid-cols-1">

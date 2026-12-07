@@ -440,6 +440,7 @@ export const EN: Record<string, string> = {
   "Job runner": "Job runner",
   "Job runner belum pernah berjalan. Pesan masuk, balasan, dan Kampanye tidak diproses sampai cron Supabase aktif.": "The job runner has never run. Incoming messages, replies, and Campaigns are not processed until the Supabase cron is active.",
   "Job runner berhenti sejak {n} menit lalu. Pesan masuk, balasan, dan Kampanye tertahan.": "The job runner stopped {n} minutes ago. Incoming messages, replies, and Campaigns are on hold.",
+  "Job runner sedang dijeda selama test otomatis berjalan, paling lama sampai {jam}. Setelah itu berjalan lagi sendiri.": "The job runner is paused while automated tests run, at most until {jam}. It resumes on its own afterwards.",
   "Judul": "Title",
   "Jumlah penerima gagal dihitung. Coba lagi.": "The number of recipients could not be counted. Try again.",
   "Kampanye": "Campaigns",
