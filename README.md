@@ -6,6 +6,7 @@ Promosi kampus kepada Calon Mahasiswa dan informasi kepada Mahasiswa Baru Univer
 - Rencana fase: [`plans/whatsapp-unisa.md`](plans/whatsapp-unisa.md)
 - Istilah: [`GLOSSARY.md`](GLOSSARY.md) · Keputusan arsitektur: [`docs/adr/`](docs/adr/)
 - Prototype UI: [`design/prototype/dashboard.html`](design/prototype/dashboard.html)
+- **Anggota tim baru: mulai dari [`docs/panduan-tim.md`](docs/panduan-tim.md)** (akses, setup laptop, aturan penting, sisa pekerjaan).
 
 ## Stack
 
@@ -21,8 +22,8 @@ Next.js 16 (App Router, `src/proxy.ts`) · React 19 · Tailwind CSS 4 · shadcn/
 ## Test
 
 - `pnpm test` menjalankan test unit dan test database.
-- Test database memakai **project Supabase khusus test** (bukan produksi). Isi `.env.test.local` (lihat `.env.example`), jalankan `pnpm db:migrate:test`, lalu `pnpm test`. Tanpa file itu, test database dilewati dengan peringatan; di CI test database wajib jalan.
-- **Catatan (Desember 2026):** saat ini test masih memakai project yang sama dengan produksi. Test hanya menghapus datanya sendiri, tetapi meninggalkan jejak di `audit_log`. Rencana: project Supabase test terpisah (lihat `docs/kebutuhan-dari-atasan.md`).
+- Test database memakai **project Supabase yang sama dengan produksi** (keputusan 7 Desember 2026). Isi `.env.test.local` (lihat `.env.example`), lalu `pnpm test`. Tanpa file itu, test database dilewati dengan peringatan; di CI test database wajib jalan.
+- Test hanya membuat dan menghapus datanya sendiri. Selama test database berjalan, job runner produksi **dijeda otomatis** (`sistem.ai_settings.runner_paused_until`, maksimal 20 menit) agar tidak mengambil job buatan test.
 - User test memakai domain email `@test.unisa-wa-hub.invalid` dan dihapus otomatis setelah test.
 - `pnpm typecheck` dan `pnpm lint` harus bersih sebelum commit.
 
