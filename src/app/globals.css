@@ -22,8 +22,8 @@
   --u-control-border: #d3e9dd;
   --u-accent: #005f3d; /* --tpl-purple-text */
   --u-subtle: rgba(0, 143, 90, 0.09); /* --tpl-purple-subtle */
-  --u-gold-soft: #f8f1dc;
-  --u-gold-text: #7a5f0f;
+  --u-gold-soft: #aea99a;
+  --u-gold-text: #55430b;
   --u-danger: #d42e4b; /* #FE5C73 template, versi teks yang terbaca di atas putih */
   --u-danger-soft: #fff0f2;
   --u-chat: #efe7de;
@@ -31,7 +31,7 @@
   --u-card-hover-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.12);
   --u-page-glow:
     radial-gradient(600px 300px at 90% 10%, rgba(0, 143, 90, 0.03), transparent 70%),
-    radial-gradient(500px 250px at 10% 100%, rgba(214, 179, 66, 0.03), transparent 70%);
+    radial-gradient(500px 250px at 10% 100%, rgba(150, 125, 46, 0.03), transparent 70%);
   color-scheme: light;
 }
 
@@ -45,8 +45,8 @@
   --u-control-border: #285744;
   --u-accent: #d7e83f;
   --u-subtle: rgba(0, 143, 90, 0.22);
-  --u-gold-soft: rgba(214, 179, 66, 0.16);
-  --u-gold-text: #d6b342;
+  --u-gold-soft: rgba(150, 125, 46, 0.16);
+  --u-gold-text: #967d2e;
   --u-danger: #fe5c73;
   --u-danger-soft: rgba(254, 92, 115, 0.14);
   --u-chat: #0a1a14;
@@ -54,7 +54,7 @@
   --u-card-hover-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.5);
   --u-page-glow:
     radial-gradient(600px 300px at 90% 10%, rgba(0, 143, 90, 0.14), transparent 70%),
-    radial-gradient(500px 250px at 10% 100%, rgba(214, 179, 66, 0.08), transparent 70%);
+    radial-gradient(500px 250px at 10% 100%, rgba(150, 125, 46, 0.08), transparent 70%);
   color-scheme: dark;
 }
 
@@ -66,7 +66,7 @@
   --color-unisa-forest-2: #0f261d;
   --color-unisa-abyss: #050e0b;
   --color-unisa-lime: #d7e83f;
-  --color-unisa-gold: #d6b342;
+  --color-unisa-gold: #967d2e;
   --color-unisa-pink: #fe5c73; /* --tpl-danger, untuk teks di atas latar gelap */
   --color-unisa-danger-solid: #c8304a; /* latar merah dengan teks putih */
   --color-unisa-nav: #9cb8aa;
@@ -162,7 +162,7 @@
   --ring: #008f5a;
   --chart-1: #008f5a;
   --chart-2: #d7e83f;
-  --chart-3: #d6b342;
+  --chart-3: #967d2e;
   --chart-4: #005f3d;
   --chart-5: #173b2e;
   --radius: 0.5rem;
