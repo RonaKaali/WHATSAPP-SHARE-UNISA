@@ -23,9 +23,9 @@ function initials(name: string): string {
 const HERO_BARS = [
   "h-[18px] bg-[linear-gradient(180deg,#008F5A_0%,#173B2E_100%)] [animation-delay:0s]",
   "h-[18px] bg-[linear-gradient(180deg,#D7E83F,#008F5A)] [animation-delay:0.2s]",
-  "h-[24px] bg-[linear-gradient(180deg,#D6B342,#005F3D)] [animation-delay:0.35s]",
+  "h-[24px] bg-[linear-gradient(180deg,#967d2e,#005F3D)] [animation-delay:0.35s]",
   "h-[21px] bg-[linear-gradient(180deg,#34D399,#008F5A)] [animation-delay:0.4s]",
-  "h-[26px] bg-[linear-gradient(180deg,#D7E83F,#D6B342)] [animation-delay:0.25s]",
+  "h-[26px] bg-[linear-gradient(180deg,#D7E83F,#967d2e)] [animation-delay:0.25s]",
   "h-[17px] bg-[linear-gradient(180deg,#008F5A,#005F3D)] [animation-delay:0.5s]",
 ];
 
