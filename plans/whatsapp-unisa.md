@@ -368,9 +368,9 @@ Aplikasi siap produksi di Vercel dengan Supabase produksi, langganan webhook Kir
 ### Acceptance criteria
 
 - [ ] Environment variables produksi diatur di Vercel; `.env.example` lengkap; tidak ada secret di repo
-- [ ] `GET /api/health` memeriksa koneksi database dan heartbeat runner
-- [ ] Batas ukuran body endpoint webhook diterapkan
-- [ ] Konfigurasi PM2 (proses web `next start` + proses pemicu runner) dan contoh konfigurasi Nginx + Certbot tersedia di repo
-- [ ] Panduan pindah ke VPS memuat langkah mematikan Supabase Cron agar runner tidak dipicu dua sumber
-- [ ] README: setup lokal tanpa Docker, project Supabase test, migrasi, membuat langganan webhook Kirimdev, deploy Vercel, deploy VPS
+- [x] `GET /api/health` memeriksa koneksi database dan heartbeat runner
+- [x] Batas ukuran body endpoint webhook diterapkan
+- [x] Konfigurasi PM2 (proses web `next start` + proses pemicu runner) dan contoh konfigurasi Nginx + Certbot tersedia di repo
+- [x] Panduan pindah ke VPS memuat langkah mematikan Supabase Cron agar runner tidak dipicu dua sumber
+- [x] README: setup lokal tanpa Docker, project Supabase test, migrasi, membuat langganan webhook Kirimdev, deploy Vercel, deploy VPS
 - [ ] Uji asap di produksi: login, Kirim Uji ke nomor internal, balasan diterima dan dibalas AI, Pengalihan ke Staf muncul di inbox

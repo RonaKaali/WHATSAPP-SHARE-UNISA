@@ -49,4 +49,7 @@ Atur juga **Site URL** dan **Redirect URLs** (Authentication → URL Configurati
 
 ## Deploy
 
-Vercel dari branch `main` (environment variables sesuai `.env.example`). Rencana pindah ke VPS UNISA ada di Fase 14.
+- **Vercel**: otomatis dari branch `main` (environment variables sesuai `.env.example`; runner dipicu Supabase Cron, lihat `docs/setup-kirimdev.md`).
+- **VPS UNISA** (Node + PM2 + Nginx + Let's Encrypt, tanpa Docker): [`docs/deploy-vps.md`](docs/deploy-vps.md).
+- **Health check**: `GET /api/health` membalas 200 bila database terjangkau dan runner berdetak (503 bila tidak).
+- Webhook Kirimdev: lihat [`docs/setup-kirimdev.md`](docs/setup-kirimdev.md). Body webhook dibatasi 256 KB (413 bila lebih).

@@ -1,0 +1,23 @@
+# Salin ke /etc/nginx/sites-available/unisa-wa-hub, ganti WA.CONTOH.AC.ID dengan domain sebenarnya,
+# lalu: ln -s ke sites-enabled, `nginx -t`, `systemctl reload nginx`,
+# dan terbitkan sertifikat: `certbot --nginx -d WA.CONTOH.AC.ID` (Certbot mengisi blok 443 dan redirect).
+server {
+    listen 80;
+    server_name WA.CONTOH.AC.ID;
+
+    # Webhook Kirimdev kecil; impor Kontak lewat Server Action sampai 4 MB (lihat next.config.ts).
+    client_max_body_size 5m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        # Job runner bekerja sampai 50 detik per pemanggilan.
+        proxy_read_timeout 65s;
+    }
+}
