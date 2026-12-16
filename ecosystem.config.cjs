@@ -9,12 +9,14 @@ module.exports = {
       env: { NODE_ENV: "production" },
       node_args: "--env-file=.env.production",
       max_memory_restart: "700M",
+      time: true,
     },
     {
       name: "unisa-runner",
       script: "scripts/runner-loop.mjs",
       node_args: "--env-file=.env.production",
       restart_delay: 5000,
+      time: true,
     },
   ],
 };

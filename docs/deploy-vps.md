@@ -16,14 +16,16 @@ sudo apt update && sudo apt install -y nginx certbot python3-certbot-nginx
 corepack enable && sudo npm i -g pm2
 ```
 
-Keamanan dasar server:
+Keamanan dasar server (jalankan sebagai user yang punya sudo):
 
 ```bash
-# Jalankan aplikasi dengan user biasa, bukan root (PM2 dijalankan oleh user itu).
-sudo adduser --disabled-password unisa && sudo -iu unisa
 # Firewall: hanya SSH, HTTP, HTTPS.
 sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+# User biasa untuk aplikasi (tanpa sudo): jangan jalankan aplikasi sebagai root.
+sudo adduser --disabled-password unisa
 ```
+
+Langkah 2 sampai 3 dijalankan sebagai user `unisa` (`sudo -iu unisa`). Perintah yang dicetak `pm2 startup` dijalankan lagi sebagai user ber-sudo.
 
 ## 2. Ambil kode dan build
 
@@ -54,7 +56,7 @@ Dua proses: `unisa-web` (`next start` di 127.0.0.1:3000) dan `unisa-runner` (mem
 ## 4. Nginx + HTTPS
 
 Salin `deploy/nginx.conf.example`, ganti domain, aktifkan, lalu `sudo certbot --nginx -d <domain>`.
-Setelah Certbot, tambahkan HSTS di blok 443 dan zona `limit_req_zone` di `http { }` (lihat komentar di file contoh).
+Zona `limit_req_zone` sudah ada di file contoh. Setelah Certbot, tambahkan HSTS di blok 443 (lihat komentar di file contoh), lalu `sudo nginx -t` sebelum reload. Di Vercel tidak ada Nginx: bila perlu, pakai Vercel Firewall untuk membatasi `/api/health`.
 
 ## 5. Pindahkan pemicu runner (jangan terlewat)
 
@@ -81,7 +83,7 @@ pm2 status
 ```
 
 Pasang pemantau uptime (mis. UptimeRobot, interval 1 menit) ke `/api/health` agar runner mati atau database putus langsung ketahuan.
-Penolakan webhook (413) tercatat di log PM2: `pm2 logs unisa-web`.
+Penolakan webhook (413) tercatat di log PM2: `pm2 logs unisa-web` (cap waktu aktif lewat `time: true` di `ecosystem.config.cjs`).
 
 `/api/health` dicache 10 detik per proses dan dibatasi laju di Nginx. Ia membalas 503 bila database tidak terjangkau atau runner tidak berdetak lebih dari 2 menit; cocok untuk pemantau uptime.
 
