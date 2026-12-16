@@ -16,6 +16,17 @@ sudo apt update && sudo apt install -y nginx certbot python3-certbot-nginx
 corepack enable && sudo npm i -g pm2
 ```
 
+Keamanan dasar server (jalankan sebagai user yang punya sudo):
+
+```bash
+# Firewall: hanya SSH, HTTP, HTTPS.
+sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+# User biasa untuk aplikasi (tanpa sudo): jangan jalankan aplikasi sebagai root.
+sudo adduser --disabled-password unisa
+```
+
+Langkah 2 sampai 3 dijalankan sebagai user `unisa` (`sudo -iu unisa`). Perintah yang dicetak `pm2 startup` dijalankan lagi sebagai user ber-sudo.
+
 ## 2. Ambil kode dan build
 
 ```bash
@@ -25,6 +36,7 @@ pnpm install --frozen-lockfile
 
 Buat `.env.production` (jangan masuk Git; isi sama dengan environment Vercel, lihat `.env.example`):
 `NEXT_PUBLIC_APP_URL=https://<domain>`, kunci Supabase, `DATABASE_URL`, `KIRIMDEV_*`, `OPENROUTER_API_KEY`, `JOB_RUNNER_SECRET` (min. 32 karakter, sama dengan yang dipakai Cron lama).
+Batasi akses file ini: `chmod 600 .env.production`.
 Variabel `NEXT_PUBLIC_*` dibaca saat build, jadi file ini harus ada sebelum `pnpm build`:
 
 ```bash
@@ -44,6 +56,7 @@ Dua proses: `unisa-web` (`next start` di 127.0.0.1:3000) dan `unisa-runner` (mem
 ## 4. Nginx + HTTPS
 
 Salin `deploy/nginx.conf.example`, ganti domain, aktifkan, lalu `sudo certbot --nginx -d <domain>`.
+Zona `limit_req_zone` sudah ada di file contoh. Setelah Certbot, tambahkan HSTS di blok 443 (lihat komentar di file contoh), lalu `sudo nginx -t` sebelum reload. Di Vercel tidak ada Nginx: bila perlu, pakai Vercel Firewall untuk membatasi `/api/health`.
 
 ## 5. Pindahkan pemicu runner (jangan terlewat)
 
@@ -69,7 +82,10 @@ curl -s https://<domain>/api/health   # {"status":"ok","database":"ok","runner":
 pm2 status
 ```
 
-`/api/health` membalas 503 bila database tidak terjangkau atau runner tidak berdetak lebih dari 2 menit; cocok untuk pemantau uptime.
+Pasang pemantau uptime (mis. UptimeRobot, interval 1 menit) ke `/api/health` agar runner mati atau database putus langsung ketahuan.
+Penolakan webhook (413) tercatat di log PM2: `pm2 logs unisa-web` (cap waktu aktif lewat `time: true` di `ecosystem.config.cjs`).
+
+`/api/health` dicache 10 detik per proses dan dibatasi laju di Nginx. Ia membalas 503 bila database tidak terjangkau atau runner tidak berdetak lebih dari 2 menit; cocok untuk pemantau uptime.
 
 ## Update versi
 

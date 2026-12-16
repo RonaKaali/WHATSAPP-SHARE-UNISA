@@ -8,8 +8,13 @@ export const runtime = "nodejs";
  * Health check untuk pemantau uptime (Vercel/VPS). Tanpa login, hanya status, tanpa detail internal.
  * 200 bila database terjangkau dan job runner berdetak; 503 bila tidak.
  */
+const CACHE_MS = 10_000;
+let cached: { at: number; body: unknown; status: number } | null = null;
+
 export async function GET() {
   const now = systemClock.now();
+  // Cache 10 detik per instance: banjir permintaan tidak berubah jadi banjir query ke database.
+  if (cached && now.getTime() - cached.at < CACHE_MS) return respond(cached.body, cached.status);
   let database = false;
   let runner = "unknown";
   try {
@@ -28,8 +33,12 @@ export async function GET() {
     // database tetap false
   }
   const ok = database && runner === "ok";
-  return Response.json(
-    { status: ok ? "ok" : "degraded", database: database ? "ok" : "down", runner, checkedAt: now.toISOString() },
-    { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } },
-  );
+  const body = { status: ok ? "ok" : "degraded", database: database ? "ok" : "down", runner, checkedAt: now.toISOString() };
+  const status = ok ? 200 : 503;
+  cached = { at: now.getTime(), body, status };
+  return respond(body, status);
+}
+
+function respond(body: unknown, status: number) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
